@@ -22,7 +22,8 @@
 - 管理员唯一的权力是把「待定」漏洞定级为六种状态之一，并写明依据；不能下架、不能改标题、不能封人。
 - 定级被创始人驳回一次记 1 次误判，**超过 10 次（第 11 次起）永久取消管理员权限**，不可重新申请；席位撤销后不回收、不补位，名册公开可复核。
 - 站点是纯静态页，没有后端与登录，页面只负责登记与生成提案，**不会伪造登录或权限**。
-- 下载：https://github.com/fsssea/mc-toolbox/releases
+- **最新 1.2.1 下载（永久镜像）**：https://fsssea.github.io/mc-toolbox/dl/1.2.1/ （四端 + 网页版，含 SHA-256 分卷校验）
+- 已归档版本：https://github.com/fsssea/mc-toolbox/releases
 
 > **语言 / Language**：官网与反馈站支持 简体中文 · 繁體中文 · English · 日本語 · 한국어，默认跟随系统语言，页面右上角可手动切换（也可用 `?lang=en` 这类参数固定语言）。
 > [简体中文](https://fsssea.github.io/mc-toolbox/?lang=zh-Hans) · [繁體中文](https://fsssea.github.io/mc-toolbox/?lang=zh-Hant) · [English](https://fsssea.github.io/mc-toolbox/?lang=en) · [日本語](https://fsssea.github.io/mc-toolbox/?lang=ja) · [한국어](https://fsssea.github.io/mc-toolbox/?lang=ko)
