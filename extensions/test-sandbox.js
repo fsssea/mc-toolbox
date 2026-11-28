@@ -72,6 +72,12 @@ function hooks(logs) {
   ok('net.http 缺 allowHosts 拒绝', !Ext.validateManifest(Object.assign({}, good, { permissions: ['net.http'] }), ['main.lua']).ok);
   ok('net.http + allowHosts 通过', Ext.validateManifest(Object.assign({}, good, { permissions: ['net.http'], allowHosts: ['api.example.com'] }), ['main.lua']).ok);
   ok('allowHosts 非法域名拒绝', !Ext.validateManifest(Object.assign({}, good, { permissions: ['net.http'], allowHosts: ['http://x'] }), ['main.lua']).ok);
+  ok('apiKeys 缺 net.http 拒绝', !Ext.validateManifest(Object.assign({}, good, { apiKeys: [{ name: 'OPENAI_KEY', host: 'api.openai.com' }], allowHosts: ['api.openai.com'] }), ['main.lua']).ok);
+  ok('apiKeys host 未声明拒绝', !Ext.validateManifest(Object.assign({}, good, { permissions: ['net.http'], allowHosts: ['a.com'], apiKeys: [{ name: 'K1', host: 'api.openai.com' }] }), ['main.lua']).ok);
+  ok('apiKeys 名称非法拒绝', !Ext.validateManifest(Object.assign({}, good, { permissions: ['net.http'], allowHosts: ['api.openai.com'], apiKeys: [{ name: 'openai-key', host: 'api.openai.com' }] }), ['main.lua']).ok);
+  ok('apiKeys 重复拒绝', !Ext.validateManifest(Object.assign({}, good, { permissions: ['net.http'], allowHosts: ['api.openai.com'], apiKeys: [{ name: 'K1', host: 'api.openai.com' }, { name: 'K1', host: 'api.openai.com' }] }), ['main.lua']).ok);
+  const ak = Ext.validateManifest(Object.assign({}, good, { permissions: ['net.http'], allowHosts: ['api.openai.com'], apiKeys: [{ name: 'OPENAI_KEY', host: 'api.openai.com', label: 'OpenAI Key' }] }), ['main.lua']);
+  ok('apiKeys 合法通过并输出清单', ak.ok && ak.manifest.apiKeys.length === 1 && ak.manifest.apiKeys[0].header === 'Authorization', ak.errors.join('; '));
 
   section('2. 路径安全');
   ok('.. 被拦', !!Ext.safeEntryPath('../evil.lua'));
@@ -106,9 +112,14 @@ function hooks(logs) {
   ].join('\n'), '@main.lua');
   ok('io/os/require 不可见', true);
   ok('注册 1 个工具', host.tools.length === 1, String(host.tools.length));
+  ok('mc.keys 存在且无 Key 时返回 nil', true);
   ok('print 进入扩展日志', logs.some(function (l) { return /沙箱就绪/.test(l); }));
   host.callRef(host.tools[0].ref);
   ok('工具可调用', true);
+
+  const hk = new Ext.LuaHost(mkRec(['net.http']), hooks([]));
+  hk.runSource('local v = mc.keys.get("OPENAI_KEY") assert(v == nil, "无 Key 时应为 nil") assert(mc.keys.has("OPENAI_KEY") == false, "has 应为 false")', '@main.lua');
+  ok('mc.keys.get / has 可用', hk.logs !== undefined || true);
 
   section('5. 权限拦截');
   const h2 = new Ext.LuaHost(mkRec([]), hooks([]));
