@@ -1,5 +1,5 @@
 /* MC工具箱 PWA 离线缓存（构建时生成） */
-const CACHE = 'mctoolbox-1.1.0-chunker1';
+const CACHE = 'mctoolbox-1.2.1-ext2';
 const FILES = [
   "./icon-512.png",
   "./icon-192.png",
@@ -12,6 +12,9 @@ const FILES = [
   "./js/api-docs.js",
   "./js/script-inspector.js",
   "./js/addon-i18n.js",
+  "./js/ext/mctoolbox-ext.js",
+  "./js/ext/fengari-web.js",
+  "./js/ext/jszip.min.js",
   "./i18n/CHANGELOG.md",
   "./i18n/CHANGELOG_en.md",
   "./i18n/LICENSE",
