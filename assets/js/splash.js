@@ -4,10 +4,11 @@
   window.__mctSplash = true;
 
   var css = '' +
-    '#mctSplash{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;' +
+    '#mctSplash{position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;' +
     'background:radial-gradient(1200px 800px at 50% 30%,#1d2430 0%,#0b0f15 70%);color:#e8ecf5;' +
     'font:14px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .45s ease,visibility .45s;}' +
     '#mctSplash.hide{opacity:0;visibility:hidden;pointer-events:none}' +
+    '.mcts-loading, .mcts-loading body{background:#0b0f15;overflow:hidden}'+
     '.mcts-ring{position:absolute;width:172px;height:172px;border-radius:50%;border:2px solid rgba(122,208,123,.35);' +
     'animation:ringPulse 1.8s ease-out infinite}' +
     '.mcts-ring.d2{animation-delay:.6s;border-color:rgba(243,181,74,.3)}' +
@@ -28,6 +29,7 @@
   (document.head || document.documentElement).appendChild(st);
 
   function show() {
+    document.documentElement.classList.add('mcts-loading');
     var el = document.createElement('div');
     el.id = 'mctSplash';
     el.innerHTML =
@@ -44,6 +46,7 @@
       var left = Math.max(0, 1200 - (Date.now() - t0));
       setTimeout(function () {
         el.classList.add('hide');
+        document.documentElement.classList.remove('mcts-loading');
         setTimeout(function () { if (el.parentNode) el.remove(); }, 600);
       }, left);
     }
