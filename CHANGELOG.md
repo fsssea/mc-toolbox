@@ -3,6 +3,20 @@
 对外公开版本统一从 **1.0.0** 起算。此前的编号只用于内部迭代，没有公开下载、没有对外测试，
 也不再作为发布版本对外使用；如需追溯内部改动，可查看仓库的 git 历史。
 
+## 1.2.2 · 收费接口必须自带 API Key（2026-11-29）
+
+### 变更
+
+- 扩展清单新增 `apiKeys`：把 Key 名绑定到某个 host（必须已在 `allowHosts` 内）。绑定后，
+  向该域名发请求前宿主先查本机 Key，**没填直接拒绝**，请求不会发出去；填了默认按
+  `Authorization: Bearer <key>` 注入，可用 `header` / `prefix` 换成 `api-key` 等方案。
+- Key 由用户在扩展中心「详情」里填写，只存本机 `localStorage`（`mctbox.key.<扩展id>.<Key名>`），
+  不进扩展包、不上传、不同步；扩展可用 `mc.keys.get` / `mc.keys.has` 读取。
+- 校验规则：名称 `^[A-Z][A-Z0-9_]*$`、最多 8 个、不可重复；声明 `apiKeys` 必须同时声明
+  `net.http`；host 未在 `allowHosts` 内整包拒绝。
+- 沙箱自测 37 → 44 项（新增 apiKeys 校验与 `mc.keys` 断言）。
+- 四端同步：Android `versionCode 84`、Windows、Linux（TAR + DEB）、网页版，`BUILD 5`。
+
 ## 1.2.1 · Lua 扩展可接外部接口（2026-11-29）
 
 ### 变更
