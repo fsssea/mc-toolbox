@@ -1,2 +1,2 @@
-ab8d311d9e6426cf1e00b6f767b0751f0e253e775e523b59c46f7c21f4dd93f3  MC-Toolbox-Web-1.2.4.zip
-合并后完整包哈希见 ../SHA256SUMS.txt
+c510302ba5d7d2382226dc1165467060512e8c0a40c8c6f7b576787d5c5ba6e2  分卷/MC-Toolbox-Web-1.2.4.zip
+合并后的完整包 SHA-256 见同级 SHA256SUMS.txt
