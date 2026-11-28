@@ -1,0 +1,4 @@
+db3acec6a9b532f065852d0a5c26c83fc785ef249ceeb394adcd3f17287da5a7  MC-Toolbox-Web-1.2.2.zip
+4e6a917472efebf578cacda323f9eeee3ae3e3c5d2721789af26ad61b350a0b4  MC-Toolbox-Windows-1.2.2.zip
+07057553f351e22402a8731b7a84274989b7c7f0464918cb57eeae2a3e7e0d9c  MC-Toolbox-Linux-1.2.2.tar.gz
+ec5c629694ae8b9eb0c3112702e42a00551330cace7192b0ae6364ea7319f0d6  MC-Toolbox-Linux-1.2.2.deb
