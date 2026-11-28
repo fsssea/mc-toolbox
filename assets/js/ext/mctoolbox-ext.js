@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.2.2';
+  var APP_VERSION = '1.2.4';
   var DB_NAME = 'mctbox-ext-v1';
   var DB_STORE = 'packages';
   var KV_PREFIX = 'mctbox.kv.';
