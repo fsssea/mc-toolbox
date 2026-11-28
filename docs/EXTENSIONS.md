@@ -232,7 +232,15 @@ mc.archive.open({
 ```json
 {
   "permissions": ["net.http"],
-  "allowHosts": ["api.deepseek.com", "*.deepl.com"]
+  "allowHosts": ["api.deepseek.com", "api-free.deepl.com"],
+  "apiKeys": [
+    {
+      "name": "DEEPSEEK_KEY",
+      "host": "api.deepseek.com",
+      "label": "DeepSeek API Key",
+      "url": "https://platform.deepseek.com/api_keys"
+    }
+  ]
 }
 ```
 
@@ -240,12 +248,9 @@ mc.archive.open({
 mc.http.request({
   url = "https://api.deepseek.com/chat/completions",
   method = "POST",
-  headers = {
-    ["Content-Type"] = "application/json",
-    ["Authorization"] = "Bearer " .. (mc.store.get("api_key") or "")
-  },
+  headers = { ["Content-Type"] = "application/json" },  -- Authorization 由宿主自动注入
   body = mc.json.encode({ model = "deepseek-chat", messages = { { role = "user", content = "你好" } } }),
-  timeout = 10000
+  timeout = 20000
 }, function(res)
   if res.ok then
     print(res.status, res.json.choices[1].message.content)
@@ -254,6 +259,20 @@ mc.http.request({
   end
 end)
 ```
+
+**收费接口一律必须让用户自己填 Key**，扩展包内不得内置任何 Key，也不得引导用户去“共享 Key / 白嫖接口”：
+
+- 只要清单里用 `apiKeys` 绑定了某个 host，向该 host 发请求时宿主会检查本机是否存有对应 Key；**没填直接拒绝**，返回 `该接口需要 API Key（xxx），请先在扩展详情里填写`，不会发出请求。
+- Key 由用户在扩展中心「详情」里输入，只写在本机 `localStorage`（键名 `mctbox.key.<扩展id>.<Key名>`），不进扩展包、不上传、不跟随工作区同步。
+- 默认以 `Authorization: Bearer <key>` 注入，可用 `header` / `prefix` 改成别的方案，例如 Azure 的 `api-key` 头：
+
+```json
+{ "name": "AZURE_KEY", "host": "myres.openai.azure.com", "header": "api-key", "prefix": "" }
+```
+
+- Lua 侧也能显式读：`mc.keys.get("DEEPSEEK_KEY")`（没有则 `nil`）、`mc.keys.has("DEEPSEEK_KEY")`（布尔）。同一 host 有多个 Key 时可自行切换逻辑。
+- `apiKeys` 名称规则 `^[A-Z][A-Z0-9_]*$`，最多 8 个，不能重复；绑定的 host 必须已出现在 `allowHosts` 里，且必须声明 `net.http`。
+- 免费额度接口（如部分翻译 / 公开数据 API）如果确实无需 Key，就不要写 `apiKeys`，但仍要走 `allowHosts` 白名单。
 
 简写：
 
