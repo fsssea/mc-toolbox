@@ -3,6 +3,26 @@
 对外公开版本统一从 **1.0.0** 起算。此前的编号只用于内部迭代，没有公开下载、没有对外测试，
 也不再作为发布版本对外使用；如需追溯内部改动，可查看仓库的 git 历史。
 
+## 1.2.1 · Lua 扩展可接外部接口（2026-11-29）
+
+### 变更
+
+- 扩展新增 **`net.http` 权限**与 `mc.http.get / post / request`：AI 对话、翻译、读取公开网页接口都能接。
+  只允许 `https://`；域名必须写进清单 `allowHosts`（最多 20 个，支持 `*.example.com`），
+  重定向到未声明域名直接失败；默认超时 10 秒、上限 15 秒；响应正文上限 1 MB。
+- 扩展中心界面接入 8 种语言（简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch），
+  跟随软件语言切换。
+- **网页版补齐到同一版本**：官网 `/app/` 可直接使用，另提供 `MC-Toolbox-Web-1.2.1.zip`。
+- 四端同步：Android `versionCode 83`、Windows、Linux、网页版，`BUILD 4`。
+- 1.2.0 的扩展系统、Lua 沙箱与权限模型不变，属于向后兼容更新。
+
+### 下载（永久镜像，不依赖临时直链）
+
+- 镜像目录：`https://fsssea.github.io/mc-toolbox/dl/1.2.1/`
+- Android APK：`https://fsssea.github.io/mc-toolbox/dl/1.2.1/MC-Toolbox-Classic-1.2.1-android.apk`
+- Windows / Linux TAR / Linux DEB 为 90 MB 分卷，目录内有合并脚本与 `SHA256SUMS-parts.txt`
+- 网页版：`https://mctoolbox.pages.dev/app/`，或镜像目录里的 `MC-Toolbox-Web-1.2.1.zip`
+
 ## 1.1.0 · Chunker 1.21.0 完整存档转换（测试构建，未发布正式版，2026-11-22）
 
 ### 变更
