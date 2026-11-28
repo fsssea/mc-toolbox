@@ -6,10 +6,11 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.2.1';
+  var APP_VERSION = '1.2.2';
   var DB_NAME = 'mctbox-ext-v1';
   var DB_STORE = 'packages';
   var KV_PREFIX = 'mctbox.kv.';
+  var KEY_PREFIX = 'mctbox.key.';
   var MANIFEST_NAME = 'mctoolbox.json';
   var CHECKSUM_NAME = 'checksums.json';
 
@@ -36,6 +37,32 @@
     httpBytes: 1024 * 1024,
     httpMs: 15000
   };
+
+  function hostCovered(host, list) {
+    host = String(host || '').toLowerCase();
+    list = list || [];
+    for (var i = 0; i < list.length; i++) {
+      var p = String(list[i]).toLowerCase();
+      if (p === host) return true;
+      if (p.indexOf('*.') === 0) {
+        var suffix = p.slice(1);
+        if (host.length > suffix.length && host.slice(-suffix.length) === suffix) return true;
+      }
+    }
+    return false;
+  }
+
+  function keyFor(extId, name) {
+    try { return localStorage.getItem(KEY_PREFIX + extId + '.' + name) || ''; } catch (e) { return ''; }
+  }
+
+  function setKeyFor(extId, name, val) {
+    try {
+      if (val) localStorage.setItem(KEY_PREFIX + extId + '.' + name, val);
+      else localStorage.removeItem(KEY_PREFIX + extId + '.' + name);
+      return true;
+    } catch (e) { return false; }
+  }
 
   /* ---------------- 1. 纯工具函数 ---------------- */
 
@@ -191,6 +218,34 @@
       errors.push('声明 net.http 权限时必须同时声明 allowHosts');
     }
 
+    // 收费服务（AI / 翻译 / 私有站点）必须让用户自己填 API Key，不接受匿名白嫖
+    var apiKeys = [];
+    if (m.apiKeys != null) {
+      if (!Array.isArray(m.apiKeys)) errors.push('apiKeys 必须是数组');
+      else if (m.apiKeys.length > 8) errors.push('apiKeys 最多 8 个');
+      else {
+        m.apiKeys.forEach(function (k) {
+          if (typeof k === 'string') k = { name: k };
+          if (!k || typeof k !== 'object') { errors.push('apiKeys 条目必须是对象'); return; }
+          var name = String(k.name || '').toUpperCase();
+          if (!/^[A-Z][A-Z0-9_]{0,31}$/.test(name)) { errors.push('apiKeys 名称不合法：' + esc(name)); return; }
+          if (apiKeys.some(function (x) { return x.name === name; })) { errors.push('apiKeys 名称重复：' + esc(name)); return; }
+          var host = String(k.host || '').toLowerCase();
+          if (host && !hostCovered(host, allowHosts)) errors.push('apiKeys 的 host 未在 allowHosts 里声明：' + esc(host));
+          var spec = {
+            name: name,
+            label: typeof k.label === 'string' && k.label ? k.label : name,
+            host: host,
+            header: typeof k.header === 'string' && k.header ? k.header : 'Authorization',
+            prefix: typeof k.prefix === 'string' ? k.prefix : 'Bearer ',
+            url: /^https?:\/\//i.test(String(k.url || '')) ? String(k.url) : ''
+          };
+          apiKeys.push(spec);
+        });
+        if (apiKeys.length && perms.indexOf('net.http') < 0) errors.push('声明 apiKeys 时必须在 permissions 里加上 net.http');
+      }
+    }
+
     if (m.minAppVersion) {
       if (!semverParts(m.minAppVersion)) errors.push('minAppVersion 必须是 x.y.z 形式');
       else if (semverCompare(APP_VERSION, m.minAppVersion) < 0) {
@@ -216,6 +271,7 @@
         icon: icon || '',
         permissions: perms,
         allowHosts: allowHosts,
+        apiKeys: apiKeys,
         minAppVersion: m.minAppVersion || '',
         homepage: typeof m.homepage === 'string' ? m.homepage : '',
         license: typeof m.license === 'string' ? m.license : ''
@@ -948,6 +1004,23 @@
     });
     lua.lua_setfield(L, mc, this.S('ui'));
 
+    // --- keys ---
+    lua.lua_createtable(L, 0, 2);
+    var keysIdx = lua.lua_gettop(L);
+    this.setFn(keysIdx, 'get', function () {
+      var n = String(self.abs(1) || '').toUpperCase();
+      var v = keyFor(self.rec.id, n);
+      if (!v) return 0;
+      lua.lua_pushstring(L, self.S(v));
+      return 1;
+    });
+    this.setFn(keysIdx, 'has', function () {
+      var n = String(self.abs(1) || '').toUpperCase();
+      lua.lua_pushboolean(L, keyFor(self.rec.id, n) ? 1 : 0);
+      return 1;
+    });
+    lua.lua_setfield(L, mc, this.S('keys'));
+
     // --- http ---
     lua.lua_createtable(L, 0, 3);
     var httpIdx = lua.lua_gettop(L);
@@ -999,6 +1072,20 @@
       try { u = new URL(url); } catch (e) { return fail('URL 不合法：' + url); }
       if (u.protocol !== 'https:') return fail('只允许 https:// 接口');
       if (!hostAllowed(u.hostname)) return fail('域名未在 allowHosts 里声明：' + u.hostname);
+      var specs = self.rec.manifest.apiKeys || [];
+      var spec = null;
+      for (var ki = 0; ki < specs.length; ki++) {
+        var sp = specs[ki];
+        if (sp.host ? (sp.host === u.hostname.toLowerCase()) : true) { spec = sp; break; }
+      }
+      var keyVal = '';
+      if (spec) {
+        keyVal = keyFor(self.rec.id, spec.name);
+        if (!keyVal) return fail('该接口需要 API Key（' + spec.label + '），请先在扩展详情里填写');
+        var hk = String(spec.header || 'Authorization').toLowerCase();
+        var has = Object.keys(headers || {}).some(function (k) { return String(k).toLowerCase() === hk; });
+        if (!has) headers[spec.header || 'Authorization'] = String(spec.prefix || '') + keyVal;
+      }
       if (typeof fetch !== 'function') return fail('当前环境不支持网络请求');
 
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1761,6 +1848,20 @@
 
   /* ---------------- 11. 详情 ---------------- */
 
+  function keyBox(m) {
+    var list = m.apiKeys || [];
+    if (!list.length) return '';
+    var rows = list.map(function (k, i) {
+      var val = keyFor(m.id, k.name);
+      return '<li class="extkeyrow">' +
+        '<label>' + esc(k.label) + (k.url ? ' <a href="' + esc(k.url) + '" target="_blank" rel="noopener">获取</a>' : '') + '</label>' +
+        '<input type="password" data-key="' + esc(k.name) + '" placeholder="' + (val ? '已保存，可覆盖' : '必填，否则调用会被拒绝') + '" autocomplete="off">' +
+        '<button class="ghost" data-keysave="' + esc(k.name) + '">保存</button>' +
+        '</li>';
+    }).join('');
+    return '<h4 class="extsec">API Key（只存在本机，不上传）</h4><ul class="extkeylist">' + rows + '</ul>';
+  }
+
   function showDetail(p) {
     var m = p.manifest;
     var perms = (m.permissions || []).map(function (k) {
@@ -1781,10 +1882,23 @@
       '<tr><th>完整性</th><td>' + (p.hasChecksums ? 'checksums.json 校验通过' : '未提供 checksums.json') + '</td></tr>' +
       (m.homepage ? '<tr><th>主页</th><td>' + esc(m.homepage) + '</td></tr>' : '') +
       '</table>' +
+      keyBox(m) +
       '<h4 class="extsec">权限</h4><ul class="extpermlist">' + perms + '</ul>' +
       (p.warnings && p.warnings.length ? '<h4 class="extsec">提示</h4><ul class="extpermlist">' + p.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' : '') +
       '<div class="extdlgbtns"><button class="primary" data-x="close">关闭</button></div>' +
       '</div>';
+    Array.prototype.forEach.call(box.querySelectorAll('[data-keysave]'), function (btn) {
+      btn.onclick = function () {
+        var name = btn.getAttribute('data-keysave');
+        var input = box.querySelector('input[data-key="' + name + '"]');
+        var v = (input && input.value || '').trim();
+        if (!v) { toast('请先填写 Key'); return; }
+        if (!setKeyFor(m.id, name, v)) { toast('保存失败：浏览器存储不可用'); return; }
+        input.value = '';
+        input.placeholder = '已保存，可覆盖';
+        toast('已保存 ' + name);
+      };
+    });
     box.querySelector('[data-x="close"]').onclick = function () { box.hidden = true; box.innerHTML = ''; };
   }
 
