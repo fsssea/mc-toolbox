@@ -1,5 +1,5 @@
 /* MC工具箱 PWA 离线缓存（构建时生成） */
-const CACHE = 'mctoolbox-1.2.1-ext2';
+const CACHE = 'mctoolbox-1.2.2-ext3';
 const FILES = [
   "./icon-512.png",
   "./icon-192.png",
