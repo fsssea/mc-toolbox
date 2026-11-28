@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.text-replace",
+  "name": "文本批量替换",
+  "version": "1.0.0",
+  "author": "MC工具箱",
+  "description": "在包内文本文件里批量查找替换，改完导出新包。全程在内存里处理，不接触系统文件。",
+  "entry": "main.lua",
+  "permissions": [
+    "ui.tool",
+    "ui.dialog",
+    "archive.read",
+    "archive.write",
+    "archive.export"
+  ],
+  "license": "MIT",
+  "minAppVersion": "1.2.0"
+}
