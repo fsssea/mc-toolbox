@@ -1,0 +1,2 @@
+c1049331fe58ccdad30e431089ff2b1463639a3da0ad9100a7c3809f2cea4fda  分卷/MC-Toolbox-Web-1.2.6.zip
+合并后的完整包 SHA-256 见同级 SHA256SUMS.txt
