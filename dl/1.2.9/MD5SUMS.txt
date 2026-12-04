@@ -1,0 +1,6 @@
+ab50ca6486ba25ef83039d46adddc93f  MC-Toolbox-Classic-1.2.9-android.apk
+c6f101fbed1a82b8b1c06999b14fd7b3  MC-Toolbox-Linux-1.2.9.deb
+42290c227294c9b0bd781e1a380f74d9  MC-Toolbox-Linux-1.2.9.tar.gz
+3db27af616cdd9f71d70a0b1fc987f18  MC-Toolbox-Web-1.2.9.zip
+1fa0c170502b10b204da2b695c9fbff8  MC-Toolbox-Windows-1.2.9.zip
+36a4642a9138335d95d2253ca7d9629e  SHA256SUMS.txt
