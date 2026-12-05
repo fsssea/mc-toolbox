@@ -1,0 +1,6 @@
+23066e524436d220ca2f47a98af1c25deb21ebb2c39084f357ad4d52f2f5e564  MC-Toolbox-Linux-1.2.9.2.deb.part00
+cac3ae84f7604dc50e199264b690613b281d0745181e113dd0d253d627b3cb17  MC-Toolbox-Linux-1.2.9.2.deb.part01
+6f3bf5d7b79900071e75bbf8bd8a3cdd499dad81cbdc61964a86b7404bbe261a  MC-Toolbox-Linux-1.2.9.2.tar.gz.part00
+9e423c44295d5f9dade0812dffdc63eaaaf5068233ca02461673963d141ff3e3  MC-Toolbox-Linux-1.2.9.2.tar.gz.part01
+e3da10e9234f6db07e658cf7279dfc6e34da4aabc1f5f6aa77616dd8480c7f0c  MC-Toolbox-Windows-1.2.9.2.zip.part00
+a601fce895b1c01bd36fd2fcbb023d9634bf5edb76a1d3f350123f44f4798934  MC-Toolbox-Windows-1.2.9.2.zip.part01
