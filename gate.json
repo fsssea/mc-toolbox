@@ -1,0 +1,16 @@
+{
+  "updated": "2026-12-03T12:00:00Z",
+  "minVersion": "1.2.2",
+  "blockedVersions": ["1.0.0", "1.1.0", "1.2.0", "1.2.1"],
+  "reason": {
+    "zh-Hans": "1.2.1 及更早版本可绕过 API Key 校验，免费调用收费接口，已停用。",
+    "zh-Hant": "1.2.1 及更早版本可繞過 API Key 校驗，免費呼叫付費介面，已停用。",
+    "en": "1.2.1 and older can bypass the API-key check and use paid endpoints for free. Disabled.",
+    "ja": "1.2.1 以前は API キー検証を回避して有料 API を無料利用できるため停止しました。",
+    "ko": "1.2.1 이하 버전은 API 키 검증을 우회해 유료 API를 무료로 쓸 수 있어 중지되었습니다."
+  },
+  "action": {
+    "download": "https://mctoolbox.pages.dev/dl/",
+    "mirror": "https://fsssea.github.io/mc-toolbox/dl/1.2.2/"
+  }
+}

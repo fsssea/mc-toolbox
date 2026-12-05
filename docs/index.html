@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>扩展开发 · .mctoolbox 清单与 Lua / JS 脚本 · MC工具箱</title>
+<meta name="description" content="MC工具箱 1.2.9.2 扩展开发入门：.mctoolbox 包结构、mctoolbox.json 清单字段与写法、Lua / JS 双引擎、mc API、权限声明、校验与打包。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23101820'/%3E%3Cpath d='M8 11l8-4 8 4v10l-8 4-8-4z' fill='none' stroke='%23e9eff6' stroke-width='2'/%3E%3Cpath d='M8 11l8 4 8-4M16 15v10' fill='none' stroke='%231859d8' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#e8edf3;--ink:#101820;--muted:#5b6875;--line:#aeb9c5;
+  --blue:#1859d8;--blue-deep:#0f3f9e;--panel:#111a24;--panel-fg:#e9f0f7;
+  --panel-muted:#9fb0c1;--panel-line:#2b3947;--ok:#3f9d6a;--max:1180px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+::selection{background:var(--blue);color:#fff}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 28px}
+.nav{position:sticky;top:0;z-index:20;background:rgba(232,237,243,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:var(--max);margin:0 auto;padding:0 28px;height:64px;display:flex;align-items:center;gap:26px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand svg{width:26px;height:26px}
+.brand b{font-size:17px;letter-spacing:.02em}
+.navlinks{display:flex;gap:22px;margin-left:auto;font-size:14.5px}
+.navlinks a{color:var(--muted)}
+.navlinks a:hover{color:var(--ink);text-decoration:none}
+.navlinks a[aria-current]{color:var(--ink);font-weight:600}
+.nav-cta{background:var(--ink);color:#fff;padding:9px 18px;font-size:13.5px;font-weight:600;text-decoration:none;box-shadow:3px 3px 0 0 var(--blue)}
+.hero{padding:56px 0 34px;border-bottom:1px solid var(--line);background:
+  linear-gradient(rgba(174,185,197,.35) 1px,transparent 1px) 0 0/100% 34px,
+  linear-gradient(90deg,rgba(174,185,197,.35) 1px,transparent 1px) 0 0/34px 100%}
+.kicker{font-size:12px;letter-spacing:.18em;color:var(--blue);margin:0 0 14px;text-transform:uppercase}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.18;margin:0 0 16px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--blue)}
+.sub{color:var(--muted);max-width:44em;margin:0 0 22px}
+.chips{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px}
+.chip{border:1px solid var(--line);padding:5px 11px;background:rgba(255,255,255,.5)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;padding:44px 0 80px}
+.toc{position:sticky;top:88px;align-self:start;font-size:13.5px;border-left:2px solid var(--line);padding-left:16px}
+.toc b{display:block;font-size:11.5px;letter-spacing:.16em;color:var(--muted);margin-bottom:10px;text-transform:uppercase}
+.toc a{display:block;color:var(--muted);padding:5px 0;text-decoration:none}
+.toc a:hover{color:var(--blue)}
+main{min-width:0}
+section{margin-bottom:46px;scroll-margin-top:84px}
+h2{font-size:22px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+h2 .n{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--blue);margin-right:10px}
+h3{font-size:16px;margin:26px 0 10px}
+p{margin:0 0 14px;color:#26313d}
+p.note{font-size:14px;color:var(--muted)}
+ul,ol{margin:0 0 16px;padding-left:22px}
+li{margin-bottom:6px}
+code.inl{font-family:"IBM Plex Mono",monospace;font-size:13px;background:#dde5ee;padding:2px 6px;border-radius:3px;white-space:nowrap}
+pre{margin:0 0 18px;background:var(--panel);color:var(--panel-fg);border:1px solid var(--panel-line);padding:18px 20px;overflow-x:auto;font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.7;box-shadow:5px 5px 0 0 rgba(16,24,32,.12)}
+pre .c{color:#6f8296}
+pre .k{color:#79b8ff}
+pre .s{color:#7ee787}
+pre .f{color:#ffd479}
+.tree{background:#f4f7fa;border:1px solid var(--line);padding:16px 18px;font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.9;white-space:pre;overflow-x:auto;margin-bottom:18px}
+.tw{overflow-x:auto;margin:0 0 18px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:0;background:#f4f7fa}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#dfe6ee;font-weight:600;font-size:13px;white-space:nowrap}
+td code{font-family:"IBM Plex Mono",monospace;font-size:12.5px;background:#e3eaf2;padding:1px 5px}
+.tip{border-left:3px solid var(--ok);background:rgba(63,157,106,.08);padding:12px 16px;font-size:14.5px;margin:0 0 18px}
+.warn{border-left:3px solid #d08a1e;background:rgba(208,138,30,.09);padding:12px 16px;font-size:14.5px;margin:0 0 18px}
+.steps{counter-reset:s}
+.steps li{counter-increment:s;list-style:none;position:relative;padding-left:34px;margin-bottom:14px}
+.steps li:before{content:counter(s);position:absolute;left:0;top:2px;width:22px;height:22px;background:var(--blue);color:#fff;font-family:"IBM Plex Mono",monospace;font-size:12px;display:grid;place-items:center}
+footer{border-top:1px solid var(--line);padding:28px 0 48px;font-size:13.5px;color:var(--muted)}
+footer a{color:var(--muted);text-decoration:underline}
+@media(max-width:900px){
+  .navlinks{display:none}
+  .layout{grid-template-columns:1fr;gap:28px;padding-top:32px}
+  .toc{position:static;border-left:0;border-top:1px solid var(--line);padding:14px 0 0}
+  .toc a{display:inline-block;margin-right:14px}
+  .hero{padding:40px 0 26px}
+  .wrap,.nav-in{padding:0 20px}
+  table{font-size:13px}
+  th{white-space:normal}
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="../">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" fill="#101820"/><path d="M8 11l8-4 8 4v10l-8 4-8-4z" stroke="#e9eff6" stroke-width="2"/><path d="M8 11l8 4 8-4M16 15v10" stroke="#1859d8" stroke-width="2"/></svg>
+      <b>MC工具箱</b>
+    </a>
+    <nav class="navlinks">
+      <a href="../">官网</a>
+      <a href="../dl/">下载</a>
+      <a href="./" aria-current="page">扩展开发</a>
+      <a href="../feedback/">反馈</a>
+      <a href="https://github.com/fsssea/mc-toolbox">仓库</a>
+    </nav>
+    <a class="nav-cta" href="../dl/">下载 1.2.9.2</a>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <p class="kicker mono">EXTENSIONS / 1.2.9.2</p>
+    <h1>写一个 <em>.mctoolbox</em> 扩展：<br>清单 + 一页 Lua / JS</h1>
+    <p class="sub">不用改软件源码。一个 ZIP、一份 <span class="mono">mctoolbox.json</span>、一个 <span class="mono">.lua</span> 或 <span class="mono">.js</span> 入口，就能在软件里多出工具按钮、表单和批量处理能力。这一页只讲两件事：清单怎么写，Lua 怎么开口。</p>
+    <div class="chips mono">
+      <span class="chip">ZIP ≤ 8 MB</span>
+      <span class="chip">Lua 5.3 / JS 双引擎</span>
+      <span class="chip">单次调用 ≤ 5 秒</span>
+      <span class="chip">权限白名单</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" style="margin:18px auto 0">
+  <div class="warn" style="border-color:#7ad07b">
+    <b>1.2.9.2 新增「脚本工坊」</b>：右下角入口，可视化节点编程 + 普通代码编辑，支持 JavaScript / Lua 5.3 / Python 3.12。Python 解释器已随安装包内置（Brython），不需要外部导入；脚本 API 见 <code class="inl">docs/SCRIPT_STUDIO.md</code>。本页讲的是「扩展包」写法，和工坊里的临时脚本是两套入口。
+  </div>
+</div>
+
+<div class="wrap layout">
+  <aside class="toc" aria-label="目录">
+    <b>本页目录</b>
+    <a href="#quick">1 · 最小可用扩展</a>
+    <a href="#manifest">2 · 清单字段</a>
+    <a href="#perm">3 · 权限声明</a>
+    <a href="#lua">4 · Lua / JS 环境</a>
+    <a href="#api">5 · 注册工具与表单</a>
+    <a href="#archive">6 · 处理包与导出</a>
+    <a href="#checksums">7 · 校验与打包</a>
+    <a href="#errors">8 · 常见报错</a>
+  </aside>
+
+  <main>
+    <section id="quick">
+      <h2><span class="n">01</span>最小可用扩展</h2>
+      <p><code class="inl">.mctoolbox</code> 就是 <b>ZIP 改了后缀</b>。包里必须同时有清单 <code class="inl">mctoolbox.json</code> 和至少一个入口：<code class="inl">entry</code>（Lua）或 <code class="inl">engines</code>（Lua / JS 可同时存在）；缺一个都会在导入时被拒绝，并列出具体原因。</p>
+
+<div class="tree">hello.mctoolbox            ← 其实是个 zip
+├── mctoolbox.json      必需 · 清单
+├── main.lua            可选 · Lua 入口（entry / engines.lua）
+├── main.js             可选 · JS 入口（engines.js）
+├── scripts/util.js     可选 · JS 模块，require 引入
+├── checksums.json      推荐 · 文件 SHA-256
+└── README.md           推荐 · 说明</div>
+
+      <h3>清单：能跑起来的最小版本</h3>
+<pre><span class="c">// mctoolbox.json</span>
+{
+  <span class="s">"schemaVersion"</span>: 1,
+  <span class="s">"id"</span>: <span class="s">"com.example.hello"</span>,
+  <span class="s">"name"</span>: <span class="s">"你好扩展"</span>,
+  <span class="s">"version"</span>: <span class="s">"1.0.0"</span>,
+  <span class="s">"author"</span>: <span class="s">"你的名字"</span>,
+  <span class="s">"description"</span>: <span class="s">"在扩展中心加一个按钮，点了弹一句话。"</span>,
+  <span class="s">"entry"</span>: <span class="s">"main.lua"</span>,
+  <span class="s">"permissions"</span>: [<span class="s">"ui.tool"</span>, <span class="s">"ui.dialog"</span>]
+}</pre>
+
+      <h3>入口脚本：注册一个工具</h3>
+<pre><span class="c">-- main.lua</span>
+mc.ui.registerTool({
+  id = <span class="s">"hello"</span>,
+  title = <span class="s">"打招呼"</span>,
+  desc = <span class="s">"弹一个确认框，证明扩展跑起来了"</span>,
+  run = <span class="k">function</span>()
+    mc.ui.confirm({
+      title = <span class="s">"你好"</span>,
+      text = <span class="s">"这是来自 Lua 的第一句话。"</span>,
+      callback = <span class="k">function</span>(yes)
+        <span class="k">if</span> yes <span class="k">then</span> mc.toast(<span class="s">"收到"</span>) <span class="k">end</span>
+      <span class="k">end</span>
+    })
+  <span class="k">end</span>
+})
+
+print(<span class="s">"扩展已加载"</span>)  <span class="c">-- 会出现在扩展中心日志里</span></pre>
+
+      <p>把这两份文件压成 zip、后缀改成 <code class="inl">.mctoolbox</code>，在软件右上角「扩展」里导入并点「安装并启用」，工具列表就会出现「打招呼」。</p>
+      <div class="tip"><b>先记顺序：</b>导入 → 点确认弹窗的「安装并启用」→ 工具才出现。扩展工具的执行流程通常是「先填表、再选包」，不是先选包。</div>
+    </section>
+
+    <section id="manifest">
+      <h2><span class="n">02</span>清单字段怎么写</h2>
+      <p>校验是全量的：任何一项不合法都会拒绝导入，不做「部分安装」。</p>
+      <div class="tw"><table>
+        <thead><tr><th>字段</th><th>必填</th><th>规则</th></tr></thead>
+        <tbody>
+          <tr><td><code>schemaVersion</code></td><td>是</td><td>固定 <code>1</code></td></tr>
+          <tr><td><code>id</code></td><td>是</td><td>小写点分标识，至少两段，总长 ≤ 64，如 <code>com.example.hello</code>。同一 <code>id</code> 再导入即为覆盖安装，设置与启用状态保留</td></tr>
+          <tr><td><code>name</code></td><td>是</td><td>1–32 字，扩展中心的显示名</td></tr>
+          <tr><td><code>version</code></td><td>是</td><td><code>x.y.z</code>，可带 <code>-beta.1</code> 后缀；更新时递增</td></tr>
+          <tr><td><code>author</code></td><td>是</td><td>1–64 字</td></tr>
+          <tr><td><code>description</code></td><td>是</td><td>1–512 字，一句话说清做什么</td></tr>
+          <tr><td><code>entry</code></td><td>二选一</td><td>旧的 Lua 入口写法，文件必须存在且以 <code>.lua</code> 结尾</td></tr>
+          <tr><td><code>engines</code></td><td>二选一</td><td>对象，键只能是 <code>lua</code> / <code>js</code>；<code>lua</code> 入口 <code>.lua</code> 结尾，<code>js</code> 入口 <code>.js</code> 结尾</td></tr>
+          <tr><td><code>files</code></td><td>否</td><td>扩展自己的文件清单，写了的文件必须真实存在，最多 2000 条</td></tr>
+          <tr><td><code>icon</code></td><td>否</td><td>png / jpg / webp，文件必须存在，≤ 96 KB</td></tr>
+          <tr><td><code>permissions</code></td><td>否</td><td>字符串数组，只允许白名单值；不写＝无权限</td></tr>
+          <tr><td><code>minAppVersion</code></td><td>否</td><td><code>x.y.z</code>，高于当前软件版本会拒绝导入</td></tr>
+          <tr><td><code>homepage</code></td><td>否</td><td><code>http://</code> 或 <code>https://</code>，只在详情里显示，不会自动打开</td></tr>
+          <tr><td><code>license</code></td><td>否</td><td>许可名称，≤ 64 字</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>带图标的完整示例</h3>
+<pre>{
+  <span class="s">"schemaVersion"</span>: 1,
+  <span class="s">"id"</span>: <span class="s">"com.mctoolbox.text-replace"</span>,
+  <span class="s">"name"</span>: <span class="s">"文本批量替换"</span>,
+  <span class="s">"version"</span>: <span class="s">"1.1.0"</span>,
+  <span class="s">"author"</span>: <span class="s">"MC工具箱"</span>,
+  <span class="s">"description"</span>: <span class="s">"在包内文本文件里查找并替换，可指定扩展名与预览。"</span>,
+  <span class="s">"entry"</span>: <span class="s">"main.lua"</span>,
+  <span class="s">"icon"</span>: <span class="s">"icon.png"</span>,
+  <span class="s">"permissions"</span>: [
+    <span class="s">"ui.tool"</span>, <span class="s">"ui.dialog"</span>, <span class="s">"storage"</span>,
+    <span class="s">"archive.read"</span>, <span class="s">"archive.write"</span>, <span class="s">"archive.export"</span>
+  ],
+  <span class="s">"minAppVersion"</span>: <span class="s">"1.2.0"</span>,
+  <span class="s">"license"</span>: <span class="s">"MIT"</span>
+}</pre>
+      <p class="note">JSON 不认注释和尾逗号；<code class="inl">id</code> 里别用大写字母和空格，否则会被判为非法标识。工具自己的 <code class="inl">id</code> 也有一套规则：2–32 位，小写字母或数字开头，可含 <code class="inl">_</code> 与 <code class="inl">-</code>；同一 <code class="inl">id</code> 再次注册视为更新该工具。</p>
+    </section>
+
+    <section id="perm">
+      <h2><span class="n">03</span>权限声明</h2>
+      <p>能力按需申请。没声明的权限，调用对应 API 会直接抛「权限不足」，而不是悄悄失败。</p>
+      <div class="tw"><table>
+        <thead><tr><th>权限</th><th>作用</th><th>对应 API</th></tr></thead>
+        <tbody>
+          <tr><td><code>ui.tool</code></td><td>注册扩展工具按钮</td><td><code>mc.ui.registerTool</code></td></tr>
+          <tr><td><code>ui.dialog</code></td><td>弹表单 / 确认框</td><td><code>mc.ui.dialog</code>、<code>mc.ui.confirm</code></td></tr>
+          <tr><td><code>i18n</code></td><td>注册界面文案</td><td><code>mc.i18n.add</code>、<code>mc.t</code></td></tr>
+          <tr><td><code>storage</code></td><td>保存扩展自己的设置</td><td><code>mc.store.*</code></td></tr>
+          <tr><td><code>archive.read</code></td><td>读用户交给扩展的包</td><td><code>mc.archive.open</code>、<code>h.read*</code>、<code>h.list</code></td></tr>
+          <tr><td><code>archive.write</code></td><td>改用户交给扩展的包</td><td><code>h.write</code>、<code>h.writeBase64</code>、<code>h.remove</code></td></tr>
+          <tr><td><code>archive.export</code></td><td>把结果交回软件保存</td><td><code>h.export</code></td></tr>
+          <tr><td><code>net.http</code></td><td>访问声明过的外部 HTTPS 接口</td><td><code>mc.http.get</code> / <code>post</code> / <code>request</code>（须配 <code>allowHosts</code>）</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note"><code class="inl">mc.log</code>、<code class="inl">mc.toast</code>、<code class="inl">print</code>、<code class="inl">mc.version</code> 不需要权限，随时可用。</p>
+
+      <h3>联网：<code class="inl">net.http</code> + <code class="inl">allowHosts</code></h3>
+      <p>这一版扩展可以接外部接口：AI 对话、翻译、抓某个网页的公开数据都行。但默认是关的，清单里必须同时声明权限和域名白名单，只放行白名单里的 HTTPS 域名。</p>
+      <div class="code"><pre>{
+  "permissions": ["net.http"],
+  "allowHosts": ["api.deepseek.com", "api-free.deepl.com"],
+  "apiKeys": [ { "name": "DEEPSEEK_KEY", "host": "api.deepseek.com",
+                 "label": "DeepSeek API Key",
+                 "url": "https://platform.deepseek.com/api_keys" } ]
+}</pre></div>
+      <div class="code"><pre>mc.http.request({
+  url = "https://api.deepseek.com/chat/completions",
+  method = "POST",
+  headers = { ["Content-Type"] = "application/json" }, -- Key 由宿主自动注入
+  body = mc.json.encode({ model = "deepseek-chat",
+                          messages = { { role = "user", content = "你好" } } }),
+  timeout = 10000
+}, function(res)
+  if res.ok then print(res.json.choices[1].message.content)
+  else print("失败：" .. res.error) end
+end)</pre></div>
+      <p>简写：<code class="inl">mc.http.get(url, cb)</code>、<code class="inl">mc.http.post(url, body, cb)</code>。回调参数：<code class="inl">ok</code>、<code class="inl">status</code>、<code class="inl">body</code>、<code class="inl">json</code>、<code class="inl">headers</code>、<code class="inl">url</code>、<code class="inl">ms</code>、<code class="inl">error</code>。</p>
+      <h3>收费接口：必须让用户自己填 API Key</h3>
+      <p>AI 对话、翻译、私有网站这类要付费或要账号的接口，扩展<strong>不能内置 Key，也不能让用户共用别人的 Key</strong>。做法是在清单里用 <code class="inl">apiKeys</code> 把 Key 名绑定到域名：用户不填，请求直接拒绝，连包都不会发出去。</p>
+      <div class="code"><pre>-- 宿主已按 apiKeys 校验并注入 Authorization: Bearer &lt;key&gt;
+dialog( ... apiKey = 请到「扩展 → 详情」填写 ... )</pre></div>
+      <ul>
+        <li><b>存放位置：</b>只写本机 <code class="inl">localStorage</code>，键名 <code class="inl">mctbox.key.&lt;扩展id&gt;.&lt;Key名&gt;</code>，不进扩展包、不上传、不同步</li>
+        <li><b>注入方式：</b>默认 <code class="inl">Authorization: Bearer &lt;key&gt;</code>；可用 <code class="inl">header</code> / <code class="inl">prefix</code> 改成 <code class="inl">api-key</code> 等方案</li>
+        <li><b>Lua 读取：</b><code class="inl">mc.keys.get("DEEPSEEK_KEY")</code>、<code class="inl">mc.keys.has(...)</code></li>
+        <li><b>校验规则：</b>名称 <code class="inl">^[A-Z][A-Z0-9_]*$</code>、最多 8 个、不可重复；host 必须在 <code class="inl">allowHosts</code> 内，且必须声明 <code class="inl">net.http</code></li>
+      </ul>
+      <div class="warn">硬限制：只允许 <code class="inl">https://</code>；域名必须在 <code class="inl">allowHosts</code>（最多 20 个，支持 <code class="inl">*.example.com</code>）；重定向到未声明域名直接失败；单次超时默认 10 秒、上限 15 秒；响应正文上限 1 MB；回调里同样只有 5 秒。</div>
+    </section>
+
+    <section id="lua">
+      <h2><span class="n">04</span>Lua 环境：什么能用，什么不能用</h2>
+      <p>引擎是 fengari（Lua 5.3 的纯 JS 实现）。扩展读完拿到的不是系统，而是一个受限房间：</p>
+      <ul>
+        <li><b>已开库：</b><code class="inl">base</code>、<code class="inl">string</code>、<code class="inl">table</code>、<code class="inl">math</code>、<code class="inl">utf8</code>、<code class="inl">coroutine</code></li>
+        <li><b>已移除：</b><code class="inl">io</code>、<code class="inl">os</code>、<code class="inl">package</code>、<code class="inl">require</code>、<code class="inl">module</code>、<code class="inl">debug</code>、<code class="inl">dofile</code>、<code class="inl">loadfile</code>、<code class="inl">loadstring</code></li>
+        <li><b>print 被接管：</b>输出进扩展日志面板，不到控制台；日志保留最近 120 行</li>
+        <li><b>时间上限：</b>加载、工具运行、对话框回调，单次都限 5 秒，超时中断并提示</li>
+        <li><b>没有系统路径：</b>读写只能用 <code class="inl">mc.archive</code> 拿到的句柄，动不了软件以外的文件</li>
+      </ul>
+      <div class="warn">不要试图用 <code class="inl">load</code> 拼字符串绕过限制——沙箱里没有 <code class="inl">loadstring</code>，也没有能触达宿主的接口；需要多个文件就用 <code class="inl">h.read</code> 读进来自己解析。</div>
+      <p style="margin-top:18px"><b>JS 引擎（1.2.9.2 新增）：</b>清单写 <code class="inl">"engines": { "js": "main.js" }</code>，入口用 <code class="inl">new Function</code> 注入 <code class="inl">mc</code>、<code class="inl">module</code>、<code class="inl">exports</code>、<code class="inl">require</code>、<code class="inl">console</code>。入口可以是 async，工具 <code class="inl">run</code> 可以返回 Promise；包内 <code class="inl">scripts/</code> 下的 JS 会预加载，<code class="inl">require('scripts/util.js')</code> 同步拿 <code class="inl">module.exports</code>。JS 与 Lua 共用同一套 <code class="inl">permissions</code>；但 JS 与主程序同上下文，隔离强度低于 Lua，只装可信扩展。</p>
+    </section>
+
+    <section id="api">
+      <h2><span class="n">05</span>注册工具、弹表单</h2>
+      <p>一个工具 = 一个 id + 标题 + <code class="inl">run</code> 回调。给工具加参数用 <code class="inl">mc.ui.dialog</code>，字段类型支持 <code class="inl">string</code> / <code class="inl">number</code> / <code class="inl">select</code> / <code class="inl">checkbox</code>。</p>
+<pre>mc.ui.registerTool({
+  id = <span class="s">"text-replace"</span>,
+  title = <span class="s">"文本批量替换"</span>,
+  desc = <span class="s">"在包内文本文件里查找并替换"</span>,
+  run = <span class="k">function</span>()
+    mc.ui.dialog({
+      title = <span class="s">"替换设置"</span>,
+      text = <span class="s">"会写回包内文本文件，建议先只预览。"</span>,
+      fields = {
+        { key = <span class="s">"find"</span>, label = <span class="s">"查找"</span>, type = <span class="s">"string"</span>, default = <span class="s">""</span> },
+        { key = <span class="s">"repl"</span>, label = <span class="s">"替换为"</span>, type = <span class="s">"string"</span>, default = <span class="s">""</span> },
+        { key = <span class="s">"exts"</span>, label = <span class="s">"文件类型"</span>, type = <span class="s">"select"</span>, options = { <span class="s">".json .lang"</span>, <span class="s">"全部文本"</span> } },
+        { key = <span class="s">"dry"</span>, label = <span class="s">"只预览"</span>, type = <span class="s">"checkbox"</span> }
+      },
+      submit = <span class="k">function</span>(v)
+        <span class="k">if</span> v.find == <span class="s">""</span> <span class="k">then</span>
+          mc.toast(<span class="s">"查找内容不能为空"</span>)
+          <span class="k">return</span>
+        <span class="k">end</span>
+        mc.archive.open({
+          accept = <span class="s">".mcpack,.mcaddon,.mcworld,.zip"</span>,
+          title = <span class="s">"选择要处理的包"</span>,
+          callback = <span class="k">function</span>(h) <span class="c">-- 见下一节</span>
+            <span class="c">-- 真正的替换逻辑写在这里</span>
+          <span class="k">end</span>
+        })
+      <span class="k">end</span>
+    })
+  <span class="k">end</span>
+})</pre>
+      <p>表单是异步的：<code class="inl">submit</code> 在用户点确定后才执行，回调里同样受 5 秒限制。不要把耗时逻辑放在 <code class="inl">run</code> 顶层。</p>
+    </section>
+
+    <section id="archive">
+      <h2><span class="n">06</span>读包、改包、导出</h2>
+      <p><code class="inl">mc.archive.open</code> 让用户当场选一个包，回调里拿到的句柄 <code class="inl">h</code> 是内存里的副本——改它不会碰到原文件，导出才算落地。</p>
+<pre>callback = <span class="k">function</span>(h)
+  <span class="c">-- 基础信息（不需要权限）</span>
+  print(h.name(), h.type(), h.count(), h.size())
+
+  <span class="c">-- 遍历条目（archive.read）</span>
+  <span class="k">for</span> _, e <span class="k">in</span> ipairs(h.list()) <span class="k">do</span>
+    <span class="k">if</span> e.path:match(<span class="s">"%.lang$"</span>) <span class="k">then</span>
+      <span class="k">local</span> text = h.read(e.path)
+      <span class="k">local</span> new, n = text:gsub(<span class="s">"旧名字"</span>, <span class="s">"新名字"</span>)
+      <span class="k">if</span> n &gt; 0 <span class="k">and</span> <span class="k">not</span> v.dry <span class="k">then</span>
+        h.write(e.path, new)   <span class="c">-- archive.write</span>
+      <span class="k">end</span>
+      print(e.path, n)
+    <span class="k">end</span>
+  <span class="k">end</span>
+
+  <span class="c">-- 交给系统保存（archive.export，异步，调用后立即返回 true）</span>
+  h.export(<span class="s">"改好的包.zip"</span>)
+<span class="k">end</span></pre>
+
+      <div class="tw"><table>
+        <thead><tr><th>句柄方法</th><th>权限</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>h.name()</code> / <code>h.type()</code> / <code>h.count()</code> / <code>h.size()</code></td><td>无</td><td>文件名、类型、条目数、总字节</td></tr>
+          <tr><td><code>h.list()</code></td><td>read</td><td>返回 <code>{ {path=…, size=…}, … }</code></td></tr>
+          <tr><td><code>h.exists(path)</code></td><td>read</td><td>布尔值</td></tr>
+          <tr><td><code>h.read(path)</code></td><td>read</td><td>原始字节，可直接交给 string 库</td></tr>
+          <tr><td><code>h.readBase64(path)</code></td><td>read</td><td>Base64 字符串，适合二进制预览</td></tr>
+          <tr><td><code>h.write(path, data)</code> / <code>h.writeBase64(path, b64)</code></td><td>write</td><td>覆盖或新增条目</td></tr>
+          <tr><td><code>h.remove(path)</code></td><td>write</td><td>删除条目</td></tr>
+          <tr><td><code>h.manifest()</code></td><td>read</td><td>包内有 manifest.json 就解析成表，否则 nil</td></tr>
+          <tr><td><code>h.export(name)</code></td><td>export</td><td>打包交给系统保存：安卓写下载目录，桌面弹另存为，网页直接下载</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">路径规则和扩展包一致：禁止 <code class="inl">..</code>、反斜杠、盘符、开头斜杠和空字节。</p>
+    </section>
+
+    <section id="checksums">
+      <h2><span class="n">07</span>完整性校验与打包</h2>
+      <p>推荐给包里每个文件写 SHA-256，导入时逐个核对；不一致就拒绝，避免传输损坏或被人改过。</p>
+<pre>{
+  <span class="s">"algo"</span>: <span class="s">"sha256"</span>,
+  <span class="s">"files"</span>: {
+    <span class="s">"main.lua"</span>: <span class="s">"十六进制 sha256"</span>,
+    <span class="s">"README.md"</span>: <span class="s">"…"</span>
+  }
+}</pre>
+      <p>没有这份文件也能导入，只是详情里会标注「未做完整性校验」。仓库里的打包脚本会自动生成：</p>
+<pre>python3 extensions/build.py text-replace</pre>
+      <p>脚本读清单、算哈希、写 <code class="inl">checksums.json</code>，最后把产物放到 <code class="inl">extensions/dist/</code>。</p>
+      <div class="tip"><b>更新一个扩展：</b>改 <code>version</code> → 重新打包 → 用同一 <code>id</code> 再导入，会提示覆盖安装，设置和启用状态保留。</div>
+    </section>
+
+    <section id="errors">
+      <h2><span class="n">08</span>常见报错对照</h2>
+      <div class="tw"><table>
+        <thead><tr><th>提示</th><th>通常原因</th><th>怎么改</th></tr></thead>
+        <tbody>
+          <tr><td>缺少清单 / 清单不是合法 JSON</td><td>没放 <code>mctoolbox.json</code>，或 JSON 里写了注释、尾逗号</td><td>用纯 JSON，字段名加双引号</td></tr>
+          <tr><td>entry 指向的文件不存在</td><td><code>entry</code> 写错路径，或文件名大小写不一致</td><td>路径相对包根，且以 <code>.lua</code> 结尾</td></tr>
+          <tr><td>权限不足：需要 <code>archive.write</code></td><td>调了写接口但清单没声明</td><td>在 <code>permissions</code> 里补上，重新打包导入</td></tr>
+          <tr><td>脚本执行超时（5 秒）</td><td>大循环、对超大文件做逐字节处理</td><td>缩小范围、先 <code>h.exists</code> 过滤，再分批处理</td></tr>
+          <tr><td>路径非法</td><td>用了 <code>..</code>、反斜杠、盘符或绝对路径</td><td>统一用 <code>texts/zh_CN.lang</code> 这种相对路径</td></tr>
+          <tr><td>扩展已存在</td><td>同一 <code>id</code> 重复导入</td><td>选「覆盖安装并启用」，或改 <code>id</code></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">完整定义（含全部字段、限制与安全边界）在仓库里：<a href="https://github.com/fsssea/mc-toolbox/blob/main/docs/EXTENSIONS.md">docs/EXTENSIONS.md</a>；带注释的示例扩展在 <code class="inl">extensions/text-replace/</code>。</p>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    MC工具箱 · 经典版 1.2.9.2 · MIT 开源 ·
+    <a href="../">官网</a> ·
+    <a href="../dl/">下载</a> ·
+    <a href="../feedback/">反馈</a> ·
+    <a href="https://github.com/fsssea/mc-toolbox">GitHub</a>
+  </div>
+</footer>
+<script>
+window.addEventListener('load', function(){
+  if (!location.hash) return;
+  var el = document.querySelector(location.hash);
+  if (el) requestAnimationFrame(function(){ el.scrollIntoView(); });
+});
+</script>
+</body>
+</html>

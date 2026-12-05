@@ -1,0 +1,118 @@
+/*!
+ * MC工具箱 语言包 · Čeština（cs_CZ）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
+ *
+ * 文件格式标准（lang/<locale>_language.js）：
+ *   window.MCBE_LANG["<locale>"] = {
+ *     "<简体中文原文键>": "<该语言译文>",
+ *     ...
+ *   };
+ *
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
+ */
+
+(function () {
+  var L = (window.MCBE_LANG = window.MCBE_LANG || {});
+  L["cs_CZ"] = {
+    "选择文件": "Vybrat soubor",
+    "应用存储": "Úložiště aplikace",
+    "未选择文件": "Žádný soubor není vybrán",
+    "制作器": "Tvůrce",
+    "创作工坊": "Kreativní dílna",
+    "世界统计": "Statistiky světa",
+    "世界观看": "Zobrazení světa",
+    "玩家数据": "Data hráče",
+    "附加包汉化": "Překlad doplňků",
+    "译名修正": "Oprava názvů",
+    "更多工具": "Další nástroje",
+    "扩展": "Rozšíření",
+    "全屏": "Celá obrazovka",
+    "退出全屏": "Ukončit celou obrazovku",
+    "音效开": "Zvuk zapnut",
+    "音效关": "Zvuk vypnut",
+    "没有现成的包？": "Žádný připravený balíček?",
+    "导出 / 另存": "Exportovat / Uložit jako",
+    "重命名": "Přejmenovat",
+    "删除": "Smazat",
+    "新建文件": "Nový soubor",
+    "新建文件夹": "Nová složka",
+    "保存": "Uložit",
+    "取消": "Zrušit",
+    "关闭": "Zavřít",
+    "确定": "OK",
+    "搜索": "Hledat",
+    "返回文件列表": "Zpět na seznam souborů",
+    "脚本工坊": "Dílna skriptů",
+    "可视化编程": "Vizuální programování",
+    "普通编程": "Běžné programování",
+    "添加节点": "Přidat uzel",
+    "运行": "Spustit",
+    "保存脚本": "Uložit skript",
+    "复制": "Kopírovat",
+    "生成到代码页": "Vygenerovat na stránku kódu",
+    "清空": "Vymazat",
+    "Python（内置）": "Python (integrovaný)",
+    "Python 3.12 已内置，无需外部解释器": "Python 3.12 je integrovaný; externí interpret není potřeba",
+    "执行完成。": "Hotovo.",
+    "开始": "Spustit",
+    "打印文本": "Vytisknout text",
+    "弹提示": "Oznámení",
+    "设置变量": "Nastavit proměnnou",
+    "如果": "Pokud",
+    "循环": "Opakovat",
+    "读取文件": "Číst soubor",
+    "写入文件": "Zapsat soubor",
+    "结束": "Konec",
+    "脚本入口": "Vstup skriptu",
+    "输出到运行日志": "Výstup do protokolu spuštění",
+    "显示一条轻提示": "Zobrazit krátké oznámení",
+    "变量名": "Název proměnné",
+    "条件分支": "Podmíněná větev",
+    "循环体": "Tělo smyčky",
+    "压缩包内路径": "Cesta v archivu",
+    "保存到变量": "Uložit do proměnné",
+    "文本": "Text",
+    "你好，MC工具箱": "Ahoj, MC Toolbox",
+    "已复制到剪贴板": "Zkopírováno do schránky",
+    "跟随系统": "Podle systému",
+    "白天": "Světlý",
+    "黑夜": "Tmavý",
+    "按现实时间": "Podle reálného času",
+    "护眼": "Ochrana zraku",
+    "包编辑 · 汉化 · 世界观看 · 玩家数据 · 结构编辑 · 全离线": "Úprava balíčku · Překlad · Zobrazení světa · Data hráče · Úprava struktur · Zcela offline",
+    "📁 点文件夹展开 · 📄 点文件查看 / 编辑（默认只显示顶层，避免卡顿）": "📁 Kliknutím na složku rozbalíte · 📄 Kliknutím na soubor zobrazíte / upravíte (ve výchozím nastavení pouze nejvyšší úroveň, aby se zabránilo zaseknutí)",
+    "点击跳过": "Kliknutím přeskočit",
+    "扩展中心": "Centrum rozšíření",
+    ".mctoolbox · 无需改源码": ".mctoolbox · Bez změn zdrojového kódu",
+    "Lua 与 JS 扩展都运行在受限沙箱里：读不到系统文件，也起不了外部程序，只能处理你主动交给它的包。": "Rozšíření Lua a JS běží v omezeném sandboxu: žádný přístup k systémovým souborům, žádné externí programy a pouze balíček, který jim předáte.",
+    "扩展包就是 ZIP 改名，必须带 mctoolbox.json 清单和入口脚本（entry 或 engines）才会被识别。": "Balíček rozšíření je přejmenovaný ZIP; musí obsahovat manifest mctoolbox.json a vstupní skript (entry nebo engines), aby byl rozpoznán.",
+    "导入 .mctoolbox": "Importovat .mctoolbox",
+    "还没有安装扩展": "Nejsou nainstalována žádná rozšíření",
+    "扩展工具": "Nástroje rozšíření",
+    "启用扩展后，扩展注册的工具会出现在这里。": "Po zapnutí rozšíření se zde zobrazí jím registrované nástroje.",
+    "已安装扩展": "Nainstalovaná rozšíření",
+    "还没有扩展。把 .mctoolbox 导入后，它注册的工具会出现在上面。": "Zatím žádná rozšíření. Importujte .mctoolbox a registrované nástroje se zobrazí výše.",
+    "运行日志": "Protokol spouštění",
+    "1.2.9.1 · 可视化 + 内置 Python": "1.2.9.1 · Vizuální + integrovaný Python",
+    "把值保存到 vars": "Uložit hodnotu do vars",
+    "重复执行 N 次": "Opakovat Nkrát",
+    "把文本读入变量": "Načíst text do proměnné",
+    "写入压缩包内文本": "Zapsat text do archivu",
+    "拖动节点标题移动 · 从右侧圆点/菱形拖到左侧端口连线 · 变量在表达式中用": "Přetažením názvu uzlu přesunete uzel · Přetažením bodu/kosočtverce vpravo na port vlevo vytvoříte spojení · Proměnné v výrazech používejte jako",
+    "访问": "přístup",
+    "文本（支持 ${变量}": "Text (podporuje ${proměnná}",
+    "Python 3.12（内置）": "Python 3.12 (integrovaný)",
+    "行": "řádků",
+    "字符": "znaků",
+    "变量在表达式中用 vars.name 访问": "Pro přístup k proměnným ve výrazech použijte vars.name",
+    "原版物品表": "Tabulka vanilla předmětů",
+    "搜索 ID 或名称": "Hledat ID nebo název",
+    "只显示前 300 条，输入关键字可缩小范围": "Jen prvních 300; psaním zúžíte",
+    "官方译名 · 跟随界面语言": "Oficiální názvy · podle jazyka rozhraní",
+    "没有匹配的条目": "Žádné výsledky"
+  };
+})();

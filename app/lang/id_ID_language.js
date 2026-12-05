@@ -1,0 +1,118 @@
+/*!
+ * MC工具箱 语言包 · Bahasa Indonesia（id_ID）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
+ *
+ * 文件格式标准（lang/<locale>_language.js）：
+ *   window.MCBE_LANG["<locale>"] = {
+ *     "<简体中文原文键>": "<该语言译文>",
+ *     ...
+ *   };
+ *
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
+ */
+
+(function () {
+  var L = (window.MCBE_LANG = window.MCBE_LANG || {});
+  L["id_ID"] = {
+    "选择文件": "Pilih berkas",
+    "应用存储": "Penyimpanan aplikasi",
+    "未选择文件": "Tidak ada berkas dipilih",
+    "制作器": "Pembuat",
+    "创作工坊": "Studio kreasi",
+    "世界统计": "Statistik dunia",
+    "世界观看": "Tampilan dunia",
+    "玩家数据": "Data pemain",
+    "附加包汉化": "Lokalisasi add-on",
+    "译名修正": "Koreksi nama",
+    "更多工具": "Alat lainnya",
+    "扩展": "Ekstensi",
+    "全屏": "Layar penuh",
+    "退出全屏": "Keluar layar penuh",
+    "音效开": "Suara aktif",
+    "音效关": "Suara nonaktif",
+    "没有现成的包？": "Tidak ada paket siap pakai?",
+    "导出 / 另存": "Ekspor / Simpan sebagai",
+    "重命名": "Ganti nama",
+    "删除": "Hapus",
+    "新建文件": "Berkas baru",
+    "新建文件夹": "Folder baru",
+    "保存": "Simpan",
+    "取消": "Batal",
+    "关闭": "Tutup",
+    "确定": "OK",
+    "搜索": "Cari",
+    "返回文件列表": "Kembali ke daftar berkas",
+    "脚本工坊": "Studio skrip",
+    "可视化编程": "Pemrograman visual",
+    "普通编程": "Pemrograman biasa",
+    "添加节点": "Tambah simpul",
+    "运行": "Jalankan",
+    "保存脚本": "Simpan skrip",
+    "复制": "Salin",
+    "生成到代码页": "Buat ke halaman kode",
+    "清空": "Bersihkan",
+    "Python（内置）": "Python (bawaan)",
+    "Python 3.12 已内置，无需外部解释器": "Python 3.12 sudah bawaan; tidak perlu penerjemah eksternal",
+    "执行完成。": "Selesai.",
+    "开始": "Mulai",
+    "打印文本": "Cetak teks",
+    "弹提示": "Notifikasi",
+    "设置变量": "Atur variabel",
+    "如果": "Jika",
+    "循环": "Ulangi",
+    "读取文件": "Baca berkas",
+    "写入文件": "Tulis berkas",
+    "结束": "Akhir",
+    "脚本入口": "Masuk skrip",
+    "输出到运行日志": "Keluaran ke log eksekusi",
+    "显示一条轻提示": "Tampilkan notifikasi singkat",
+    "变量名": "Nama variabel",
+    "条件分支": "Cabang bersyarat",
+    "循环体": "Isi perulangan",
+    "压缩包内路径": "Jalur dalam arsip",
+    "保存到变量": "Simpan ke variabel",
+    "文本": "Teks",
+    "你好，MC工具箱": "Halo, MC Toolbox",
+    "已复制到剪贴板": "Disalin ke papan klip",
+    "跟随系统": "Ikuti sistem",
+    "白天": "Terang",
+    "黑夜": "Gelap",
+    "按现实时间": "Ikuti waktu nyata",
+    "护眼": "Perlindungan mata",
+    "包编辑 · 汉化 · 世界观看 · 玩家数据 · 结构编辑 · 全离线": "Pengeditan paket · Lokalisasi · Tampilan dunia · Data pemain · Pengeditan struktur · Sepenuhnya offline",
+    "📁 点文件夹展开 · 📄 点文件查看 / 编辑（默认只显示顶层，避免卡顿）": "📁 Klik folder untuk memperluas · 📄 Klik file untuk melihat / mengedit (hanya tingkat teratas secara default agar tidak lambat)",
+    "点击跳过": "Klik untuk melewati",
+    "扩展中心": "Pusat ekstensi",
+    ".mctoolbox · 无需改源码": ".mctoolbox · Tidak perlu mengubah kode sumber",
+    "Lua 与 JS 扩展都运行在受限沙箱里：读不到系统文件，也起不了外部程序，只能处理你主动交给它的包。": "Ekstensi Lua dan JS berjalan di sandbox terbatas: tidak ada akses file sistem, tidak ada program eksternal, dan hanya paket yang Anda berikan.",
+    "扩展包就是 ZIP 改名，必须带 mctoolbox.json 清单和入口脚本（entry 或 engines）才会被识别。": "Paket ekstensi adalah ZIP yang diganti namanya; harus memiliki manifes mctoolbox.json dan skrip entri (entry atau engines) agar dikenali.",
+    "导入 .mctoolbox": "Impor .mctoolbox",
+    "还没有安装扩展": "Belum ada ekstensi terpasang",
+    "扩展工具": "Alat ekstensi",
+    "启用扩展后，扩展注册的工具会出现在这里。": "Setelah Anda mengaktifkan ekstensi, alat yang didaftarkannya muncul di sini.",
+    "已安装扩展": "Ekstensi terpasang",
+    "还没有扩展。把 .mctoolbox 导入后，它注册的工具会出现在上面。": "Belum ada ekstensi. Impor .mctoolbox dan alat yang didaftarkan akan muncul di atas.",
+    "运行日志": "Log eksekusi",
+    "1.2.9.1 · 可视化 + 内置 Python": "1.2.9.1 · Visual + Python bawaan",
+    "把值保存到 vars": "Simpan nilai ke vars",
+    "重复执行 N 次": "Ulangi N kali",
+    "把文本读入变量": "Baca teks ke variabel",
+    "写入压缩包内文本": "Tulis teks di dalam arsip",
+    "拖动节点标题移动 · 从右侧圆点/菱形拖到左侧端口连线 · 变量在表达式中用": "Seret judul simpul untuk memindahkan · Seret dari titik/belah ketupat kanan ke porta kiri untuk menghubungkan · Gunakan variabel dalam ekspresi sebagai",
+    "访问": "akses",
+    "文本（支持 ${变量}": "Teks (mendukung ${variabel}",
+    "Python 3.12（内置）": "Python 3.12 (bawaan)",
+    "行": "baris",
+    "字符": "karakter",
+    "变量在表达式中用 vars.name 访问": "Gunakan vars.name untuk mengakses variabel dalam ekspresi",
+    "原版物品表": "Tabel item vanilla",
+    "搜索 ID 或名称": "Cari ID atau nama",
+    "只显示前 300 条，输入关键字可缩小范围": "Hanya 300 pertama; ketik untuk menyaring",
+    "官方译名 · 跟随界面语言": "Nama resmi · mengikuti bahasa antarmuka",
+    "没有匹配的条目": "Tidak ada hasil"
+  };
+})();

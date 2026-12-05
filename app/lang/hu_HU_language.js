@@ -1,0 +1,118 @@
+/*!
+ * MC工具箱 语言包 · Magyar（hu_HU）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
+ *
+ * 文件格式标准（lang/<locale>_language.js）：
+ *   window.MCBE_LANG["<locale>"] = {
+ *     "<简体中文原文键>": "<该语言译文>",
+ *     ...
+ *   };
+ *
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
+ */
+
+(function () {
+  var L = (window.MCBE_LANG = window.MCBE_LANG || {});
+  L["hu_HU"] = {
+    "选择文件": "Fájl kiválasztása",
+    "应用存储": "Alkalmazástárhely",
+    "未选择文件": "Nincs kiválasztott fájl",
+    "制作器": "Készítő",
+    "创作工坊": "Kreatív műhely",
+    "世界统计": "Világstatisztika",
+    "世界观看": "Világnézet",
+    "玩家数据": "Játékosadatok",
+    "附加包汉化": "Kiegészítő fordítás",
+    "译名修正": "Névjavítás",
+    "更多工具": "További eszközök",
+    "扩展": "Bővítmények",
+    "全屏": "Teljes képernyő",
+    "退出全屏": "Kilépés a teljes képernyőből",
+    "音效开": "Hang be",
+    "音效关": "Hang ki",
+    "没有现成的包？": "Nincs kész csomag?",
+    "导出 / 另存": "Exportálás / Mentés másként",
+    "重命名": "Átnevezés",
+    "删除": "Törlés",
+    "新建文件": "Új fájl",
+    "新建文件夹": "Új mappa",
+    "保存": "Mentés",
+    "取消": "Mégse",
+    "关闭": "Bezárás",
+    "确定": "OK",
+    "搜索": "Keresés",
+    "返回文件列表": "Vissza a fájllistához",
+    "脚本工坊": "Szkriptműhely",
+    "可视化编程": "Vizuális programozás",
+    "普通编程": "Normál programozás",
+    "添加节点": "Csomópont hozzáadása",
+    "运行": "Futtatás",
+    "保存脚本": "Szkript mentése",
+    "复制": "Másolás",
+    "生成到代码页": "Kódoldalra generálás",
+    "清空": "Tisztítás",
+    "Python（内置）": "Python (beépített)",
+    "Python 3.12 已内置，无需外部解释器": "A Python 3.12 beépített; nem kell külső értelmező",
+    "执行完成。": "Elkészült.",
+    "开始": "Indítás",
+    "打印文本": "Szöveg kiírása",
+    "弹提示": "Figyelmeztetés",
+    "设置变量": "Változó beállítása",
+    "如果": "Ha",
+    "循环": "Ismétlés",
+    "读取文件": "Fájl olvasása",
+    "写入文件": "Fájl írása",
+    "结束": "Vége",
+    "脚本入口": "Szkript bejárat",
+    "输出到运行日志": "Kimenet a futtatási naplóba",
+    "显示一条轻提示": "Rövid figyelmeztetés megjelenítése",
+    "变量名": "Változónév",
+    "条件分支": "Feltételes ág",
+    "循环体": "Ciklustörzs",
+    "压缩包内路径": "Archívumbeli útvonal",
+    "保存到变量": "Mentés változóba",
+    "文本": "Szöveg",
+    "你好，MC工具箱": "Helló, MC Toolbox",
+    "已复制到剪贴板": "Kivágólapra másolva",
+    "跟随系统": "Rendszer követése",
+    "白天": "Világos",
+    "黑夜": "Sötét",
+    "按现实时间": "Valós idő követése",
+    "护眼": "Szempvédelem",
+    "包编辑 · 汉化 · 世界观看 · 玩家数据 · 结构编辑 · 全离线": "Csomagszerkesztés · Fordítás · Világnézet · Játékosadatok · Szerkezetszerkesztés · Teljesen offline",
+    "📁 点文件夹展开 · 📄 点文件查看 / 编辑（默认只显示顶层，避免卡顿）": "📁 Kattints a mappára a kibontáshoz · 📄 Kattints a fájlra a megtekintéshez / szerkesztéshez (alapértelmezésben csak a legfelső szint a akadások elkerüléséhez)",
+    "点击跳过": "Kattints az átugráshoz",
+    "扩展中心": "Bővítményközpont",
+    ".mctoolbox · 无需改源码": ".mctoolbox · Nem kell forráskódot módosítani",
+    "Lua 与 JS 扩展都运行在受限沙箱里：读不到系统文件，也起不了外部程序，只能处理你主动交给它的包。": "A Lua és JS bővítmények korlátozott homokozóban futnak: nincs rendszerfájl-hozzáférés, nincs külső program, csak a neki átadott csomag.",
+    "扩展包就是 ZIP 改名，必须带 mctoolbox.json 清单和入口脚本（entry 或 engines）才会被识别。": "A bővítménycsomag átnevezett ZIP; a felismeréshez mctoolbox.json manifesztum és belépő szkript (entry vagy engines) szükséges.",
+    "导入 .mctoolbox": "​.mctoolbox importálása",
+    "还没有安装扩展": "Nincs telepített bővítmény",
+    "扩展工具": "Bővítményeszközök",
+    "启用扩展后，扩展注册的工具会出现在这里。": "A bővítmény engedélyezése után az általa regisztrált eszközök itt jelennek meg.",
+    "已安装扩展": "Telepített bővítmények",
+    "还没有扩展。把 .mctoolbox 导入后，它注册的工具会出现在上面。": "Még nincsenek bővítmények. Importálj egy .mctoolboxot, és a regisztrált eszközök megjelennek fent.",
+    "运行日志": "Futtatási napló",
+    "1.2.9.1 · 可视化 + 内置 Python": "1.2.9.1 · Vizuális + beépített Python",
+    "把值保存到 vars": "Érték mentése a vars-ba",
+    "重复执行 N 次": "Ismétlés N alkalommal",
+    "把文本读入变量": "Szöveg beolvasása változóba",
+    "写入压缩包内文本": "Szöveg írása az archívumba",
+    "拖动节点标题移动 · 从右侧圆点/菱形拖到左侧端口连线 · 变量在表达式中用": "Húzd a csomópont címét a mozgatáshoz · Húzd a jobb oldali pontot/rombuszt a bal oldali portra az összekapcsoláshoz · A változókat a kifejezésekben így használd",
+    "访问": "hozzáférés",
+    "文本（支持 ${变量}": "Szöveg (${változó} támogatása",
+    "Python 3.12（内置）": "Python 3.12 (beépített)",
+    "行": "sor",
+    "字符": "karakter",
+    "变量在表达式中用 vars.name 访问": "A változók eléréséhez a kifejezésekben használd a vars.name-et",
+    "原版物品表": "Vanilla tárgytáblázat",
+    "搜索 ID 或名称": "Keresés ID vagy név szerint",
+    "只显示前 300 条，输入关键字可缩小范围": "Csak az első 300; írjon a szűkítéshez",
+    "官方译名 · 跟随界面语言": "Hivatalos nevek · a felület nyelvét követi",
+    "没有匹配的条目": "Nincs találat"
+  };
+})();

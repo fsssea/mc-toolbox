@@ -1,0 +1,16 @@
+{
+  "minVersion": "1.2.2",
+  "blocked": ["1.0.0", "1.1.0", "1.2.0", "1.2.1"],
+  "updateUrl": "https://mctoolbox.pages.dev/dl/",
+  "message": {
+    "zh": "1.2.1 及更早版本已停止支持，请更新后继续使用",
+    "zhHant": "1.2.1 及更早版本已停止支援，請更新後繼續使用",
+    "en": "Versions 1.2.1 and older are no longer supported. Please update to continue.",
+    "ja": "1.2.1 以前のバージョンはサポートを終了しました。更新してからご利用ください。",
+    "ko": "1.2.1 이하 버전은 지원이 종료되었습니다. 업데이트 후 사용하세요."
+  },
+  "detail": {
+    "zh": "1.2.1 及更早版本允许扩展不填 API Key 直接调用收费接口（AI / 翻译 / 私有站点），相当于可以免费白嫖付费服务，因此永久停用。1.2.2 起，收费接口必须由用户填自己的 Key。"
+  },
+  "contact": "更新入口：mctoolbox.pages.dev/dl · 镜像：fsssea.github.io/mc-toolbox/dl/"
+}

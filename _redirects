@@ -1,0 +1,2 @@
+# 旧地址兼容：/mc-toolbox/xxx → /xxx（旧 GitHub Pages 路径整段迁移）
+/mc-toolbox/*  /:splat  301

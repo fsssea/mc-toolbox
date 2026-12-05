@@ -1,0 +1,118 @@
+/*!
+ * MC工具箱 语言包 · Nederlands（nl_NL）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
+ *
+ * 文件格式标准（lang/<locale>_language.js）：
+ *   window.MCBE_LANG["<locale>"] = {
+ *     "<简体中文原文键>": "<该语言译文>",
+ *     ...
+ *   };
+ *
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
+ */
+
+(function () {
+  var L = (window.MCBE_LANG = window.MCBE_LANG || {});
+  L["nl_NL"] = {
+    "选择文件": "Bestand kiezen",
+    "应用存储": "App-opslag",
+    "未选择文件": "Geen bestand geselecteerd",
+    "制作器": "Maker",
+    "创作工坊": "Creatiewerkplaats",
+    "世界统计": "Wereldstatistieken",
+    "世界观看": "Wereldweergave",
+    "玩家数据": "Spelergegevens",
+    "附加包汉化": "Add-on vertaling",
+    "译名修正": "Naamcorrectie",
+    "更多工具": "Meer hulpmiddelen",
+    "扩展": "Extensies",
+    "全屏": "Volledig scherm",
+    "退出全屏": "Volledig scherm verlaten",
+    "音效开": "Geluid aan",
+    "音效关": "Geluid uit",
+    "没有现成的包？": "Geen kant-en-klaar pakket?",
+    "导出 / 另存": "Exporteren / Opslaan als",
+    "重命名": "Hernoemen",
+    "删除": "Verwijderen",
+    "新建文件": "Nieuw bestand",
+    "新建文件夹": "Nieuwe map",
+    "保存": "Opslaan",
+    "取消": "Annuleren",
+    "关闭": "Sluiten",
+    "确定": "OK",
+    "搜索": "Zoeken",
+    "返回文件列表": "Terug naar bestandslijst",
+    "脚本工坊": "Scriptwerkplaats",
+    "可视化编程": "Visueel programmeren",
+    "普通编程": "Gewoon programmeren",
+    "添加节点": "Knooppunt toevoegen",
+    "运行": "Uitvoeren",
+    "保存脚本": "Script opslaan",
+    "复制": "Kopiëren",
+    "生成到代码页": "Naar codepagina genereren",
+    "清空": "Wissen",
+    "Python（内置）": "Python (ingebouwd)",
+    "Python 3.12 已内置，无需外部解释器": "Python 3.12 is ingebouwd; een externe interpreter is niet nodig",
+    "执行完成。": "Klaar.",
+    "开始": "Start",
+    "打印文本": "Tekst afdrukken",
+    "弹提示": "Melding",
+    "设置变量": "Variabele instellen",
+    "如果": "Als",
+    "循环": "Herhalen",
+    "读取文件": "Bestand lezen",
+    "写入文件": "Bestand schrijven",
+    "结束": "Einde",
+    "脚本入口": "Scriptingang",
+    "输出到运行日志": "Uitvoer naar uitvoerlogboek",
+    "显示一条轻提示": "Korte melding tonen",
+    "变量名": "Variabelenaam",
+    "条件分支": "Voorwaardelijke vertakking",
+    "循环体": "Luslichaam",
+    "压缩包内路径": "Pad in archief",
+    "保存到变量": "Opslaan in variabele",
+    "文本": "Tekst",
+    "你好，MC工具箱": "Hallo, MC Toolbox",
+    "已复制到剪贴板": "Gekopieerd naar klembord",
+    "跟随系统": "Systeem volgen",
+    "白天": "Licht",
+    "黑夜": "Donker",
+    "按现实时间": "Echte tijd volgen",
+    "护眼": "Oogbescherming",
+    "包编辑 · 汉化 · 世界观看 · 玩家数据 · 结构编辑 · 全离线": "Pakketbewerking · Vertaling · Wereldweergave · Spelergegevens · Structuurbewerking · Volledig offline",
+    "📁 点文件夹展开 · 📄 点文件查看 / 编辑（默认只显示顶层，避免卡顿）": "📁 Klik op een map om uit te klappen · 📄 Klik op een bestand om het te bekijken / bewerken (standaard alleen het hoogste niveau om vertraging te voorkomen)",
+    "点击跳过": "Klik om over te slaan",
+    "扩展中心": "Extensiecentrum",
+    ".mctoolbox · 无需改源码": ".mctoolbox · Geen broncodewijzigingen nodig",
+    "Lua 与 JS 扩展都运行在受限沙箱里：读不到系统文件，也起不了外部程序，只能处理你主动交给它的包。": "Lua- en JS-extensies draaien in een beperkte sandbox: geen toegang tot systeembestanden, geen externe programma’s en alleen het pakket dat je ze geeft.",
+    "扩展包就是 ZIP 改名，必须带 mctoolbox.json 清单和入口脚本（entry 或 engines）才会被识别。": "Een extensiepakket is een hernoemde ZIP; het moet een mctoolbox.json-manifest en een toegangsscript (entry of engines) bevatten om herkend te worden.",
+    "导入 .mctoolbox": "Importeer .mctoolbox",
+    "还没有安装扩展": "Geen extensies geïnstalleerd",
+    "扩展工具": "Extensiehulpmiddelen",
+    "启用扩展后，扩展注册的工具会出现在这里。": "Nadat je een extensie hebt ingeschakeld, verschijnen de geregistreerde hulpmiddelen hier.",
+    "已安装扩展": "Geïnstalleerde extensies",
+    "还没有扩展。把 .mctoolbox 导入后，它注册的工具会出现在上面。": "Nog geen extensies. Importeer een .mctoolbox en de geregistreerde hulpmiddelen verschijnen hierboven.",
+    "运行日志": "Uitvoerlogboek",
+    "1.2.9.1 · 可视化 + 内置 Python": "1.2.9.1 · Visueel + ingebouwd Python",
+    "把值保存到 vars": "Sla de waarde op in vars",
+    "重复执行 N 次": "N keer herhalen",
+    "把文本读入变量": "Tekst in een variabele lezen",
+    "写入压缩包内文本": "Tekst in het archief schrijven",
+    "拖动节点标题移动 · 从右侧圆点/菱形拖到左侧端口连线 · 变量在表达式中用": "Sleep de knoptitel om te verplaatsen · Sleep van de rechter punt/ruit naar de linker poort om te verbinden · Gebruik variabelen in expressies als",
+    "访问": "toegang",
+    "文本（支持 ${变量}": "Tekst (ondersteunt ${variabele}",
+    "Python 3.12（内置）": "Python 3.12 (ingebouwd)",
+    "行": "regels",
+    "字符": "tekens",
+    "变量在表达式中用 vars.name 访问": "Gebruik vars.name om in expressies toegang te krijgen tot variabelen",
+    "原版物品表": "Vanilla-itemtabel",
+    "搜索 ID 或名称": "Zoek op ID of naam",
+    "只显示前 300 条，输入关键字可缩小范围": "Alleen de eerste 300; typ om te verfijnen",
+    "官方译名 · 跟随界面语言": "Officiële namen · volgt de interfacetaal",
+    "没有匹配的条目": "Geen resultaten"
+  };
+})();

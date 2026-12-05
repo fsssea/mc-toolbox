@@ -1,0 +1,118 @@
+/*!
+ * MC工具箱 语言包 · Français（fr_FR）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
+ *
+ * 文件格式标准（lang/<locale>_language.js）：
+ *   window.MCBE_LANG["<locale>"] = {
+ *     "<简体中文原文键>": "<该语言译文>",
+ *     ...
+ *   };
+ *
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
+ */
+
+(function () {
+  var L = (window.MCBE_LANG = window.MCBE_LANG || {});
+  L["fr_FR"] = {
+    "选择文件": "Choisir un fichier",
+    "应用存储": "Stockage de l’application",
+    "未选择文件": "Aucun fichier sélectionné",
+    "制作器": "Créateur",
+    "创作工坊": "Atelier de création",
+    "世界统计": "Statistiques du monde",
+    "世界观看": "Vue du monde",
+    "玩家数据": "Données du joueur",
+    "附加包汉化": "Localisation des extensions",
+    "译名修正": "Correction des noms",
+    "更多工具": "Plus d’outils",
+    "扩展": "Extensions",
+    "全屏": "Plein écran",
+    "退出全屏": "Quitter le plein écran",
+    "音效开": "Son activé",
+    "音效关": "Son désactivé",
+    "没有现成的包？": "Pas de pack prêt ?",
+    "导出 / 另存": "Exporter / Enregistrer sous",
+    "重命名": "Renommer",
+    "删除": "Supprimer",
+    "新建文件": "Nouveau fichier",
+    "新建文件夹": "Nouveau dossier",
+    "保存": "Enregistrer",
+    "取消": "Annuler",
+    "关闭": "Fermer",
+    "确定": "OK",
+    "搜索": "Rechercher",
+    "返回文件列表": "Retour à la liste des fichiers",
+    "脚本工坊": "Atelier de scripts",
+    "可视化编程": "Programmation visuelle",
+    "普通编程": "Programmation classique",
+    "添加节点": "Ajouter un nœud",
+    "运行": "Exécuter",
+    "保存脚本": "Enregistrer le script",
+    "复制": "Copier",
+    "生成到代码页": "Générer vers la page de code",
+    "清空": "Effacer",
+    "Python（内置）": "Python (intégré)",
+    "Python 3.12 已内置，无需外部解释器": "Python 3.12 est intégré ; aucun interpréteur externe n’est nécessaire",
+    "执行完成。": "Terminé.",
+    "开始": "Démarrer",
+    "打印文本": "Imprimer le texte",
+    "弹提示": "Notification",
+    "设置变量": "Définir une variable",
+    "如果": "Si",
+    "循环": "Répéter",
+    "读取文件": "Lire le fichier",
+    "写入文件": "Écrire dans le fichier",
+    "结束": "Fin",
+    "脚本入口": "Point d’entrée du script",
+    "输出到运行日志": "Afficher dans le journal d’exécution",
+    "显示一条轻提示": "Afficher une brève notification",
+    "变量名": "Nom de la variable",
+    "条件分支": "Branche conditionnelle",
+    "循环体": "Corps de la boucle",
+    "压缩包内路径": "Chemin dans l’archive",
+    "保存到变量": "Enregistrer dans une variable",
+    "文本": "Texte",
+    "你好，MC工具箱": "Bonjour, MC Toolbox",
+    "已复制到剪贴板": "Copié dans le presse-papiers",
+    "跟随系统": "Suivre le système",
+    "白天": "Clair",
+    "黑夜": "Sombre",
+    "按现实时间": "Suivre l’heure réelle",
+    "护眼": "Protection des yeux",
+    "包编辑 · 汉化 · 世界观看 · 玩家数据 · 结构编辑 · 全离线": "Édition de paquet · Localisation · Vue du monde · Données du joueur · Édition de structure · Entièrement hors ligne",
+    "📁 点文件夹展开 · 📄 点文件查看 / 编辑（默认只显示顶层，避免卡顿）": "📁 Cliquez sur un dossier pour l’ouvrir · 📄 Cliquez sur un fichier pour l’afficher / le modifier (niveau supérieur seulement par défaut pour éviter les ralentissements)",
+    "点击跳过": "Cliquer pour passer",
+    "扩展中心": "Centre d’extensions",
+    ".mctoolbox · 无需改源码": ".mctoolbox · Aucune modification du code source",
+    "Lua 与 JS 扩展都运行在受限沙箱里：读不到系统文件，也起不了外部程序，只能处理你主动交给它的包。": "Les extensions Lua et JS s’exécutent dans un bac à sable restreint : pas d’accès aux fichiers système, pas de programmes externes, uniquement le paquet que vous lui confiez.",
+    "扩展包就是 ZIP 改名，必须带 mctoolbox.json 清单和入口脚本（entry 或 engines）才会被识别。": "Un paquet d’extension est un ZIP renommé ; il doit contenir un manifeste mctoolbox.json et un script d’entrée (entry ou engines) pour être reconnu.",
+    "导入 .mctoolbox": "Importer .mctoolbox",
+    "还没有安装扩展": "Aucune extension installée",
+    "扩展工具": "Outils d’extension",
+    "启用扩展后，扩展注册的工具会出现在这里。": "Après activation d’une extension, les outils qu’elle enregistre apparaissent ici.",
+    "已安装扩展": "Extensions installées",
+    "还没有扩展。把 .mctoolbox 导入后，它注册的工具会出现在上面。": "Aucune extension pour l’instant. Importez un .mctoolbox et les outils enregistrés apparaîtront ci-dessus.",
+    "运行日志": "Journal d’exécution",
+    "1.2.9.1 · 可视化 + 内置 Python": "1.2.9.1 · Visuel + Python intégré",
+    "把值保存到 vars": "Enregistrer la valeur dans vars",
+    "重复执行 N 次": "Répéter N fois",
+    "把文本读入变量": "Lire le texte dans une variable",
+    "写入压缩包内文本": "Écrire du texte dans l’archive",
+    "拖动节点标题移动 · 从右侧圆点/菱形拖到左侧端口连线 · 变量在表达式中用": "Faites glisser le titre du nœud pour le déplacer · Faites glisser le point/le losange de droite vers le port de gauche pour relier · Utilisez les variables dans les expressions comme",
+    "访问": "accès",
+    "文本（支持 ${变量}": "Texte (prend en charge ${variable}",
+    "Python 3.12（内置）": "Python 3.12 (intégré)",
+    "行": "lignes",
+    "字符": "caractères",
+    "变量在表达式中用 vars.name 访问": "Utilisez vars.name pour accéder aux variables dans les expressions",
+    "原版物品表": "Table des objets vanilla",
+    "搜索 ID 或名称": "Rechercher un ID ou un nom",
+    "只显示前 300 条，输入关键字可缩小范围": "300 premiers affichés, saisissez pour affiner",
+    "官方译名 · 跟随界面语言": "Noms officiels · suit la langue de l'interface",
+    "没有匹配的条目": "Aucun résultat"
+  };
+})();

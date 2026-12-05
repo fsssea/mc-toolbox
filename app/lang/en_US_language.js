@@ -1,0 +1,118 @@
+/*!
+ * MC工具箱 语言包 · English（en_US）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
+ *
+ * 文件格式标准（lang/<locale>_language.js）：
+ *   window.MCBE_LANG["<locale>"] = {
+ *     "<简体中文原文键>": "<该语言译文>",
+ *     ...
+ *   };
+ *
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
+ */
+
+(function () {
+  var L = (window.MCBE_LANG = window.MCBE_LANG || {});
+  L["en_US"] = {
+    "选择文件": "Select file",
+    "应用存储": "App storage",
+    "未选择文件": "No file selected",
+    "制作器": "Maker",
+    "创作工坊": "Creation studio",
+    "世界统计": "World statistics",
+    "世界观看": "World view",
+    "玩家数据": "Player data",
+    "附加包汉化": "Add-on localization",
+    "译名修正": "Name correction",
+    "更多工具": "More tools",
+    "扩展": "Extensions",
+    "全屏": "Fullscreen",
+    "退出全屏": "Exit fullscreen",
+    "音效开": "Sound on",
+    "音效关": "Sound off",
+    "没有现成的包？": "No ready-made pack?",
+    "导出 / 另存": "Export / Save as",
+    "重命名": "Rename",
+    "删除": "Delete",
+    "新建文件": "New file",
+    "新建文件夹": "New folder",
+    "保存": "Save",
+    "取消": "Cancel",
+    "关闭": "Close",
+    "确定": "OK",
+    "搜索": "Search",
+    "返回文件列表": "Back to file list",
+    "脚本工坊": "Script Studio",
+    "可视化编程": "Visual programming",
+    "普通编程": "Code editor",
+    "添加节点": "Add node",
+    "运行": "Run",
+    "保存脚本": "Save script",
+    "复制": "Copy",
+    "生成到代码页": "Generate to code page",
+    "清空": "Clear",
+    "Python（内置）": "Python (built-in)",
+    "Python 3.12 已内置，无需外部解释器": "Python 3.12 is built in; no external interpreter is needed",
+    "执行完成。": "Done.",
+    "开始": "Start",
+    "打印文本": "Print text",
+    "弹提示": "Toast",
+    "设置变量": "Set variable",
+    "如果": "If",
+    "循环": "Repeat",
+    "读取文件": "Read file",
+    "写入文件": "Write file",
+    "结束": "End",
+    "脚本入口": "Script entry",
+    "输出到运行日志": "Output to run log",
+    "显示一条轻提示": "Show a brief toast",
+    "变量名": "Variable name",
+    "条件分支": "Conditional branch",
+    "循环体": "Loop body",
+    "压缩包内路径": "Path inside archive",
+    "保存到变量": "Save to variable",
+    "文本": "Text",
+    "你好，MC工具箱": "Hello, MC Toolbox",
+    "已复制到剪贴板": "Copied to clipboard",
+    "跟随系统": "Follow system",
+    "白天": "Light",
+    "黑夜": "Dark",
+    "按现实时间": "Follow real time",
+    "护眼": "Eye care",
+    "包编辑 · 汉化 · 世界观看 · 玩家数据 · 结构编辑 · 全离线": "Package editing · Localization · World view · Player data · Structure editing · Fully offline",
+    "📁 点文件夹展开 · 📄 点文件查看 / 编辑（默认只显示顶层，避免卡顿）": "📁 Click a folder to expand · 📄 Click a file to view/edit (top level only by default to avoid lag)",
+    "点击跳过": "Click to skip",
+    "扩展中心": "Extension center",
+    ".mctoolbox · 无需改源码": ".mctoolbox · No source changes needed",
+    "Lua 与 JS 扩展都运行在受限沙箱里：读不到系统文件，也起不了外部程序，只能处理你主动交给它的包。": "Lua and JS extensions run in a restricted sandbox: no system file access, no external programs, and only the package you explicitly hand to them.",
+    "扩展包就是 ZIP 改名，必须带 mctoolbox.json 清单和入口脚本（entry 或 engines）才会被识别。": "An extension package is a renamed ZIP; it must contain a mctoolbox.json manifest and an entry script (entry or engines) to be recognized.",
+    "导入 .mctoolbox": "Import .mctoolbox",
+    "还没有安装扩展": "No extensions installed",
+    "扩展工具": "Extension tools",
+    "启用扩展后，扩展注册的工具会出现在这里。": "After you enable an extension, the tools it registers appear here.",
+    "已安装扩展": "Installed extensions",
+    "还没有扩展。把 .mctoolbox 导入后，它注册的工具会出现在上面。": "No extensions yet. Import a .mctoolbox and the tools it registers will appear above.",
+    "运行日志": "Run log",
+    "1.2.9.1 · 可视化 + 内置 Python": "1.2.9.1 · Visual + built-in Python",
+    "把值保存到 vars": "Save the value to vars",
+    "重复执行 N 次": "Repeat N times",
+    "把文本读入变量": "Read text into a variable",
+    "写入压缩包内文本": "Write text inside the archive",
+    "拖动节点标题移动 · 从右侧圆点/菱形拖到左侧端口连线 · 变量在表达式中用": "Drag the node title to move · Drag from the right dot/diamond to the left port to connect · Use variables in expressions as",
+    "访问": "access",
+    "文本（支持 ${变量}": "Text (supports ${variable}",
+    "Python 3.12（内置）": "Python 3.12 (built-in)",
+    "行": "lines",
+    "字符": "characters",
+    "变量在表达式中用 vars.name 访问": "Use vars.name to access variables in expressions",
+    "原版物品表": "Vanilla item table",
+    "搜索 ID 或名称": "Search ID or name",
+    "只显示前 300 条，输入关键字可缩小范围": "Showing first 300 — type to narrow down",
+    "官方译名 · 跟随界面语言": "Official names · follows UI language",
+    "没有匹配的条目": "No matching entries"
+  };
+})();

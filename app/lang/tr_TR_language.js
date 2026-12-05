@@ -1,0 +1,118 @@
+/*!
+ * MC工具箱 语言包 · Türkçe（tr_TR）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
+ *
+ * 文件格式标准（lang/<locale>_language.js）：
+ *   window.MCBE_LANG["<locale>"] = {
+ *     "<简体中文原文键>": "<该语言译文>",
+ *     ...
+ *   };
+ *
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
+ */
+
+(function () {
+  var L = (window.MCBE_LANG = window.MCBE_LANG || {});
+  L["tr_TR"] = {
+    "选择文件": "Dosya seç",
+    "应用存储": "Uygulama depolaması",
+    "未选择文件": "Dosya seçilmedi",
+    "制作器": "Oluşturucu",
+    "创作工坊": "Yaratım atölyesi",
+    "世界统计": "Dünya istatistikleri",
+    "世界观看": "Dünya görünümü",
+    "玩家数据": "Oyuncu verileri",
+    "附加包汉化": "Eklenti yerelleştirme",
+    "译名修正": "Ad düzeltme",
+    "更多工具": "Daha fazla araç",
+    "扩展": "Uzantılar",
+    "全屏": "Tam ekran",
+    "退出全屏": "Tam ekrandan çık",
+    "音效开": "Ses açık",
+    "音效关": "Ses kapalı",
+    "没有现成的包？": "Hazır paket yok mu?",
+    "导出 / 另存": "Dışa aktar / Farklı kaydet",
+    "重命名": "Yeniden adlandır",
+    "删除": "Sil",
+    "新建文件": "Yeni dosya",
+    "新建文件夹": "Yeni klasör",
+    "保存": "Kaydet",
+    "取消": "İptal",
+    "关闭": "Kapat",
+    "确定": "Tamam",
+    "搜索": "Ara",
+    "返回文件列表": "Dosya listesine dön",
+    "脚本工坊": "Betik atölyesi",
+    "可视化编程": "Görsel programlama",
+    "普通编程": "Normal programlama",
+    "添加节点": "Düğüm ekle",
+    "运行": "Çalıştır",
+    "保存脚本": "Betiği kaydet",
+    "复制": "Kopyala",
+    "生成到代码页": "Kod sayfasına oluştur",
+    "清空": "Temizle",
+    "Python（内置）": "Python (yerleşik)",
+    "Python 3.12 已内置，无需外部解释器": "Python 3.12 yerleşiktir; harici yorumlayıcı gerekmez",
+    "执行完成。": "Tamamlandı.",
+    "开始": "Başlat",
+    "打印文本": "Metin yazdır",
+    "弹提示": "Bildirim",
+    "设置变量": "Değişken ayarla",
+    "如果": "Eğer",
+    "循环": "Yinele",
+    "读取文件": "Dosyayı oku",
+    "写入文件": "Dosyaya yaz",
+    "结束": "Bitiş",
+    "脚本入口": "Betik giriş noktası",
+    "输出到运行日志": "Çalıştırma günlüğüne çıktı",
+    "显示一条轻提示": "Kısa bir bildirim göster",
+    "变量名": "Değişken adı",
+    "条件分支": "Koşul dalı",
+    "循环体": "Döngü gövdesi",
+    "压缩包内路径": "Arşiv içi yol",
+    "保存到变量": "Değişkene kaydet",
+    "文本": "Metin",
+    "你好，MC工具箱": "Merhaba, MC Toolbox",
+    "已复制到剪贴板": "Panoya kopyalandı",
+    "跟随系统": "Sistemi izle",
+    "白天": "Açık",
+    "黑夜": "Koyu",
+    "按现实时间": "Gerçek zamanı izle",
+    "护眼": "Göz koruması",
+    "包编辑 · 汉化 · 世界观看 · 玩家数据 · 结构编辑 · 全离线": "Paket düzenleme · Yerelleştirme · Dünya görünümü · Oyuncu verileri · Yapı düzenleme · Tamamen çevrimdışı",
+    "📁 点文件夹展开 · 📄 点文件查看 / 编辑（默认只显示顶层，避免卡顿）": "📁 Klasörü genişletmek için tıklayın · 📄 Dosyayı görüntülemek / düzenlemek için tıklayın (varsayılan olarak yalnızca üst düzey, gecikmeyi önlemek için)",
+    "点击跳过": "Atlamak için tıklayın",
+    "扩展中心": "Uzantı merkezi",
+    ".mctoolbox · 无需改源码": ".mctoolbox · Kaynak kodu değiştirmeye gerek yok",
+    "Lua 与 JS 扩展都运行在受限沙箱里：读不到系统文件，也起不了外部程序，只能处理你主动交给它的包。": "Lua ve JS uzantıları kısıtlı bir korumalı alanda çalışır: sistem dosyalarına erişemez, harici program çalıştıramaz ve yalnızca ona verdiğiniz paketi işleyebilir.",
+    "扩展包就是 ZIP 改名，必须带 mctoolbox.json 清单和入口脚本（entry 或 engines）才会被识别。": "Uzantı paketi yeniden adlandırılmış bir ZIP’tir; tanınması için mctoolbox.json bildirimi ve giriş betiği (entry veya engines) gerekir.",
+    "导入 .mctoolbox": "​.mctoolbox içe aktar",
+    "还没有安装扩展": "Yüklü uzantı yok",
+    "扩展工具": "Uzantı araçları",
+    "启用扩展后，扩展注册的工具会出现在这里。": "Bir uzantıyı etkinleştirdiğinizde kaydettiği araçlar burada görünür.",
+    "已安装扩展": "Yüklü uzantılar",
+    "还没有扩展。把 .mctoolbox 导入后，它注册的工具会出现在上面。": "Henüz uzantı yok. Bir .mctoolbox içe aktardığınızda kaydedilen araçlar yukarıda görünür.",
+    "运行日志": "Çalıştırma günlüğü",
+    "1.2.9.1 · 可视化 + 内置 Python": "1.2.9.1 · Görsel + yerleşik Python",
+    "把值保存到 vars": "Değeri vars içine kaydet",
+    "重复执行 N 次": "N kez yinele",
+    "把文本读入变量": "Metni bir değişkene oku",
+    "写入压缩包内文本": "Arşiv içine metin yaz",
+    "拖动节点标题移动 · 从右侧圆点/菱形拖到左侧端口连线 · 变量在表达式中用": "Düğüm başlığını sürükleyerek taşı · Bağlamak için sağdaki nokta/elması soldaki porta sürükle · İfadelerde değişkenleri şöyle kullan",
+    "访问": "erişim",
+    "文本（支持 ${变量}": "Metin (${değişken} destekler",
+    "Python 3.12（内置）": "Python 3.12 (yerleşik)",
+    "行": "satır",
+    "字符": "karakter",
+    "变量在表达式中用 vars.name 访问": "İfadelerde değişkenlere erişmek için vars.name kullanın",
+    "原版物品表": "Vanilla eşya tablosu",
+    "搜索 ID 或名称": "ID veya ad ara",
+    "只显示前 300 条，输入关键字可缩小范围": "Yalnızca ilk 300; yazarak daraltın",
+    "官方译名 · 跟随界面语言": "Resmî adlar · arayüz dilini izler",
+    "没有匹配的条目": "Eşleşen kayıt yok"
+  };
+})();

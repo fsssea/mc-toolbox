@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><body><pre id=out></pre>
+<script src="assets/js/ext/fengari-web.js"></script>
+<script>
+window.addEventListener('load',function(){
+ var F=window.fengari, lua=F.lua, lauxlib=F.lauxlib, lualib=F.lualib, S=F.to_luastring;
+ var L=lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
+ var lines=[];
+ function setFn(tbl,name,fn){ lua.lua_pushcfunction(L,fn); lua.lua_setfield(L,tbl,S(name)); }
+ lua.lua_newtable(L); var mc=lua.lua_gettop(L);
+ setFn(mc,'log',function(L){ lines.push(lua.lua_tojsstring(L,1)||''); return 0; });
+ setFn(mc,'read',function(L){ lua.lua_pushstring(L,S('FILE:'+ (lua.lua_tojsstring(L,1)||''))); return 1; });
+ lua.lua_setglobal(L,S('mc'));
+ var src="local x = mc.read('a.txt')\nmc.log('hello '..x)\nfor i=1,3 do mc.log('i='..i) end";
+ var buf=S(src); var st=lauxlib.luaL_loadbuffer(L,buf,buf.length,S('@test'));
+ if(st!==0){ document.getElementById('out').textContent='SYNTAX '+lua.lua_tojsstring(L,-1); return; }
+ var r=lua.lua_pcall(L,0,0,0);
+ if(r!==0){ document.getElementById('out').textContent='ERR '+lua.lua_tojsstring(L,-1); return; }
+ document.getElementById('out').textContent='OUT '+lines.join('|');
+});
+</script>

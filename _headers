@@ -1,0 +1,7 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/dl/*
+  Cache-Control: public, max-age=1800
+/feedback/bugs.json
+  Cache-Control: no-store

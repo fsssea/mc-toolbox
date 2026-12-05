@@ -1,0 +1,118 @@
+/*!
+ * MC工具箱 语言包 · Dansk（da_DK）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
+ *
+ * 文件格式标准（lang/<locale>_language.js）：
+ *   window.MCBE_LANG["<locale>"] = {
+ *     "<简体中文原文键>": "<该语言译文>",
+ *     ...
+ *   };
+ *
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
+ */
+
+(function () {
+  var L = (window.MCBE_LANG = window.MCBE_LANG || {});
+  L["da_DK"] = {
+    "选择文件": "Vælg fil",
+    "应用存储": "Applagring",
+    "未选择文件": "Ingen fil valgt",
+    "制作器": "Skaber",
+    "创作工坊": "Kreativt værksted",
+    "世界统计": "Verdensstatistik",
+    "世界观看": "Verdensvisning",
+    "玩家数据": "Spillerdata",
+    "附加包汉化": "Add-on-oversættelse",
+    "译名修正": "Navnerettelse",
+    "更多工具": "Flere værktøjer",
+    "扩展": "Udvidelser",
+    "全屏": "Fuldskærm",
+    "退出全屏": "Afslut fuldskærm",
+    "音效开": "Lyd til",
+    "音效关": "Lyd fra",
+    "没有现成的包？": "Intet færdigt pakkeprogram?",
+    "导出 / 另存": "Eksportér / Gem som",
+    "重命名": "Omdøb",
+    "删除": "Slet",
+    "新建文件": "Ny fil",
+    "新建文件夹": "Ny mappe",
+    "保存": "Gem",
+    "取消": "Annuller",
+    "关闭": "Luk",
+    "确定": "OK",
+    "搜索": "Søg",
+    "返回文件列表": "Tilbage til fillisten",
+    "脚本工坊": "Scriptværksted",
+    "可视化编程": "Visuel programmering",
+    "普通编程": "Almindelig programmering",
+    "添加节点": "Tilføj knudepunkt",
+    "运行": "Kør",
+    "保存脚本": "Gem script",
+    "复制": "Kopiér",
+    "生成到代码页": "Generér til kodesiden",
+    "清空": "Ryd",
+    "Python（内置）": "Python (indbygget)",
+    "Python 3.12 已内置，无需外部解释器": "Python 3.12 er indbygget; ingen ekstern fortolker er nødvendig",
+    "执行完成。": "Færdig.",
+    "开始": "Start",
+    "打印文本": "Udskriv tekst",
+    "弹提示": "Notifikation",
+    "设置变量": "Angiv variabel",
+    "如果": "Hvis",
+    "循环": "Gentag",
+    "读取文件": "Læs fil",
+    "写入文件": "Skriv fil",
+    "结束": "Slut",
+    "脚本入口": "Scriptets indgang",
+    "输出到运行日志": "Output til kørselslog",
+    "显示一条轻提示": "Vis en kort notifikation",
+    "变量名": "Variabelnavn",
+    "条件分支": "Betinget gren",
+    "循环体": "Løkkekrop",
+    "压缩包内路径": "Sti i arkivet",
+    "保存到变量": "Gem i variabel",
+    "文本": "Tekst",
+    "你好，MC工具箱": "Hej, MC Toolbox",
+    "已复制到剪贴板": "Kopieret til udklipsholderen",
+    "跟随系统": "Følg systemet",
+    "白天": "Lys",
+    "黑夜": "Mørk",
+    "按现实时间": "Følg virkelig tid",
+    "护眼": "Øjenbeskyttelse",
+    "包编辑 · 汉化 · 世界观看 · 玩家数据 · 结构编辑 · 全离线": "Pakkeredigering · Oversættelse · Verdensvisning · Spillerdata · Strukturredigering · Helt offline",
+    "📁 点文件夹展开 · 📄 点文件查看 / 编辑（默认只显示顶层，避免卡顿）": "📁 Klik på en mappe for at udvide · 📄 Klik på en fil for at se / redigere (som standard kun øverste niveau for at undgå lag)",
+    "点击跳过": "Klik for at springe over",
+    "扩展中心": "Udvidelsescenter",
+    ".mctoolbox · 无需改源码": ".mctoolbox · Ingen ændringer i kildekoden",
+    "Lua 与 JS 扩展都运行在受限沙箱里：读不到系统文件，也起不了外部程序，只能处理你主动交给它的包。": "Lua- og JS-udvidelser kører i en begrænset sandbox: ingen adgang til systemfiler, ingen eksterne programmer og kun den pakke, du giver dem.",
+    "扩展包就是 ZIP 改名，必须带 mctoolbox.json 清单和入口脚本（entry 或 engines）才会被识别。": "En udvidelsespakke er en omdøbt ZIP; den skal indeholde en mctoolbox.json-manifest og et indgangsscript (entry eller engines) for at blive genkendt.",
+    "导入 .mctoolbox": "Importér .mctoolbox",
+    "还没有安装扩展": "Ingen udvidelser installeret",
+    "扩展工具": "Udvidelsesværktøjer",
+    "启用扩展后，扩展注册的工具会出现在这里。": "Når du aktiverer en udvidelse, vises de værktøjer, den registrerer, her.",
+    "已安装扩展": "Installerede udvidelser",
+    "还没有扩展。把 .mctoolbox 导入后，它注册的工具会出现在上面。": "Der er ingen udvidelser endnu. Importér en .mctoolbox, så vises de registrerede værktøjer ovenfor.",
+    "运行日志": "Kørselslog",
+    "1.2.9.1 · 可视化 + 内置 Python": "1.2.9.1 · Visuel + indbygget Python",
+    "把值保存到 vars": "Gem værdien i vars",
+    "重复执行 N 次": "Gentag N gange",
+    "把文本读入变量": "Læs tekst ind i en variabel",
+    "写入压缩包内文本": "Skriv tekst i arkivet",
+    "拖动节点标题移动 · 从右侧圆点/菱形拖到左侧端口连线 · 变量在表达式中用": "Træk nodeoverskriften for at flytte · Træk fra prikken/romben til højre til porten til venstre for at forbinde · Brug variabler i udtryk som",
+    "访问": "adgang",
+    "文本（支持 ${变量}": "Tekst (understøtter ${variabel}",
+    "Python 3.12（内置）": "Python 3.12 (indbygget)",
+    "行": "linjer",
+    "字符": "tegn",
+    "变量在表达式中用 vars.name 访问": "Brug vars.name for at få adgang til variabler i udtryk",
+    "原版物品表": "Vanilla-genstandstabel",
+    "搜索 ID 或名称": "Søg ID eller navn",
+    "只显示前 300 条，输入关键字可缩小范围": "Kun de første 300; skriv for at filtrere",
+    "官方译名 · 跟随界面语言": "Officielle navne · følger grænsefladesproget",
+    "没有匹配的条目": "Ingen resultater"
+  };
+})();

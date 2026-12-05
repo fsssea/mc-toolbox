@@ -1,0 +1,118 @@
+/*!
+ * MC工具箱 语言包 · Română（ro_RO）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
+ *
+ * 文件格式标准（lang/<locale>_language.js）：
+ *   window.MCBE_LANG["<locale>"] = {
+ *     "<简体中文原文键>": "<该语言译文>",
+ *     ...
+ *   };
+ *
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
+ */
+
+(function () {
+  var L = (window.MCBE_LANG = window.MCBE_LANG || {});
+  L["ro_RO"] = {
+    "选择文件": "Alege fișier",
+    "应用存储": "Stocarea aplicației",
+    "未选择文件": "Niciun fișier selectat",
+    "制作器": "Creator",
+    "创作工坊": "Atelier creativ",
+    "世界统计": "Statistici lume",
+    "世界观看": "Vizualizare lume",
+    "玩家数据": "Date jucător",
+    "附加包汉化": "Traducere suplimente",
+    "译名修正": "Corectare nume",
+    "更多工具": "Mai multe unelte",
+    "扩展": "Extensii",
+    "全屏": "Ecran complet",
+    "退出全屏": "Ieși din ecran complet",
+    "音效开": "Sunet activat",
+    "音效关": "Sunet dezactivat",
+    "没有现成的包？": "Nu există un pachet gata?",
+    "导出 / 另存": "Exportă / Salvează ca",
+    "重命名": "Redenumește",
+    "删除": "Șterge",
+    "新建文件": "Fișier nou",
+    "新建文件夹": "Folder nou",
+    "保存": "Salvează",
+    "取消": "Anulează",
+    "关闭": "Închide",
+    "确定": "OK",
+    "搜索": "Caută",
+    "返回文件列表": "Înapoi la lista de fișiere",
+    "脚本工坊": "Atelier de scripturi",
+    "可视化编程": "Programare vizuală",
+    "普通编程": "Programare obișnuită",
+    "添加节点": "Adaugă nod",
+    "运行": "Rulează",
+    "保存脚本": "Salvează scriptul",
+    "复制": "Copiază",
+    "生成到代码页": "Generează pe pagina de cod",
+    "清空": "Golește",
+    "Python（内置）": "Python (integrat)",
+    "Python 3.12 已内置，无需外部解释器": "Python 3.12 este integrat; nu este nevoie de un interpret extern",
+    "执行完成。": "Terminat.",
+    "开始": "Start",
+    "打印文本": "Tipărește text",
+    "弹提示": "Notificare",
+    "设置变量": "Setează variabila",
+    "如果": "Dacă",
+    "循环": "Repetă",
+    "读取文件": "Citește fișierul",
+    "写入文件": "Scrie fișierul",
+    "结束": "Sfârșit",
+    "脚本入口": "Intrarea scriptului",
+    "输出到运行日志": "Ieșire în jurnalul de execuție",
+    "显示一条轻提示": "Arată o notificare scurtă",
+    "变量名": "Numele variabilei",
+    "条件分支": "Ramificație condiționată",
+    "循环体": "Corpul buclei",
+    "压缩包内路径": "Cale în arhivă",
+    "保存到变量": "Salvează în variabilă",
+    "文本": "Text",
+    "你好，MC工具箱": "Bună, MC Toolbox",
+    "已复制到剪贴板": "Copiat în clipboard",
+    "跟随系统": "Urma sistemul",
+    "白天": "Luminos",
+    "黑夜": "Întunecat",
+    "按现实时间": "Urma timpul real",
+    "护眼": "Protecție oculară",
+    "包编辑 · 汉化 · 世界观看 · 玩家数据 · 结构编辑 · 全离线": "Editare pachet · Traducere · Vizualizare lume · Date jucător · Editare structuri · Complet offline",
+    "📁 点文件夹展开 · 📄 点文件查看 / 编辑（默认只显示顶层，避免卡顿）": "📁 Click pe un folder pentru a-l extinde · 📄 Click pe un fișier pentru a-l vedea / edita (implicit doar nivelul superior, pentru a evita întârzierile)",
+    "点击跳过": "Click pentru a sări",
+    "扩展中心": "Centrul de extensii",
+    ".mctoolbox · 无需改源码": ".mctoolbox · Nu necesită modificări ale codului sursă",
+    "Lua 与 JS 扩展都运行在受限沙箱里：读不到系统文件，也起不了外部程序，只能处理你主动交给它的包。": "Extensiile Lua și JS rulează într-un sandbox restricționat: fără acces la fișiere de sistem, fără programe externe și doar cu pachetul pe care i-l dai.",
+    "扩展包就是 ZIP 改名，必须带 mctoolbox.json 清单和入口脚本（entry 或 engines）才会被识别。": "Un pachet de extensie este un ZIP redenumit; trebuie să conțină un manifest mctoolbox.json și un script de intrare (entry sau engines) pentru a fi recunoscut.",
+    "导入 .mctoolbox": "Importă .mctoolbox",
+    "还没有安装扩展": "Nu sunt extensii instalate",
+    "扩展工具": "Instrumente pentru extensii",
+    "启用扩展后，扩展注册的工具会出现在这里。": "După activarea unei extensii, instrumentele înregistrate de aceasta apar aici.",
+    "已安装扩展": "Extensii instalate",
+    "还没有扩展。把 .mctoolbox 导入后，它注册的工具会出现在上面。": "Încă nu există extensii. Importă un .mctoolbox și instrumentele înregistrate vor apărea mai sus.",
+    "运行日志": "Jurnal de execuție",
+    "1.2.9.1 · 可视化 + 内置 Python": "1.2.9.1 · Vizual + Python integrat",
+    "把值保存到 vars": "Salvează valoarea în vars",
+    "重复执行 N 次": "Repetă de N ori",
+    "把文本读入变量": "Citește textul într-o variabilă",
+    "写入压缩包内文本": "Scrie text în arhivă",
+    "拖动节点标题移动 · 从右侧圆点/菱形拖到左侧端口连线 · 变量在表达式中用": "Trage titlul nodului pentru a-l muta · Trage de punctul/rombul din dreapta în portul din stânga pentru a conecta · Folosește variabilele în expresii ca",
+    "访问": "acces",
+    "文本（支持 ${变量}": "Text (acceptă ${variabilă}",
+    "Python 3.12（内置）": "Python 3.12 (integrat)",
+    "行": "linii",
+    "字符": "caractere",
+    "变量在表达式中用 vars.name 访问": "Folosește vars.name pentru a accesa variabilele în expresii",
+    "原版物品表": "Tabel obiecte vanilla",
+    "搜索 ID 或名称": "Caută ID sau nume",
+    "只显示前 300 条，输入关键字可缩小范围": "Doar primele 300; scrie pentru a filtra",
+    "官方译名 · 跟随界面语言": "Nume oficiale · urmează limba interfeței",
+    "没有匹配的条目": "Niciun rezultat"
+  };
+})();
