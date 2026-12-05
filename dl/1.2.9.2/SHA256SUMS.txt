@@ -1,5 +1,5 @@
-fa5558ceab980cc3e66485b2db355ab68720e54fce292b20ebd6213da16eee07  MC-Toolbox-Classic-1.2.9.2-android.apk
-c1861e4d0443d05255d07e60435cab54f168a73c0c8ba037d745e2347d33aaa8  MC-Toolbox-Linux-1.2.9.2.deb
-1fd8f9ef7435934f248c148821fe73aae171b7a5bf73de61fef5838422e91708  MC-Toolbox-Linux-1.2.9.2.tar.gz
-8acb55d7945ca08e422417612a057270b0ddcb558773c31124d292ded2318039  MC-Toolbox-Web-1.2.9.2.zip
-cc1d5415819d8fa74f796fd4bddd748486eb3c900aa35b9fdde221d643faeaae  MC-Toolbox-Windows-1.2.9.2.zip
+ac1716b25a7a0b6644c1f999df1da9d9c37c63b9c2b57b578ce414ea65a63116  MC-Toolbox-Classic-1.2.9.2-android.apk
+3f3af270071857c7e078a5d40e01242f91b776e14a319deedc2aaa03533796f7  MC-Toolbox-Web-1.2.9.2.zip
+ec77052278a8f8eaa67952225d904395aa3a2d9c11ab2cca1491dc6afc49c730  MC-Toolbox-Windows-1.2.9.2.zip
+bc96133a4a6ebf8e312242651cc67da51eb1cbe15d4f7e81011134c0ed08aa53  MC-Toolbox-Linux-1.2.9.2.tar.gz
+b3453bd6db236cd3dad65acce2417de2e51e004c1aedc27d50145ef77101632c  MC-Toolbox-Linux-1.2.9.2.deb

@@ -13,78 +13,52 @@ p{color:var(--muted)}.tag{display:inline-block;border:1px solid var(--line);bord
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
 .card h3{margin:0 0 4px;font-size:17px}.meta{font:12px ui-monospace,monospace;color:var(--muted);margin-bottom:12px}
 .links{display:flex;flex-wrap:wrap;gap:8px}.links a{display:inline-block;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:7px 11px;background:#11161d}
-.links a:hover{border-color:var(--accent)}code{background:#0b0f14;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:13px}
+.links a:hover{border-color:var(--accent)}code{background:#0b0f14;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:12px;word-break:break-all}
 .note{border-left:3px solid var(--accent);padding:10px 14px;background:#151a21;color:#c8d1dc;margin:18px 0}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:500}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <span class="tag">LONG-TERM MIRROR / 1.2.9.2</span>
+  <span class="tag">LONG-TERM MIRROR / 1.2.9.2 · 修订版</span>
   <h1>MC工具箱 1.2.9.2 长期下载</h1>
-  <p>GitHub Pages 单文件上限 100 MB，所以 Windows / Linux / DEB 改为分卷。Android APK 未超过上限，可直接下载。分卷下载完成后运行合并脚本，校验值对得上再安装。本版内置「脚本工坊」：原版物品表 33 种官方译名 普通编程；Python 3.12 解释器（Brython）随包内置，不再需要外部导入，断网可运行。</p>
-  <div class="note">如果你只想最快拿到完整包，回到 <a href="../../">官网下载页</a>，或去新版官网 <a href="https://mctoolbox.pages.dev/dl/">mctoolbox.pages.dev/dl/</a>。本页是长期备份，不依赖 CDN 的短期签名；GitHub Pages 下载大文件可能较慢，能打开 CDN 时优先用直链。</div>
+  <p>显示版本 1.2.9.2、内部版本 93、BUILD 14。GitHub Pages 单文件上限 100 MB，所以 Windows 与 Linux 改为分卷；APK 未超上限，可直接下载。本版原版物品表覆盖 33 种官方译名，文字索引打开存档后地表方块与容器物品也直接显示官方名。</p>
+  <div class="note">2026-12-05 首次上线的 1.2.9.2 已撤回，本页是同号修订版：版本号与内部版本未变，只换了包体。旧哈希、旧分卷全部作废，以下表为准。</div>
 
   <h2>Android · 直接安装</h2>
   <div class="card">
     <h3>MC-Toolbox-Classic-1.2.9.2-android.apk</h3>
-    <div class="meta">98.4 MiB · versionCode 91 · 32/64 位 · SHA-256 ef09503c…45cde</div>
-    <div class="links"><a href="MC-Toolbox-Classic-1.2.9.2-android.apk" download>下载 APK</a></div>
+    <div class="meta">99.0 MiB · versionCode 93 / versionName 1.2.9.2 · 32/64 位</div>
+    <div class="links"><a href="MC-Toolbox-Classic-1.2.9.2-android.apk" download>下载 APK</a><a href="https://mctoolbox.pages.dev/app/">在线打开网页版</a></div>
   </div>
-
-  <h2>Windows x64 · 两个分卷</h2>
+  <h2>Windows x64 · 分卷</h2>
   <div class="card">
     <h3>MC-Toolbox-Windows-1.2.9.2.zip</h3>
-    <div class="meta">170.3 MB · 分卷 1/2 + 2/2 · 合并后 SHA-256 a0a6ecc8…61c2</div>
-    <div class="links">
-      <a href="分卷/MC-Toolbox-Windows-1.2.9.2.zip.part00" download>分卷 1/2</a>
-      <a href="分卷/MC-Toolbox-Windows-1.2.9.2.zip.part01" download>分卷 2/2</a>
-      <a href="合并-Windows.bat" download>合并脚本 .bat</a>
-    </div>
-    <p>把三个文件放在同一目录，双击 <code>合并-Windows.bat</code>，会生成 <code>MC-Toolbox-Windows-1.2.9.2.zip</code> 并自动算 SHA-256。</p>
+    <div class="meta">171.2 MB · 分卷 2 份 · 合并后 SHA-256 见下表</div>
+    <div class="links"><a href="分卷/MC-Toolbox-Windows-1.2.9.2.zip.part0" download>分卷 1/2</a><a href="分卷/MC-Toolbox-Windows-1.2.9.2.zip.part1" download>分卷 2/2</a><a href="合并-Windows.bat" download>合并-Windows.bat</a></div>
+    <p>把全部分卷与 <code>合并-Windows.bat</code> 放在同一目录，双击 bat，会拼回 <code>MC-Toolbox-Windows-1.2.9.2.zip</code> 并自动算 SHA-256。</p>
   </div>
-
   <h2>Linux x64 · TAR.GZ</h2>
   <div class="card">
     <h3>MC-Toolbox-Linux-1.2.9.2.tar.gz</h3>
-    <div class="meta">171.1 MB · 分卷 1/2 + 2/2 · 合并后 SHA-256 0bba1068…443dc</div>
-    <div class="links">
-      <a href="分卷/MC-Toolbox-Linux-1.2.9.2.tar.gz.part00" download>分卷 1/2</a>
-      <a href="分卷/MC-Toolbox-Linux-1.2.9.2.tar.gz.part01" download>分卷 2/2</a>
-      <a href="合并-Linux.sh" download>合并脚本 .sh</a>
-    </div>
-    <p>下载三个文件后执行 <code>sh 合并-Linux.sh</code>，再用 <code>tar xzf</code> 解压。</p>
+    <div class="meta">171.5 MB · 分卷 2 份 · 合并后 SHA-256 见下表</div>
+    <div class="links"><a href="分卷/MC-Toolbox-Linux-1.2.9.2.tar.gz.part0" download>分卷 1/2</a><a href="分卷/MC-Toolbox-Linux-1.2.9.2.tar.gz.part1" download>分卷 2/2</a><a href="合并-Linux.sh" download>合并-Linux.sh</a></div>
+    <p>下载全部分卷与 <code>合并-Linux.sh</code> 后执行 <code>sh 合并-Linux.sh</code>，再 <code>tar xzf</code> 解压。</p>
   </div>
-
-  <h2>Linux x64 · DEB</h2>
-  <div class="card">
-    <h3>MC-Toolbox-Linux-1.2.9.2.deb</h3>
-    <div class="meta">134.3 MB · 分卷 1/2 + 2/2 · 合并后 SHA-256 f8372fea…ca946</div>
-    <div class="links">
-      <a href="分卷/MC-Toolbox-Linux-1.2.9.2.deb.part00" download>分卷 1/2</a>
-      <a href="分卷/MC-Toolbox-Linux-1.2.9.2.deb.part01" download>分卷 2/2</a>
-      <a href="合并-Linux-deb.sh" download>合并脚本 .sh</a>
-    </div>
-    <p>下载三个文件后执行 <code>sh 合并-Linux-deb.sh</code>，再 <code>sudo dpkg -i</code> 安装。</p>
-  </div>
-
   <h2>网页版 · Web / PWA</h2>
   <div class="card">
     <h3>MC-Toolbox-Web-1.2.9.2.zip</h3>
-    <div class="meta">2.8 MB · 解压双击 index.html · 也可在线打开 https://mctoolbox.pages.dev/app/</div>
+    <div class="meta">3.4 MB · 解压双击 index.html · 也可在线打开 https://mctoolbox.pages.dev/app/</div>
     <div class="links"><a href="MC-Toolbox-Web-1.2.9.2.zip" download>下载 ZIP</a><a href="https://mctoolbox.pages.dev/app/">在线打开</a></div>
   </div>
 
-  <h2>校验值</h2>
-  <p><a href="SHA256SUMS-parts.txt">分卷 SHA-256 清单</a> · <a href="https://mctoolbox.pages.dev/dl/">新版下载页（完整包校验值）</a></p>
+  <h2>校验值（SHA-256）</h2>
+  <p><a href="SHA256SUMS.txt">SHA256SUMS.txt</a> · <a href="SHA256SUMS-parts.txt">分卷 SHA-256 清单</a> · <a href="MD5SUMS.txt">MD5</a></p>
   <table>
     <thead><tr><th>文件</th><th>SHA-256</th></tr></thead>
     <tbody>
-      <tr><td>APK</td><td><code>ef09503cf2b1615a1fc94291f5b184ff4afa7d6fa930d091d0ea2cf5e8c45cde</code></td></tr>
-      <tr><td>Windows ZIP</td><td><code>a0a6ecc8c76d7fefa5ed4cb1d47d6306c18af5847359b330aa88d2014c9c61c2</code></td></tr>
-      <tr><td>Linux TAR.GZ</td><td><code>0bba106876ea0d84378767dbd99e6577872ec13022248bf34eaa75e7bc0443dc</code></td></tr>
-      <tr><td>Linux DEB</td><td><code>f8372fea029a12de0b532cf122db5101fa170a9072dd503be8e17014432ca946</code></td></tr>
-      <tr><td>Web ZIP</td><td><code>1baabfa9629d46210a1b6491ed4def735987c457090d15c5f6e50f3b8be8ea2f</code></td></tr>
+      <tr><td>APK</td><td><code>ac1716b25a7a0b6644c1f999df1da9d9c37c63b9c2b57b578ce414ea65a63116</code></td></tr>
+      <tr><td>Web ZIP</td><td><code>3f3af270071857c7e078a5d40e01242f91b776e14a319deedc2aaa03533796f7</code></td></tr>
     </tbody>
   </table>
   <p style="margin-top:28px"><a href="../../">← 返回 MC工具箱官网</a> · <a href="https://mctoolbox.pages.dev/dl/">官网下载页</a></p>
