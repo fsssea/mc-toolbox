@@ -1,0 +1,22 @@
+MC工具箱 1.2.9.3.3 更新日志 · Français
+============================================================
+
+Cette version est bien plus légère et corrige trois défauts qui gênaient l’usage.
+
+[La vue des chunks refonctionne]
+Son ouverture échouait avec « DecompressionStream ne prend pas en charge deflate-raw ». La grille des chunks se lit et s’édite normalement.
+
+[Le studio de scripts n’est plus vide]
+Le canevas n’affichait qu’une carte « Début » et le glisser ne faisait rien. Toucher la palette ajoute un nœud déplaçable, connectable et convertible en code.
+
+[Les boutons flottants ne masquent plus le contenu]
+Les trois boutons en bas à droite cachaient les dernières lignes des listes et réglages. Le contenu réserve désormais une zone sûre.
+
+[Édition NBT complète]
+level.dat se parcourt, se modifie, se supprime et s’enrichit clé par clé, s’enregistre dans le monde et s’exporte en .nbt ou JSON.
+
+[Téléchargement bien plus léger]
+Des dizaines de Mo d’animation d’introduction supprimés : Android 142,5 Mo à 105,3 Mo, web 46,9 Mo à 9,6 Mo.
+
+[Uniquement les notes au démarrage]
+Chaque lancement montre les changements de la version. Masquez avec « Ne plus afficher aujourd’hui » ou « Ne plus afficher pour cette version », puis OK.

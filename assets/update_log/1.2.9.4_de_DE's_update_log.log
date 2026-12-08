@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Deutsch
+============================================================
+
+Diese Version bringt drei Dinge: Das Vorlesen des Änderungsprotokolls wird in der App synthetisiert, Erweiterungen unterstützen 33 Sprachen, und für Menschen, die Standard-Mandarin nicht verstehen, gibt es chinesische Dialekte.
+[Keine Audiodateien mehr]
+Früher lag für jede Sprache eine ogg-Datei bei: groß und auf feste Sätze beschränkt. Alle diese Dateien sind entfernt; der Klang wird lokal in JavaScript berechnet. Es ist eine synthetische Stimme, keine Aufnahme.
+
+[Alle 33 Sprachen lesen]
+Bisher hatten nur einige Sprachen eine Aufnahme, der Rest zeigte einen toten Knopf. Jetzt lesen alle unterstützten Sprachen, auch Arabisch, Thai und Hindi.
+
+[Völlig offline]
+Kein Netz, keine Systemstimme, kein Text-Upload, es funktioniert offline. Beim ersten Start entsteht eine Stimm-ID, alle späteren Versionen behalten dieselbe Stimme.
+
+[Erweiterungen in 33 Sprachen]
+Jede Lua-/JS-Erweiterung braucht jetzt einen lang/-Ordner: eine langs.json und mindestens eine Sprachdatei, höchstens 33. Name, Beschreibung und Werkzeugtitel folgen der Systemsprache; fehlt sie, wird anhand der Erweiterungs-ID eine Sprache fest gewählt und bleibt danach gleich.
+
+[Chinesische Dialekte (standardmäßig aus)]
+Neu sind Kantonesisch sowie die Mandarin-Varianten von Sichuan, Henan, Nordostchina und Shaanxi, alle in der App synthetisiert, ohne Netz und ohne Systemstimme. Standard-Mandarin bleibt die Vorgabe; ein Dialekt wird nur aktiv, wenn man ihn im Protokollfenster auswählt, und die Wahl wird gemerkt. Wu, Min und Hakka fehlen noch: Ohne offene Lauttabelle pro Schriftzeichen würden zu viele Wörter falsch gelesen.
+

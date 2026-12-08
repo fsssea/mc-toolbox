@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.dual",
+  "default": "zh_CN",
+  "files": {
+    "zh_CN": "lang/zh_CN.json",
+    "en_US": "lang/en_US.json",
+    "ja_JP": "lang/ja_JP.json"
+  }
+}

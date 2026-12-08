@@ -1,0 +1,205 @@
+{
+  "version": "1.2.9.1",
+  "count": 33,
+  "note": "33 种界面语言；词条全部手写在代码中，键名为简体中文原文，顺序与 zh_CN 一致。",
+  "languages": [
+    {
+      "code": "zh_CN",
+      "native": "简体中文",
+      "file": "lang/zh_CN_language.js",
+      "rtl": false
+    },
+    {
+      "code": "zh_TW",
+      "native": "繁體中文",
+      "file": "lang/zh_TW_language.js",
+      "rtl": false
+    },
+    {
+      "code": "en_US",
+      "native": "English",
+      "file": "lang/en_US_language.js",
+      "rtl": false
+    },
+    {
+      "code": "en_GB",
+      "native": "English (UK)",
+      "file": "lang/en_GB_language.js",
+      "rtl": false
+    },
+    {
+      "code": "ja_JP",
+      "native": "日本語",
+      "file": "lang/ja_JP_language.js",
+      "rtl": false
+    },
+    {
+      "code": "ko_KR",
+      "native": "한국어",
+      "file": "lang/ko_KR_language.js",
+      "rtl": false
+    },
+    {
+      "code": "fr_FR",
+      "native": "Français",
+      "file": "lang/fr_FR_language.js",
+      "rtl": false
+    },
+    {
+      "code": "de_DE",
+      "native": "Deutsch",
+      "file": "lang/de_DE_language.js",
+      "rtl": false
+    },
+    {
+      "code": "es_ES",
+      "native": "Español",
+      "file": "lang/es_ES_language.js",
+      "rtl": false
+    },
+    {
+      "code": "es_MX",
+      "native": "Español (Latinoamérica)",
+      "file": "lang/es_MX_language.js",
+      "rtl": false
+    },
+    {
+      "code": "pt_BR",
+      "native": "Português (Brasil)",
+      "file": "lang/pt_BR_language.js",
+      "rtl": false
+    },
+    {
+      "code": "pt_PT",
+      "native": "Português (Portugal)",
+      "file": "lang/pt_PT_language.js",
+      "rtl": false
+    },
+    {
+      "code": "ru_RU",
+      "native": "Русский",
+      "file": "lang/ru_RU_language.js",
+      "rtl": false
+    },
+    {
+      "code": "it_IT",
+      "native": "Italiano",
+      "file": "lang/it_IT_language.js",
+      "rtl": false
+    },
+    {
+      "code": "pl_PL",
+      "native": "Polski",
+      "file": "lang/pl_PL_language.js",
+      "rtl": false
+    },
+    {
+      "code": "tr_TR",
+      "native": "Türkçe",
+      "file": "lang/tr_TR_language.js",
+      "rtl": false
+    },
+    {
+      "code": "nl_NL",
+      "native": "Nederlands",
+      "file": "lang/nl_NL_language.js",
+      "rtl": false
+    },
+    {
+      "code": "sv_SE",
+      "native": "Svenska",
+      "file": "lang/sv_SE_language.js",
+      "rtl": false
+    },
+    {
+      "code": "da_DK",
+      "native": "Dansk",
+      "file": "lang/da_DK_language.js",
+      "rtl": false
+    },
+    {
+      "code": "nb_NO",
+      "native": "Norsk bokmål",
+      "file": "lang/nb_NO_language.js",
+      "rtl": false
+    },
+    {
+      "code": "fi_FI",
+      "native": "Suomi",
+      "file": "lang/fi_FI_language.js",
+      "rtl": false
+    },
+    {
+      "code": "cs_CZ",
+      "native": "Čeština",
+      "file": "lang/cs_CZ_language.js",
+      "rtl": false
+    },
+    {
+      "code": "hu_HU",
+      "native": "Magyar",
+      "file": "lang/hu_HU_language.js",
+      "rtl": false
+    },
+    {
+      "code": "ro_RO",
+      "native": "Română",
+      "file": "lang/ro_RO_language.js",
+      "rtl": false
+    },
+    {
+      "code": "bg_BG",
+      "native": "Български",
+      "file": "lang/bg_BG_language.js",
+      "rtl": false
+    },
+    {
+      "code": "el_GR",
+      "native": "Ελληνικά",
+      "file": "lang/el_GR_language.js",
+      "rtl": false
+    },
+    {
+      "code": "uk_UA",
+      "native": "Українська",
+      "file": "lang/uk_UA_language.js",
+      "rtl": false
+    },
+    {
+      "code": "id_ID",
+      "native": "Bahasa Indonesia",
+      "file": "lang/id_ID_language.js",
+      "rtl": false
+    },
+    {
+      "code": "vi_VN",
+      "native": "Tiếng Việt",
+      "file": "lang/vi_VN_language.js",
+      "rtl": false
+    },
+    {
+      "code": "th_TH",
+      "native": "ไทย",
+      "file": "lang/th_TH_language.js",
+      "rtl": false
+    },
+    {
+      "code": "ar_SA",
+      "native": "العربية",
+      "file": "lang/ar_SA_language.js",
+      "rtl": true
+    },
+    {
+      "code": "he_IL",
+      "native": "עברית",
+      "file": "lang/he_IL_language.js",
+      "rtl": true
+    },
+    {
+      "code": "hi_IN",
+      "native": "हिन्दी",
+      "file": "lang/hi_IN_language.js",
+      "rtl": false
+    }
+  ]
+}

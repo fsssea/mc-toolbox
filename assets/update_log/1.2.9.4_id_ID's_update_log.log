@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Bahasa Indonesia
+============================================================
+
+Versi ini membawa tiga hal: catatan rilis disintesis di dalam aplikasi, ekstensi mendukung 33 bahasa, dan ada pembacaan dalam dialek Tionghoa bagi yang tidak mengikuti Mandarin standar.
+[Tanpa berkas audio]
+Sebelumnya setiap bahasa membawa ogg: besar dan terbatas pada kalimat tetap. Semua berkas itu kini dihapus; suara dihitung lokal dengan JavaScript. Ini suara sintetis, bukan rekaman.
+
+[33 bahasa semuanya terbaca]
+Dulu hanya sebagian bahasa punya rekaman, sisanya menampilkan tombol mati. Sekarang semua bahasa yang didukung terbaca, termasuk Arab, Thai, dan Hindi.
+
+[Sepenuhnya offline]
+Tanpa jaringan, tanpa suara sistem, tanpa unggah teks: tetap berjalan offline. Saat pertama dipakai, sebuah ID suara dibuat dan semua versi berikutnya memakai suara yang sama.
+
+[Ekstensi berbicara 33 bahasa]
+Setiap ekstensi Lua / JS kini wajib punya folder lang/: satu langs.json dan minimal satu berkas bahasa, maksimal 33. Nama, deskripsi, dan judul alat mengikuti bahasa sistem; jika tidak ada, satu bahasa dipilih dari paket berdasarkan ID ekstensi dan tidak berubah lagi.
+
+[Dialek Tionghoa (mati secara bawaan)]
+Ditambahkan Kanton serta Mandarin Sichuan, Henan, Timur Laut, dan Shaanxi, semuanya disintesis di dalam aplikasi, tanpa jaringan dan tanpa suara sistem. Mandarin standar tetap menjadi bawaan; dialek hanya aktif jika Anda memilihnya di panel catatan rilis, dan pilihan itu diingat. Wu, Min, dan Hakka belum ada: tanpa tabel pelafalan terbuka per aksara, terlalu banyak kata akan salah dibaca.
+

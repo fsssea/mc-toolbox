@@ -1,0 +1,516 @@
+/* MC工具箱 · 更新日志弹层
+   数据来源：update_log/<版本>_<语言>'s_update_log.log
+   编译产物：js/update-log-data.js（window.MCT_UL_DATA[版本][语言]）
+   纯文字，无音频、无图片、无动画；内容超出时可上下拖动。
+   - 勾「今日不再提示」→ 当天不再弹
+   - 勾「本版本不再提示」→ 该版本永久不弹
+   - 点「确定」关闭，未勾选则下次启动继续提示
+   - window.mctShowUpdateLog() 可随时手动打开 */
+(function () {
+  'use strict';
+
+  var VER = '1.2.9.4';
+  var K_SKIP = 'mctUlSkipVer', K_DAY = 'mctUlSeenDay';
+
+  var UI = {
+    "zh_CN":  {"title": "更新日志", "today": "今日不再提示", "ver": "本版本不再提示", "ok": "确定", "hint": "可上下拖动查看"},
+    "zh_TW":  {"title": "更新日誌", "today": "今日不再提示", "ver": "本版本不再提示", "ok": "確定", "hint": "可上下拖動查看"},
+    "en_US":  {"title": "What's new", "today": "Don't show today", "ver": "Don't show for this version", "ok": "OK", "hint": "Scroll for more"},
+    "ja_JP":  {"title": "リリースノート", "today": "今日は表示しない", "ver": "このバージョンでは表示しない", "ok": "OK", "hint": "スクロールできます"},
+    "ko_KR":  {"title": "업데이트 노트", "today": "오늘은 표시 안 함", "ver": "이 버전에서는 표시 안 함", "ok": "확인", "hint": "스크롤할 수 있습니다"},
+    "zh_CN":  {"title": "更新日志", "today": "今日不再提示", "ver": "本版本不再提示", "ok": "确定", "hint": "可上下拖动查看"},
+    "zh_TW":  {"title": "更新日誌", "today": "今日不再提示", "ver": "本版本不再提示", "ok": "確定", "hint": "可上下拖動查看"},
+    "en_US":  {"title": "What's new", "today": "Don't show today", "ver": "Don't show for this version", "ok": "OK", "hint": "Scroll for more"},
+    "ja_JP":  {"title": "リリースノート", "today": "今日は表示しない", "ver": "このバージョンでは表示しない", "ok": "OK", "hint": "スクロールできます"},
+    "ko_KR":  {"title": "업데이트 노트", "today": "오늘은 표시 안 함", "ver": "이 버전에서는 표시 안 함", "ok": "확인", "hint": "스크롤할 수 있습니다"},
+
+    "en_GB":  {
+      "title":  "Release notes",
+      "today":  "Don't show today",
+      "ver":  "Don't show for this version",
+      "ok":  "OK",
+      "hint":  "Scroll for more"
+    },
+    "es_ES":  {
+      "title":  "Notas de la versión",
+      "today":  "No mostrar hoy",
+      "ver":  "No mostrar para esta versión",
+      "ok":  "Aceptar",
+      "hint":  "Desliza para ver más"
+    },
+    "es_MX":  {
+      "title":  "Notas de la versión",
+      "today":  "No mostrar hoy",
+      "ver":  "No mostrar para esta versión",
+      "ok":  "Aceptar",
+      "hint":  "Desliza para ver más"
+    },
+    "de_DE":  {
+      "title":  "Versionshinweise",
+      "today":  "Heute nicht mehr zeigen",
+      "ver":  "Für diese Version nicht mehr zeigen",
+      "ok":  "OK",
+      "hint":  "Zum Weiterscrollen ziehen"
+    },
+    "fr_FR":  {
+      "title":  "Notes de version",
+      "today":  "Ne plus afficher aujourd'hui",
+      "ver":  "Ne plus afficher pour cette version",
+      "ok":  "OK",
+      "hint":  "Faites défiler pour en voir plus"
+    },
+    "it_IT":  {
+      "title":  "Note di rilascio",
+      "today":  "Non mostrare oggi",
+      "ver":  "Non mostrare per questa versione",
+      "ok":  "OK",
+      "hint":  "Scorri per vedere altro"
+    },
+    "pt_BR":  {
+      "title":  "Notas da versão",
+      "today":  "Não mostrar hoje",
+      "ver":  "Não mostrar para esta versão",
+      "ok":  "OK",
+      "hint":  "Role para ver mais"
+    },
+    "pt_PT":  {
+      "title":  "Notas de versão",
+      "today":  "Não mostrar hoje",
+      "ver":  "Não mostrar para esta versão",
+      "ok":  "OK",
+      "hint":  "Deslize para ver mais"
+    },
+    "ru_RU":  {
+      "title":  "Что нового",
+      "today":  "Сегодня не показывать",
+      "ver":  "Не показывать для этой версии",
+      "ok":  "ОК",
+      "hint":  "Прокрутите, чтобы увидеть больше"
+    },
+    "uk_UA":  {
+      "title":  "Що нового",
+      "today":  "Сьогодні не показувати",
+      "ver":  "Не показувати для цієї версії",
+      "ok":  "OK",
+      "hint":  "Прокрутіть, щоб побачити більше"
+    },
+    "pl_PL":  {
+      "title":  "Informacje o wersji",
+      "today":  "Nie pokazuj dzisiaj",
+      "ver":  "Nie pokazuj dla tej wersji",
+      "ok":  "OK",
+      "hint":  "Przewiń, aby zobaczyć więcej"
+    },
+    "nl_NL":  {
+      "title":  "Release-opmerkingen",
+      "today":  "Vandaag niet meer tonen",
+      "ver":  "Niet meer tonen voor deze versie",
+      "ok":  "OK",
+      "hint":  "Scroll voor meer"
+    },
+    "sv_SE":  {
+      "title":  "Versionsinformation",
+      "today":  "Visa inte idag",
+      "ver":  "Visa inte för den här versionen",
+      "ok":  "OK",
+      "hint":  "Skrolla för mer"
+    },
+    "da_DK":  {
+      "title":  "Versionsnoter",
+      "today":  "Vis ikke i dag",
+      "ver":  "Vis ikke for denne version",
+      "ok":  "OK",
+      "hint":  "Rul for mere"
+    },
+    "fi_FI":  {
+      "title":  "Julkaisutiedot",
+      "today":  "Älä näytä tänään",
+      "ver":  "Älä näytä tässä versiossa",
+      "ok":  "OK",
+      "hint":  " Vieritä nähdäksesi lisää"
+    },
+    "nb_NO":  {
+      "title":  "Versjonsnotater",
+      "today":  "Ikke vis i dag",
+      "ver":  "Ikke vis for denne versjonen",
+      "ok":  "OK",
+      "hint":  "Rull for mer"
+    },
+    "cs_CZ":  {
+      "title":  "Poznámky k verzi",
+      "today":  "Dnes nezobrazovat",
+      "ver":  "Nezobrazovat pro tuto verzi",
+      "ok":  "OK",
+      "hint":  "Posunutím zobrazíte více"
+    },
+    "hu_HU":  {
+      "title":  "Kiadási megjegyzések",
+      "today":  "Ma ne jelenjen meg",
+      "ver":  "Ennél a verziónál ne jelenjen meg",
+      "ok":  "OK",
+      "hint":  "Görgessen tovább"
+    },
+    "ro_RO":  {
+      "title":  "Note de versiune",
+      "today":  "Nu afișa astăzi",
+      "ver":  "Nu afișa pentru această versiune",
+      "ok":  "OK",
+      "hint":  "Derulează pentru mai mult"
+    },
+    "el_GR":  {
+      "title":  "Σημειώσεις έκδοσης",
+      "today":  "Να μην εμφανιστεί σήμερα",
+      "ver":  "Να μην εμφανιστεί για αυτή την έκδοση",
+      "ok":  "OK",
+      "hint":  "Σύρετε για περισσότερα"
+    },
+    "bg_BG":  {
+      "title":  "Бележки по версията",
+      "today":  "Днес да не се показва",
+      "ver":  "Да не се показва за тази версия",
+      "ok":  "OK",
+      "hint":  "Плъзнете за още"
+    },
+    "tr_TR":  {
+      "title":  "Sürüm notları",
+      "today":  "Bugün gösterme",
+      "ver":  "Bu sürüm için gösterme",
+      "ok":  "Tamam",
+      "hint":  "Daha fazlası için kaydırın"
+    },
+    "id_ID":  {
+      "title":  "Catatan rilis",
+      "today":  "Jangan tampilkan hari ini",
+      "ver":  "Jangan tampilkan untuk versi ini",
+      "ok":  "OK",
+      "hint":  "Geser untuk melihat lagi"
+    },
+    "vi_VN":  {
+      "title":  "Ghi chú phát hành",
+      "today":  "Hôm nay không hiển thị",
+      "ver":  "Không hiển thị cho bản này",
+      "ok":  "OK",
+      "hint":  "Kéo để xem thêm"
+    },
+    "th_TH":  {
+      "title":  "บันทึกการอัปเดต",
+      "today":  "ไม่แสดงวันนี้",
+      "ver":  "ไม่แสดงสำหรับเวอร์ชันนี้",
+      "ok":  "ตกลง",
+      "hint":  "เลื่อนเพื่อดูเพิ่ม"
+    },
+    "hi_IN":  {
+      "title":  "रिलीज़ नोट्स",
+      "today":  "आज न दिखाएँ",
+      "ver":  "इस संस्करण के लिए न दिखाएँ",
+      "ok":  "ठीक",
+      "hint":  "और देखने के लिए स्क्रॉल करें"
+    },
+    "ar_SA":  {
+      "title":  "ملاحظات الإصدار",
+      "today":  "عدم العرض اليوم",
+      "ver":  "عدم العرض لهذا الإصدار",
+      "ok":  "حسنًا",
+      "hint":  "اسحب لرؤية المزيد"
+    },
+    "he_IL":  {
+      "title":  "הערות גרסה",
+      "today":  "לא להציג היום",
+      "ver":  "לא להציג עבור גרסה זו",
+      "ok":  "אישור",
+      "hint":  "גללו לעוד"
+    }
+  };
+
+
+  /* 朗读按钮文案（33 种语言）：[朗读, 停止, 合成中, 音色] */
+  var LBL = {
+    zh_CN: ['朗读', '停止', '合成中', '音色'], zh_TW: ['朗讀', '停止', '合成中', '音色'],
+    en_US: ['Read aloud', 'Stop', 'Synthesizing', 'Voice'], en_GB: ['Read aloud', 'Stop', 'Synthesising', 'Voice'],
+    ja_JP: ['読み上げ', '停止', '合成中', '音色'], ko_KR: ['읽어주기', '중지', '합성 중', '음색'],
+    fr_FR: ['Lire', 'Arrêter', 'Synthèse', 'Voix'], de_DE: ['Vorlesen', 'Stopp', 'Synthese', 'Stimme'],
+    es_ES: ['Leer', 'Detener', 'Sintetizando', 'Voz'], es_MX: ['Leer', 'Detener', 'Sintetizando', 'Voz'],
+    pt_BR: ['Ler', 'Parar', 'Sintetizando', 'Voz'], pt_PT: ['Ler', 'Parar', 'A sintetizar', 'Voz'],
+    ru_RU: ['Читать', 'Стоп', 'Синтез', 'Голос'], it_IT: ['Leggi', 'Stop', 'Sintesi', 'Voce'],
+    pl_PL: ['Czytaj', 'Stop', 'Synteza', 'Głos'], tr_TR: ['Oku', 'Durdur', 'Sentez', 'Ses'],
+    nl_NL: ['Voorlezen', 'Stop', 'Synthese', 'Stem'], sv_SE: ['Läs upp', 'Stopp', 'Syntes', 'Röst'],
+    da_DK: ['Læs op', 'Stop', 'Syntese', 'Stemme'], nb_NO: ['Les opp', 'Stopp', 'Syntese', 'Stemme'],
+    fi_FI: ['Lue', 'Stop', 'Synteesi', 'Ääni'], cs_CZ: ['Číst', 'Stop', 'Syntéza', 'Hlas'],
+    hu_HU: ['Felolvasás', 'Stop', 'Szintézis', 'Hang'], ro_RO: ['Citește', 'Stop', 'Sinteză', 'Voce'],
+    bg_BG: ['Чети', 'Стоп', 'Синтез', 'Глас'], el_GR: ['Ανάγνωση', 'Διακοπή', 'Σύνθεση', 'Φωνή'],
+    uk_UA: ['Читати', 'Стоп', 'Синтез', 'Голос'], id_ID: ['Bacakan', 'Berhenti', 'Sintesis', 'Suara'],
+    vi_VN: ['Đọc', 'Dừng', 'Đang tổng hợp', 'Giọng'], th_TH: ['อ่านออกเสียง', 'หยุด', 'กำลังสังเคราะห์', 'เสียง'],
+    ar_SA: ['قراءة', 'إيقاف', 'جارٍ التوليد', 'الصوت'], he_IL: ['הקראה', 'עצור', 'סינתזה', 'קול'],
+    hi_IN: ['पढ़ें', 'रोकें', 'संश्लेषण', 'आवाज़']
+  };
+
+  // 统一走 js/lang-resolve.js：设置里是 'auto'（跟随系统）时它会给回真实语言，
+  // 不会像以前那样把 'auto' 当语言码、最后一个都认不出来就掉到 en_US。
+  function locale() {
+    var l = '';
+    try {
+      if (window.MCT_LANG && window.MCT_LANG.resolved) l = window.MCT_LANG.resolved();
+    } catch (e) { }
+    if (!l) {
+      try {
+        l = String((window.MCBE_LANG && window.MCBE_LANG.current) ||
+          localStorage.getItem('mcbeLang') || navigator.language || 'zh_CN').replace('-', '_');
+      } catch (e) { l = 'zh_CN'; }
+    }
+    if (l !== 'auto' && UI[l]) return l;
+    var keys = Object.keys(UI);
+    var base = String(l).toLowerCase().split('_')[0];
+    for (var i = 0; i < keys.length; i++) if (keys[i].toLowerCase().split('_')[0] === base) return keys[i];
+    return 'zh_CN';
+  }
+
+  function pack() {
+    var all = window.MCT_UL_DATA || {};
+    var byVer = all[VER] || {};
+    var L = locale();
+    return byVer[L] || byVer.en_US || byVer[Object.keys(byVer)[0]] || null;
+  }
+
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function shouldShow() {
+    try {
+      if (localStorage.getItem(K_SKIP) === VER) return false;
+      if (localStorage.getItem(K_DAY) === today()) return false;
+    } catch (e) { }
+    return true;
+  }
+
+  var closed = false;
+
+  function show(force) {
+    if (!force && !shouldShow()) return;
+    if (document.getElementById('mctUl')) return;
+    var p = pack();
+    if (!p || !p.items || !p.items.length) return;
+
+    var L = locale();
+    lastBuilt = L;
+    var t = UI[L] || UI.en_US;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'mctUl';
+    wrap.innerHTML =
+      '<style>' +
+      '#mctUl{position:fixed;inset:0;z-index:9990;background:rgba(6,9,18,.72);display:flex;align-items:center;' +
+      'justify-content:center;padding:16px;font-family:inherit;opacity:0;transition:opacity .18s}' +
+      '#mctUl.on{opacity:1}' +
+      '#mctUl .ulcard{width:100%;max-width:470px;max-height:86vh;display:flex;flex-direction:column;' +
+      'background:linear-gradient(180deg,#161d2e,#121826);border:1px solid rgba(130,155,210,.22);' +
+      'border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden;color:#e7ecf8;' +
+      'transform:translateY(10px);transition:transform .18s}' +
+      '#mctUl.on .ulcard{transform:none}' +
+      '#mctUl .ultop{display:flex;align-items:center;gap:8px;padding:16px 18px 8px;flex:0 0 auto}' +
+      '#mctUl .ultop h2{margin:0;font-size:16px;font-weight:700;letter-spacing:.02em}' +
+      '#mctUl .ullen{border:1px solid rgba(96,150,255,.45);background:rgba(70,120,255,.12);color:#b7cdff;' +
+      'font:600 12px/1 inherit;font-family:inherit;border-radius:999px;padding:6px 11px;cursor:pointer;' +
+      'white-space:nowrap;-webkit-tap-highlight-color:transparent}' +
+      '#mctUl .ullen.on{background:rgba(255,86,86,.16);border-color:rgba(255,110,110,.5);color:#ffc2c2}' +
+      '#mctUl .ulstat{font:11px/1.5 ui-monospace,Menlo,monospace;color:#8fa0c2;' +
+      'margin:0 0 8px;padding:6px 9px;border-radius:8px;background:rgba(70,120,255,.07);' +
+      'border:1px solid rgba(96,150,255,.18);visibility:hidden;word-break:break-all}' +
+      '#mctUl .ulstat.on{visibility:visible}' +
+      '#mctUl .ulver{margin-left:auto;font:600 12px/1 ui-monospace,Menlo,monospace;color:#9aa6c4;' +
+      'border:1px solid rgba(120,140,190,.35);border-radius:999px;padding:5px 10px;white-space:nowrap}' +
+      '#mctUl .ulhint{flex:0 0 auto;padding:0 18px 6px;font-size:11.5px;color:#71809f;display:none}' +
+      '#mctUl.scroll .ulhint{display:block}' +
+      '#mctUl .ulbody{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;' +
+      'padding:2px 18px 18px;flex:1 1 auto;touch-action:pan-y}' +
+      '#mctUl .ulhead{margin:6px 0 12px;font-size:13.5px;line-height:1.65;color:#b9c4dc}' +
+      '#mctUl .ulitem{padding:10px 0;border-top:1px solid rgba(130,155,210,.12)}' +
+      '#mctUl .ulitem:first-of-type{border-top:0}' +
+      '#mctUl .ulitem b{display:block;font-size:13.5px;color:#eef2fb;margin-bottom:4px;font-weight:600}' +
+      '#mctUl .ulitem span{display:block;font-size:12.8px;line-height:1.7;color:#a9b5cf}' +
+      '#mctUl .ulfoot{flex:0 0 auto;padding:10px 18px 16px;border-top:1px solid rgba(130,155,210,.14);' +
+      'background:#121826;box-shadow:0 -10px 18px -10px rgba(0,0,0,.55)}' +
+      '#mctUl .ulopts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}' +
+      '#mctUl .uldia{display:flex;align-items:center;gap:8px;margin:0 0 10px;position:relative}' +
+      '#mctUl .uldia:after{content:"\\25BE";position:absolute;right:13px;bottom:9px;color:#8fa0c2;font-size:10px;pointer-events:none}' +
+      '#mctUl .uldia label{font-size:12px;color:#8fa0c2;white-space:nowrap}' +
+      '#mctUl .uldia select{flex:1 1 auto;min-width:0;font-family:inherit;font-size:12.5px;color:#dbe5ff;' +
+      'background:#1b2337;border:1px solid rgba(130,155,210,.3);border-radius:9px;padding:7px 9px;' +
+      'outline:none;-webkit-appearance:none;appearance:none}' +
+      '#mctUl .uldia select:focus{border-color:rgba(96,150,255,.65)}' +
+      '#mctUl .uldia.hide{display:none}' +
+      '#mctUl .ulopt{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#9fabc6;' +
+      'border:1px solid rgba(130,155,210,.2);border-radius:999px;padding:6px 11px;cursor:pointer;' +
+      '-webkit-tap-highlight-color:transparent;user-select:none}' +
+      '#mctUl .ulopt.on{color:#cfe0ff;border-color:rgba(96,150,255,.6);background:rgba(70,120,255,.16)}' +
+      '#mctUl .ulopt i{width:12px;height:12px;border-radius:4px;border:1px solid currentColor;display:block;' +
+      'position:relative;flex:0 0 auto}' +
+      '#mctUl .ulopt.on i:after{content:"";position:absolute;inset:2px;background:currentColor;border-radius:2px}' +
+      '#mctUl .ulok{width:100%;border:0;border-radius:12px;padding:13px;font-size:14.5px;font-weight:600;' +
+      'color:#fff;background:linear-gradient(180deg,#4b7dff,#3563e6);cursor:pointer;' +
+      '-webkit-tap-highlight-color:transparent;font-family:inherit}' +
+      '#mctUl .ulok:active{transform:translateY(1px)}' +
+      '@media(max-width:520px){#mctUl .uldia label{font-size:11.5px}' +
+      '#mctUl .uldia{margin:-2px 0 8px}#mctUl .ulfoot{padding:8px 14px 12px}' +
+      '#mctUl .ulopts{margin-bottom:9px}#mctUl .ulstat{margin-bottom:6px}}' +
+      '@media(max-height:520px){#mctUl .ulbody{max-height:34vh}}' +
+      '</style>' +
+      '<div class="ulcard" role="dialog" aria-modal="true" aria-label="' + t.title + '">' +
+      '<div class="ultop"><h2>' + t.title + '</h2>' +
+      '<button class="ullen" type="button">▶ ' + (LBL[L] || LBL.en_US)[0] + '</button>' +
+      '<span class="ulver">' + VER + '</span></div>' +
+      '<div class="ulhint">↕ ' + t.hint + '</div>' +
+      '<div class="ulbody">' +
+      (p.head && p.head.length ? '<p class="ulhead">' + p.head.join(' ') + '</p>' : '') +
+      p.items.map(function (it) {
+        return '<div class="ulitem"><b>' + it[0] + '</b><span>' + it[1] + '</span></div>';
+      }).join('') +
+      '</div>' +
+      '<div class="ulfoot">' +
+      '<div class="ulstat"></div>' +
+      '<div class="uldia"><label>' + (L === 'zh_TW' ? '朗讀方言' : '朗读方言') + '</label><select></select></div>' +
+      '<div class="ulopts">' +
+      '<div class="ulopt" data-k="day"><i></i>' + t.today + '</div>' +
+      '<div class="ulopt" data-k="ver"><i></i>' + t.ver + '</div>' +
+      '</div>' +
+      '<button class="ulok" type="button">' + t.ok + '</button>' +
+      '</div></div>';
+
+    document.body.appendChild(wrap);
+    requestAnimationFrame(function () { wrap.classList.add('on'); });
+
+    var body = wrap.querySelector('.ulbody');
+    setTimeout(function () {
+      if (body.scrollHeight > body.clientHeight + 4) wrap.classList.add('scroll');
+    }, 60);
+
+    var optDay = wrap.querySelector('[data-k="day"]');
+    var optVer = wrap.querySelector('[data-k="ver"]');
+
+    function toggle(el, key) {
+      var on = el.classList.toggle('on');
+      try {
+        if (key === 'day') { on ? localStorage.setItem(K_DAY, today()) : localStorage.removeItem(K_DAY); }
+        else { on ? localStorage.setItem(K_SKIP, VER) : localStorage.removeItem(K_SKIP); }
+      } catch (e) { }
+    }
+    optDay.addEventListener('click', function () { toggle(optDay, 'day'); });
+    optVer.addEventListener('click', function () { toggle(optVer, 'ver'); });
+
+
+    /* ---------- 现场合成朗读（无内置音频，全部由 JS 算出来） ---------- */
+    var lbl = LBL[L] || LBL.en_US;
+    var btn = wrap.querySelector('.ullen');
+    var stat = wrap.querySelector('.ulstat');
+    var playing = false;
+
+    /* ---------- 方言：默认普通话；只有中文日志、且系统里确实装了方言数据时才显示 ---------- */
+    var DIA = window.MCTTS_DIA;
+    var diaRow = wrap.querySelector('.uldia');
+    var diaSel = diaRow ? diaRow.querySelector('select') : null;
+    var diaZ = L === 'zh_TW';
+    var diaNote = diaZ
+      ? { yue: '粵語', sc: '四川話', hn: '河南話', db: '東北話', sx: '陝西話' }
+      : { yue: '粤语', sc: '四川话', hn: '河南话', db: '东北话', sx: '陕西话' };
+    var diaT = { none: '標準普通話（預設）', yue: '粵語（廣州話）', sc: '四川話', hn: '河南話', db: '東北話', sx: '陝西話' };
+    function diaName() {
+      return (DIA && DIA.get && DIA.get() !== 'none') ? (diaNote[DIA.get()] || '') : '';
+    }
+    if (diaRow && diaSel && DIA && DIA.LIST && /^zh/.test(L)) {
+      DIA.LIST.forEach(function (it) {
+        var o = document.createElement('option');
+        o.value = it.id;
+        o.textContent = diaZ && diaT[it.id] ? diaT[it.id]
+          : (it.id === 'none' ? '普通话（默认，不启用方言）' : it.label);
+        diaSel.appendChild(o);
+      });
+      diaSel.value = DIA.get();
+      diaSel.addEventListener('change', function () {
+        if (!DIA.set(diaSel.value)) return;
+        // 换方言时立刻停掉旧声音，避免「点了粤语还在放普通话」
+        try { window.MCTTS.stop(); } catch (e) { }
+        idle(); setStat('');
+      });
+    } else if (diaRow) {
+      diaRow.classList.add('hide');
+    }
+
+    function speakText() {
+      var txt = (p.head && p.head.length ? p.head.join(' ') + '。' : '') +
+        p.items.map(function (it) { return it[0] + '。' + it[1]; }).join(' ');
+      return txt;
+    }
+    function setStat(s) { stat.textContent = s; stat.classList.toggle('on', !!s); }
+    function idle() {
+      playing = false;
+      btn.classList.remove('on');
+      btn.textContent = '▶ ' + lbl[0];
+    }
+    function fmt(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+
+    btn.addEventListener('click', function () {
+      if (playing) { try { window.MCTTS.stop(); } catch (e) { } idle(); setStat(''); return; }
+      if (!window.MCTTS || !window.MCTTS.ready()) { btn.textContent = '✕'; setStat(lbl[3] + ': N/A'); return; }
+      var text = speakText();
+      if (!text) return;
+      btn.textContent = '… ' + lbl[2];
+      btn.classList.add('on');
+      playing = true;
+      var vi = window.MCTTS.voiceInfo();
+      setTimeout(function () {
+        var r = window.MCTTS.speak(text, L, function (state, d) {
+          if (state === 'play') {
+            btn.textContent = '■ ' + lbl[1];
+            setStat(lbl[3] + ' ' + vi.id + (diaName() ? ' · ' + diaName() : '') + ' · ' + fmt(d.dur) + 's · ' + d.gen + 'ms');
+          } else if (state === 'progress') {
+            setStat(lbl[3] + ' ' + vi.id + (diaName() ? ' · ' + diaName() : '') + ' · ' + fmt(d.at) + '/' + fmt(d.dur) + 's');
+          } else if (state === 'end' || state === 'stop') {
+            idle(); setStat('');
+          } else if (state === 'error') {
+            idle(); setStat('✕ ' + (d && d.message ? d.message : ''));
+          }
+        });
+        if (!r) { idle(); setStat(''); }
+      }, 40);
+    });
+
+    function close() {
+      if (closed) return;
+      closed = true;
+      try { if (window.MCTTS) window.MCTTS.stop(); } catch (e) { }
+      wrap.classList.remove('on');
+      setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 190);
+    }
+    wrap.querySelector('.ulok').addEventListener('click', close);
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  }
+
+  // 跟随系统时，系统语言或界面语言一变，已经弹出的日志要当场换过来
+  var lastBuilt = null;
+  function refreshLang() {
+    var L = locale();
+    if (L === lastBuilt) return;
+    lastBuilt = L;
+    var old = document.getElementById('mctUl');
+    if (!old) return;
+    try { if (window.MCTTS) window.MCTTS.stop(); } catch (e) { }
+    if (old.parentNode) old.parentNode.removeChild(old);
+    closed = false;
+    show(true);
+  }
+  try { window.addEventListener('mctlangchange', function () { try { refreshLang(); } catch (e) { } }); } catch (e) { }
+
+  window.mctShowUpdateLog = function () { closed = false; show(true); };
+  window.mctShowChangelog = window.mctShowUpdateLog;   // 旧接口兼容
+
+  function boot() {
+    if (window.top !== window.self) return;
+    if (/[?&]embed=1/.test(location.search)) return;
+    var run = function () { try { show(false); } catch (e) { } };
+    setTimeout(run, 700);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.text-replace",
+  "name": "文字批次取代",
+  "description": "在包內文字檔裡批次尋找取代，改完匯出新包。全程在記憶體處理，不接觸系統檔案。",
+  "author": "MC工具箱",
+  "tools": {
+    "text-replace": "文字批次取代",
+    "about": "關於這個擴充"
+  },
+  "toolDesc": {
+    "text-replace": "在包內文字檔裡尋找並取代，匯出新包",
+    "about": "顯示版本與沙箱狀態"
+  }
+}

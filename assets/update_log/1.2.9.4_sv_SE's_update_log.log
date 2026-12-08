@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Svenska
+============================================================
+
+Den här versionen ger tre saker: versionsanteckningarna syntetiseras i appen, tillägg stöder 33 språk, och det finns uppläsning på kinesiska dialekter för den som inte förstår standardmandarin.
+[Inga ljudfiler längre]
+Tidigare fanns en ogg per språk: stor och begränsad till fasta rader. Filerna är borta; ljudet beräknas lokalt i JavaScript. Det är en syntetisk röst, inte en inspelning.
+
+[Alla 33 språk läser]
+Tidigare hade bara vissa språk en inspelning, resten visade en död knapp. Nu läser alla språk som stöds, inklusive arabiska, thai och hindi.
+
+[Helt offline]
+Inget nätverk, ingen systemröst, ingen textuppladdning: det fungerar offline. Vid första start skapas ett röst-ID och alla senare versioner behåller samma röst.
+
+[Tillägg talar 33 språk]
+Varje Lua-/JS-tillägg måste nu ha en lang/-mapp: en langs.json och minst en språkfil, högst 33. Namn, beskrivning och verktygstitlar följer systemets språk; saknas det väljs ett ur paketet via tilläggets ID och ändras sedan aldrig.
+
+[Kinesiska dialekter (av som standard)]
+Kantonesiska samt mandarin från Sichuan, Henan, nordöstra Kina och Shaanxi har lagts till, allt syntetiserat i appen, utan nätverk och utan systemröst. Standardmandarin är fortfarande standard; en dialekt slås bara på när du väljer den i versionsfönstret, och valet kommer ihåg. Wu, min och hakka saknas ännu: utan en öppen uttalstabell per tecken skulle för många ord läsas fel.
+

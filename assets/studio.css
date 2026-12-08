@@ -1,0 +1,166 @@
+/* ===== 脚本工坊 Script Studio 1.2.9 ===== */
+.ms-fab {
+  position: fixed; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom));
+  z-index: 900; display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 14px; border-radius: 999px; border: 1px solid var(--btnbd,#333);
+  background: var(--panel,#171a20); color: var(--fg,#e8e8e8);
+  box-shadow: 0 8px 24px rgba(0,0,0,.35); font-size: 13px;
+}
+.ms-fab b { color: var(--accent,#7c5cff); font-size: 15px; }
+@media (min-width: 720px) { .ms-fab { bottom: 20px; } }
+
+.ms-root {
+  position: fixed; inset: 0; z-index: 1200; display: none;
+  background: rgba(0,0,0,.62); backdrop-filter: blur(6px);
+  align-items: center; justify-content: center; padding: 16px;
+}
+.ms-root.open { display: flex; }
+.ms-shell {
+  width: min(1180px, 97vw); height: min(840px, 94vh); display: flex; flex-direction: column;
+  background: var(--panel,#14171c); border: 1px solid var(--line,#2a2f38);
+  border-radius: 16px; overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,.55);
+}
+.ms-head {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  border-bottom: 1px solid var(--line,#2a2f38); background: var(--panel2,#181c22);
+  flex-wrap: wrap;
+}
+.ms-title { font-weight: 600; font-size: 15px; display: flex; align-items: baseline; gap: 8px; }
+.ms-title small { color: var(--sub,#8b93a1); font-weight: 400; font-size: 11px; }
+.ms-tabs { display: flex; gap: 4px; flex: 1 1 auto; flex-wrap: wrap; }
+.ms-tab {
+  border: 1px solid transparent; background: transparent; color: var(--sub,#9aa3b2);
+  padding: 7px 12px; border-radius: 8px; font-size: 13px;
+}
+.ms-tab.on { color: #fff; background: var(--accent,#6c5ce7); border-color: var(--accent,#6c5ce7); }
+.ms-close { margin-left: auto; padding: 7px 11px; }
+.ms-body { flex: 1 1 auto; min-height: 0; display: flex; }
+
+/* ---------- 可视化 ---------- */
+.ms-visual { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.ms-visual-main { flex: 1 1 auto; display: flex; min-height: 0; min-width: 0; }
+.ms-palette {
+  width: 172px; flex: 0 0 172px; border-right: 1px solid var(--line,#2a2f38);
+  padding: 10px 8px; overflow: auto; background: var(--panel,#14171c);
+}
+.ms-palette h4 { margin: 4px 6px 10px; font-size: 12px; color: var(--sub,#8b93a1); font-weight: 500; }
+.ms-block {
+  display: block; width: 100%; text-align: left; margin: 0 0 6px; padding: 8px 9px;
+  background: var(--btnbg,#20252d); border: 1px solid var(--btnbd,#303744); color: var(--fg,#e8e8e8);
+  border-radius: 8px; font-size: 12.5px;
+}
+.ms-block span { display: block; color: var(--sub,#8b93a1); font-size: 10.5px; margin-top: 2px; }
+.ms-canvas {
+  flex: 1 1 auto; position: relative; overflow: auto; min-width: 0; min-height: 0; width: 100%;
+  background:
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px),
+    var(--bg,#0e1014);
+  background-size: 24px 24px, 24px 24px, 100% 100%;
+}
+.ms-world { position: relative; width: 1600px; height: 1000px; }
+.ms-wires { position: absolute; inset: 0; width: 1600px; height: 1000px; pointer-events: none; overflow: visible; }
+.ms-wires path { fill: none; stroke: var(--accent,#6c5ce7); stroke-width: 2.2; opacity: .9; }
+.ms-wires path.temp { stroke-dasharray: 6 5; opacity: .65; }
+.ms-node {
+  position: absolute; width: 190px; background: var(--panel2,#181c22);
+  border: 1px solid var(--line,#303744); border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.28); user-select: none;
+}
+.ms-node.sel { border-color: var(--accent,#6c5ce7); box-shadow: 0 0 0 2px rgba(108,92,231,.28); }
+.ms-node-head {
+  display: flex; align-items: center; gap: 6px; padding: 7px 9px; cursor: grab;
+  border-bottom: 1px solid var(--line,#2a2f38); font-size: 12.5px; font-weight: 600;
+}
+.ms-node-head .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent,#6c5ce7); flex: 0 0 auto; }
+.ms-node-head .del { margin-left: auto; border: 0; background: transparent; color: var(--sub,#8b93a1); padding: 0 3px; font-size: 15px; line-height: 1; }
+.ms-node-body { padding: 7px 9px 9px; display: flex; flex-direction: column; gap: 6px; }
+.ms-node-body label { font-size: 10.5px; color: var(--sub,#8b93a1); display: block; margin-bottom: 2px; }
+.ms-node-body input, .ms-node-body textarea, .ms-node-body select {
+  width: 100%; background: var(--code,#0f1216); color: var(--codetx,#dfe6ee);
+  border: 1px solid var(--line,#303744); border-radius: 6px; padding: 5px 6px;
+  font-size: 11.5px; font-family: ui-monospace,Menlo,Consolas,monospace;
+}
+.ms-node-body textarea { min-height: 42px; resize: vertical; }
+.ms-port {
+  position: absolute; width: 11px; height: 11px; border-radius: 50%;
+  background: #a8b3c4; border: 2px solid #0e1014; transform: translate(-50%,-50%);
+  cursor: crosshair; z-index: 3;
+}
+.ms-port.in { left: 0; }
+.ms-port.out { left: 100%; }
+.ms-port.exec { border-radius: 2px; transform: translate(-50%,-50%) rotate(45deg); background: #f0b35b; }
+.ms-port:hover { background: #fff; }
+.ms-port-tag { position: absolute; font-size: 9px; color: var(--sub,#8b93a1); transform: translateY(-14px); white-space: nowrap; }
+
+.ms-vis-toolbar {
+  position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap;
+  padding: 8px; background: rgba(20,23,28,.92); border-bottom: 1px solid var(--line,#2a2f38);
+  backdrop-filter: blur(4px);
+}
+.ms-vis-toolbar button { padding: 6px 10px; font-size: 12px; }
+.ms-hint { padding: 6px 10px 0; color: var(--sub,#8b93a1); font-size: 11px; }
+.ms-console {
+  height: 112px; flex: 0 0 112px; border-top: 1px solid var(--line,#2a2f38);
+  background: #0b0d10; color: #cfe3d1; overflow: auto; padding: 8px 10px;
+  font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 11.5px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word;
+}
+.ms-console .err { color: #ff9b9b; }
+.ms-console .sys { color: #8bb9ff; }
+
+/* ---------- 代码页 ---------- */
+.ms-code { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ms-code-toolbar { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--line,#2a2f38); }
+.ms-code-toolbar .spacer { flex: 1 1 auto; }
+.ms-code-toolbar select { background: var(--btnbg,#20252d); color: var(--fg,#e8e8e8); border: 1px solid var(--btnbd,#303744); border-radius: 8px; padding: 7px 9px; font-size: 12.5px; }
+.ms-editor-wrap { flex: 1 1 auto; min-height: 0; display: flex; background: #0f1115; }
+.ms-gutter { width: 42px; flex: 0 0 42px; padding: 10px 6px 10px 0; text-align: right; color: #4e5766; font: 12px/1.6 ui-monospace,Menlo,Consolas,monospace; overflow: hidden; border-right: 1px solid #20252d; user-select: none; }
+.ms-codearea {
+  flex: 1 1 auto; width: 100%; min-height: 0; resize: none; border: 0; outline: none;
+  background: #0f1115; color: #dbe5f0; padding: 10px 12px;
+  font: 12.5px/1.6 ui-monospace,Menlo,Consolas,monospace; tab-size: 2; white-space: pre; overflow: auto;
+}
+.ms-code .ms-console { height: 130px; flex-basis: 130px; }
+.ms-status { padding: 5px 10px; color: var(--sub,#8b93a1); font-size: 11px; border-top: 1px solid var(--line,#2a2f38); }
+
+/* ---------- 通用 ---------- */
+.ms-empty { padding: 30px; text-align: center; color: var(--sub,#8b93a1); font-size: 13px; }
+.ms-dialog { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); z-index: 30; }
+.ms-dialog.open { display: flex; }
+.ms-dialog-box { width: min(460px,90%); background: var(--panel2,#181c22); border: 1px solid var(--line,#303744); border-radius: 12px; padding: 14px; }
+.ms-dialog-box h4 { margin: 0 0 8px; font-size: 14px; }
+.ms-dialog-box input, .ms-dialog-box select { width: 100%; margin: 4px 0 8px; background: var(--code,#0f1216); color: var(--fg,#e8e8e8); border: 1px solid var(--line,#303744); border-radius: 7px; padding: 7px; font-size: 12.5px; }
+.ms-dialog-box .row { display: flex; gap: 8px; justify-content: flex-end; }
+
+@media (max-width: 760px) {
+  .ms-root { padding: 0; }
+  .ms-shell { width: 100vw; height: 100vh; border-radius: 0; border: 0; }
+  .ms-palette { width: 128px; flex-basis: 128px; }
+  .ms-tab { padding: 6px 9px; font-size: 12px; }
+  .ms-title small { display: none; }
+  .ms-fab { bottom: calc(76px + env(safe-area-inset-bottom)); right: 12px; }
+}
+
+/* 手机竖屏：节点面板改成顶部横向条，画布独占剩下的高度。
+   以前面板 128px + 画布 1600px 会把画布撑到屏幕外，节点落在看不见的地方，
+   看起来就像“点按钮没反应”。 */
+@media (max-width: 560px) {
+  .ms-visual-main { flex-direction: column; }
+  .ms-vis-col { min-height: 0; }
+  .ms-palette {
+    width: 100%; flex: 0 0 auto; display: flex; gap: 6px; align-items: center;
+    overflow-x: auto; overflow-y: hidden; padding: 7px 8px;
+    border-right: 0; border-bottom: 1px solid var(--line,#2a2f38); -webkit-overflow-scrolling: touch;
+  }
+  .ms-palette h4 { display: none; }
+  .ms-block { width: auto; flex: 0 0 auto; margin: 0; white-space: nowrap; padding: 7px 10px; }
+  .ms-block span { display: none; }
+  .ms-hint { font-size: 10.5px; }
+  .ms-console { height: 84px; flex-basis: 84px; }
+}
+.ms-tip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--sub,#8b93a1); }
+/* 触摸拖动：节点本身必须吃掉手势，否则 Android 上会先滚动画布再 pointercancel */
+.ms-node { touch-action: none; }
+.ms-node-body input, .ms-node-body textarea, .ms-node-body select { touch-action: auto; }
+.ms-canvas { overscroll-behavior: contain; }

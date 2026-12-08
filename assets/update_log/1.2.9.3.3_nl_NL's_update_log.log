@@ -1,0 +1,22 @@
+MC工具箱 1.2.9.3.3 更新日志 · Nederlands
+============================================================
+
+Deze versie is veel kleiner en lost drie problemen op die het gebruik hinderden.
+
+[Chunkweergave werkt weer]
+Bij openen verscheen "DecompressionStream ondersteunt deflate-raw niet". Het chunk-raster laadt en bewerkt nu normaal.
+
+[Scriptstudio is niet meer leeg]
+Het canvas toonde alleen een "Start"-kaart en slepen deed niets. Tikken op het palet voegt een knooppunt toe dat je kunt verplaatsen, verbinden en omzetten in code.
+
+[Zwevende knoppen bedekken geen inhoud meer]
+De drie knoppen rechtsonder verstopten de laatste regels van lijsten en instellingen. Inhoud houdt nu een veilige zone.
+
+[Volledige NBT-bewerking]
+level.dat is sleutel voor sleutel te bekijken, te wijzigen, te verwijderen en aan te vullen, terug te schrijven en te exporteren als .nbt of JSON.
+
+[Veel kleinere download]
+Tientallen MB intro-animatie verwijderd: Android 142,5 MB naar 105,3 MB, web 46,9 MB naar 9,6 MB.
+
+[Alleen release-opmerkingen bij start]
+Elke start toont wat er is veranderd. Verberg met "Vandaag niet meer tonen" of "Niet meer tonen voor deze versie" en tik op OK.

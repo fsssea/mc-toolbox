@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Português (BR)
+============================================================
+
+Esta versão traz três coisas: a leitura do registro é sintetizada no aplicativo, as extensões aceitam 33 idiomas e há leitura em dialetos chineses para quem não acompanha o mandarim padrão.
+[Sem arquivos de áudio]
+Antes cada idioma trazia um ogg: pesado e limitado a frases fixas. Agora todos esses arquivos foram removidos; o som é calculado localmente em JavaScript. É uma voz sintética, não uma gravação.
+
+[As 33 línguas leem]
+Antes só alguns idiomas tinham gravação e os demais mostravam um botão inativo. Agora todos os idiomas suportados leem, incluindo árabe, tailandês e híndi.
+
+[Totalmente offline]
+Sem rede, sem voz do sistema e sem enviar texto: funciona sem conexão. No primeiro uso é criado um ID de voz e todas as versões mantêm a mesma voz.
+
+[Extensões falam 33 idiomas]
+Toda extensão Lua / JS agora precisa de uma pasta lang/: um langs.json e pelo menos um arquivo de idioma, até 33. Nome, descrição e títulos das ferramentas seguem o idioma do sistema; se ele não existir, um é escolhido do pacote pelo ID da extensão e não muda mais.
+
+[Dialetos chineses (desligados por padrão)]
+Foram adicionados cantonês e os mandarins de Sichuan, Henan, Nordeste e Shaanxi, sintetizados dentro do aplicativo, sem rede e sem voz do sistema. O mandarim padrão continua sendo o padrão; um dialeto só liga quando você escolhe no painel do registro, e a escolha é lembrada. Wu, min e hakka ainda não entram: sem uma tabela aberta de pronúncia por caractere, muitas palavras seriam lidas errado.
+

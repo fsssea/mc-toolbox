@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.dual",
+  "name": "双引擎示例",
+  "version": "1.0.0",
+  "author": "MC工具箱",
+  "description": "同一个扩展里同时放 Lua 与 JS 脚本，各注册一个工具。",
+  "engines": { "lua": "main.lua", "js": "main.js" },
+  "files": ["main.lua", "main.js", "scripts/util.js"],
+  "permissions": ["ui.tool", "storage"],
+  "minAppVersion": "1.2.7",
+  "license": "MIT"
+}

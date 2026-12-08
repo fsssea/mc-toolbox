@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.dual",
+  "name": "デュアルエンジン例",
+  "description": "1つの拡張に Lua と JS のスクリプトを同居させ、それぞれツールを登録します。",
+  "author": "MCツールボックス",
+  "tools": {
+    "lua-hello": "Lua のあいさつ",
+    "js-hello": "JS のあいさつ"
+  },
+  "toolDesc": {
+    "lua-hello": "Lua エンジンから",
+    "js-hello": "JS エンジンから"
+  }
+}

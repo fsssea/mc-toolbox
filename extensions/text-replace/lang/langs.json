@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.text-replace",
+  "default": "zh_CN",
+  "files": {
+    "zh_CN": "lang/zh_CN.json",
+    "zh_TW": "lang/zh_TW.json",
+    "en_US": "lang/en_US.json",
+    "ja_JP": "lang/ja_JP.json",
+    "de_DE": "lang/de_DE.json"
+  }
+}

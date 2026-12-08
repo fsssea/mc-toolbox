@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Nederlands
+============================================================
+
+Deze versie brengt drie dingen: de release notes worden in de app gesynthetiseerd, extensies ondersteunen 33 talen, en er is lezen in Chinese dialecten voor wie standaardmandarijn niet volgt.
+[Geen audiobestanden meer]
+Eerder zat er per taal een ogg bij: groot en beperkt tot vaste zinnen. Die bestanden zijn weg; het geluid wordt lokaal in JavaScript berekend. Het is een synthetische stem, geen opname.
+
+[Alle 33 talen lezen]
+Voorheen hadden alleen sommige talen een opname, de rest toonde een dode knop. Nu lezen alle ondersteunde talen, inclusief Arabisch, Thai en Hindi.
+
+[Volledig offline]
+Geen netwerk, geen systeemstem, geen tekstupload: het werkt offline. Bij het eerste gebruik wordt een stem-ID gemaakt en alle latere versies houden dezelfde stem.
+
+[Extensies spreken 33 talen]
+Elke Lua-/JS-extensie moet nu een lang/-map hebben: een langs.json en minstens één taalbestand, maximaal 33. Naam, beschrijving en tooltitels volgen de systeemtaal; ontbreekt die, dan wordt op basis van de extensie-ID één taal vast gekozen en die verandert daarna niet meer.
+
+[Chinese dialecten (standaard uit)]
+Toegevoegd: Kantonees en de mandarijnvarianten van Sichuan, Henan, Noordoost-China en Shaanxi, allemaal in de app gesynthetiseerd, zonder netwerk en zonder systeemstem. Standaardmandarijn blijft de standaard; een dialect gaat alleen aan als je er een kiest in het release-notesvenster, en die keuze wordt onthouden. Wu, Min en Hakka ontbreken nog: zonder een open uitspraaktabel per teken zouden te veel woorden verkeerd worden gelezen.
+

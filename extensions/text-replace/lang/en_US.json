@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.text-replace",
+  "name": "Batch Text Replace",
+  "description": "Find and replace text inside the files of a package, then export a new one. Everything stays in memory; no system files are touched.",
+  "author": "MC Toolbox",
+  "tools": {
+    "text-replace": "Batch text replace",
+    "about": "About this extension"
+  },
+  "toolDesc": {
+    "text-replace": "Find and replace inside package text files, export a new package",
+    "about": "Print version and sandbox state"
+  }
+}

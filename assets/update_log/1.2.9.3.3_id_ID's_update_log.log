@@ -1,0 +1,22 @@
+MC工具箱 1.2.9.3.3 更新日志 · Bahasa Indonesia
+============================================================
+
+Versi ini jauh lebih kecil dan memperbaiki tiga masalah yang mengganggu penggunaan.
+
+[Tampilan chunk berfungsi lagi]
+Saat dibuka muncul "DecompressionStream tidak mendukung deflate-raw". Kisi chunk kini dimuat dan diedit normal.
+
+[Studio skrip tidak lagi kosong]
+Kanvas hanya menampilkan satu kartu «Mulai» dan menyeret tidak berfungsi. Mengetuk palet menambah simpul yang bisa digeser, dihubungkan, dan dijadikan kode.
+
+[Tombol mengambang tidak menutupi konten]
+Tiga tombol di kanan bawah menyembunyikan baris terakhir daftar dan pengaturan. Konten kini punya area aman.
+
+[Pengeditan NBT lengkap]
+level.dat dapat ditelusuri, diubah, dihapus, dan ditambah per kunci, disimpan ke dunia, serta diekspor ke .nbt atau JSON.
+
+[Unduhan jauh lebih kecil]
+Puluhan MB animasi pembuka dihapus: Android 142,5 MB → 105,3 MB, web 46,9 MB → 9,6 MB.
+
+[Hanya catatan saat dibuka]
+Setiap pembukaan menampilkan perubahan versi. Sembunyikan dengan «Jangan tampilkan hari ini» atau «Jangan tampilkan untuk versi ini», lalu OK.

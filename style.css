@@ -40,7 +40,7 @@ th{color:var(--th);font-weight:500}
 .row2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .log{margin:14px 0 0;background:var(--code);border:1px solid var(--line2);border-radius:10px;padding:10px;font-size:11.5px;color:var(--logtx);white-space:pre-wrap;word-break:break-all}
-.modal{display:none;position:fixed;inset:0;background:rgba(4,7,12,.72);align-items:center;justify-content:center;padding:18px;z-index:9}
+.modal{display:none;position:fixed;inset:0;background:rgba(4,7,12,.72);align-items:center;justify-content:center;padding:18px;z-index:1000}
 .modalbox{background:var(--modalbg);border:1px solid var(--modalln);border-radius:14px;padding:16px;width:100%;max-width:420px;max-height:80vh;overflow:auto}
 .modalbox h3{margin:0 0 6px}
 .modalbox label{display:block;font-size:12px;color:var(--label);margin:10px 0 4px}
@@ -194,11 +194,13 @@ header{position:static;padding:14px 14px 0}
 .hdrtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .hdrtop h1{margin:0;font-size:19px;line-height:1.2;white-space:nowrap}
 .hdrctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-.langsel,.themesel{position:static;top:auto;right:auto;max-width:46vw;min-width:0;flex:0 1 auto;background:var(--panel2);color:var(--fg);border:1px solid var(--langbd);border-radius:8px;padding:7px 8px;font-size:12px}
+.langsel,.themesel{position:static;top:auto;right:auto;max-width:46vw;min-width:104px;flex:0 1 auto;background:var(--panel2);color:var(--fg);border:1px solid var(--langbd);border-radius:8px;padding:7px 8px;font-size:12px;line-height:1.25}
+/* 窄屏：按钮一行三个，两个下拉各占半行，避免互相挤压到只剩几个字 */
 @media(max-width:430px){
   .hdrtop h1{font-size:17px}
-  .hdrctl{width:100%}
-  .langsel,.themesel{flex:1 1 0;max-width:none}
+  .hdrctl{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .hdrctl > button{grid-column:span 2;min-width:0;width:100%;padding:8px 4px;font-size:12.5px}
+  .langsel,.themesel{grid-column:span 3;width:100%;max-width:none;min-width:0;font-size:12px;padding:8px 6px}
 }
 
 .skhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -239,7 +241,7 @@ body.immersive{padding-bottom:12px}
 body.immersive header{padding-top:10px}
 .fullbtn{white-space:nowrap;padding:7px 10px;font-size:12px;border-radius:8px}
 .hdrctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.fsexit{position:fixed;right:14px;bottom:16px;z-index:30;background:rgba(20,24,31,.88);border:1px solid var(--line);color:var(--fg);padding:8px 12px;border-radius:10px;font-size:12px;backdrop-filter:blur(6px)}
+.fsexit{position:fixed;left:14px;right:auto;bottom:16px;z-index:30;background:rgba(20,24,31,.88);border:1px solid var(--line);color:var(--fg);padding:8px 12px;border-radius:10px;font-size:12px;backdrop-filter:blur(6px)}
 body.bigscreen{font-size:16px;padding-bottom:24px}
 body.bigscreen header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:14px 3vw 6px;max-width:1680px;margin:0 auto;width:100%}
 body.bigscreen header .sub{margin-bottom:0;padding-top:3px}
@@ -431,3 +433,83 @@ body.mci-lock{overflow:hidden}
 .stmodebar .muted{font-size:11.5px;margin-left:4px}
 .stmodebar button[disabled]{opacity:.45;cursor:not-allowed}
 .stmodebar + .cards{margin-top:8px}
+
+/* ===== 扩展中心（.mctoolbox / Lua） ===== */
+.extvc{display:none;position:fixed;inset:0;z-index:40;background:var(--mask,rgba(4,7,12,.72));padding:12px;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.extvc.on{display:flex}
+.extbox{background:var(--modalbg);border:1px solid var(--modalln);border-radius:16px;width:100%;max-width:780px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.42)}
+.exthead{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+.exthead b{font-size:15px}
+.extsub{font-size:11.5px;color:var(--sub)}
+.exthead button{margin-left:auto}
+.extbody{padding:14px 16px 20px;overflow:auto;flex:1 1 auto;-webkit-overflow-scrolling:touch}
+.extnote{background:var(--cardbg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--fg2);line-height:1.7;margin:0 0 12px}
+.extnote code,.exttable code,.extperm{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.extrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.extmuted{color:var(--sub);font-size:12px}
+.extsec{font-size:12.5px;color:var(--label);margin:18px 0 8px;font-weight:600;letter-spacing:.02em}
+.exttools{display:flex;flex-direction:column;gap:6px}
+.exttool{text-align:left;display:flex;flex-direction:column;gap:2px;background:var(--panel2);border:1px solid var(--line3);border-radius:10px;padding:10px 12px;color:var(--fg);cursor:pointer}
+.exttool b{font-size:13px}
+.exttool span{font-size:11.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis}
+.exttool:active{background:var(--hover)}
+.extempty{color:var(--sub);font-size:12px;margin:6px 0}
+.extlist{display:flex;flex-direction:column;gap:10px}
+.extcard{background:var(--cardbg);border:1px solid var(--cardbd);border-radius:12px;padding:12px}
+.exttop{display:flex;gap:10px;align-items:flex-start}
+.exticon{width:42px;height:42px;border-radius:9px;object-fit:cover;background:var(--code);flex:0 0 auto}
+.exticon.ph{display:flex;align-items:center;justify-content:center;color:var(--sub);font-weight:700;font-size:16px}
+.extmain{min-width:0;flex:1}
+.extname{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.extver{font-size:11px;color:var(--sub);font-weight:400}
+.exttag{font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--sub);font-weight:400}
+.exttag.ok{color:var(--accent);border-color:var(--accent)}
+.exttag.bad{color:var(--errtx);border-color:var(--errbd);background:var(--errbg)}
+.exttag.wait{color:var(--sub)}
+.extlang{font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px dashed var(--accent);color:var(--accent);font-weight:400;letter-spacing:.02em;white-space:nowrap}
+.extlangline{margin:6px 0;font-size:12px;color:var(--fg2);line-height:1.8}
+.extmeta{font-size:11.5px;color:var(--sub);margin-top:3px;line-height:1.6}
+.extdesc{font-size:12px;color:var(--fg2);margin-top:5px;line-height:1.6}
+.exterr{font-size:11.5px;color:var(--errtx);background:var(--errbg);border:1px solid var(--errbd);border-radius:8px;padding:7px 9px;margin:8px 0 0}
+.extacts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.extacts button{font-size:12px;padding:7px 12px;border-radius:8px}
+.extlog{background:var(--logbg);color:var(--logtx);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:11.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:170px;overflow:auto;margin:0}
+.extdlg{position:absolute;inset:0;background:rgba(4,7,12,.62);display:flex;align-items:center;justify-content:center;padding:14px;z-index:3}
+.extdlg[hidden]{display:none}
+.extdlgbox{background:var(--modalbg);border:1px solid var(--modalln);border-radius:14px;padding:16px;width:100%;max-width:520px;max-height:86vh;overflow:auto}
+.extdlgbox h3{margin:0 0 8px;font-size:15px}
+.extdlgtext{font-size:12.5px;color:var(--fg2);line-height:1.7;white-space:pre-wrap;margin:0 0 8px;word-break:break-word}
+.extfield{display:block;font-size:12px;color:var(--label);margin:10px 0 0}
+.extfield input,.extfield select,.extfield textarea{display:block;width:100%;margin-top:5px;background:var(--code);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px;font-size:13px;font-family:inherit}
+.extcheck{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--fg);margin-top:10px}
+.extcheck input{width:auto;margin:0}
+.extdlgbtns{display:flex;gap:9px;margin-top:16px}
+.extdlgbtns button{flex:1}
+.extdetail .exttable{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.extdetail .exttable th{text-align:left;color:var(--sub);font-weight:500;padding:5px 8px 5px 0;white-space:nowrap;vertical-align:top}
+.extdetail .exttable td{padding:5px 0;color:var(--fg2);word-break:break-all}
+.extpermlist{margin:0;padding-left:18px;font-size:12px;color:var(--fg2);line-height:1.8}
+.exttoast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);background:var(--btnbg,rgba(20,24,31,.92));color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:86vw;text-align:center}
+.exttoast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:520px){
+  .extvc{padding:0}
+  .extbox{max-height:100vh;height:100vh;border-radius:0;border:0}
+  .extbody{padding:12px 13px 26px}
+  .exthead{padding:12px 13px;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+}
+
+
+/* ---- 右下角悬浮按钮统一竖直堆叠（API 文档 / 脚本体检），文字放大时不再重叠 ---- */
+#mctFabStack{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:800;
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none;max-width:calc(100vw - 28px)}
+#mctFabStack > *{pointer-events:auto;display:block;max-width:100%}
+#mctFabStack .ms-fab{position:static;right:auto;bottom:auto;white-space:nowrap}
+#mctFabStack .ms-fab b{flex:0 0 auto}
+@media(max-width:600px){#mctFabStack{gap:8px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
+
+/* 窄屏头部：覆盖文件后段的 .hdrctl{display:flex}，保证三按钮一行、两个下拉各半行 */
+@media(max-width:430px){
+  header .hdrctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}
+  header .hdrctl > button{grid-column:span 2;min-width:0;width:100%;padding:8px 4px;font-size:12.5px}
+  header .hdrctl .langsel,header .hdrctl .themesel{grid-column:span 3;width:100%;max-width:none;min-width:0;font-size:12px;padding:8px 6px}
+}

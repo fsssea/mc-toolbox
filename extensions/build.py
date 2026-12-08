@@ -47,7 +47,8 @@ def build(folder):
     os.makedirs(DIST, exist_ok=True)
     out = os.path.join(DIST, '%s-%s.mctoolbox' % (eid, ver))
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('mctoolbox.json', json.dumps(m, ensure_ascii=False, indent=2) + '\n')
+        with open(manifest_path, 'rb') as mf:
+            z.writestr('mctoolbox.json', mf.read())
         for rel, full in files:
             if rel == 'mctoolbox.json':
                 continue

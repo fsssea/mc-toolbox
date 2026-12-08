@@ -26,6 +26,15 @@
     }
     NS.dedentCode = dedentCode;
 
+    // Compare the author and exported slot forms only for explicitly tagged allocations.
+    const numberedValue = (s, style) => {
+        if (style === 'sando') return s.replace(/%%|%([1-9][0-9]*)(?![0-9$])/g, (match, index) => index ? `%${index}$s` : match);
+        if (style === 'bta-daily') return s.replace(/\{([01])\}/g, (_, index) => `%${Number(index) + 1}$s`);
+        return s.replaceAll('{0}', '%1$s');
+    };
+    NS.numberedValue = numberedValue;
+    const existingList = v => v instanceof Set ? [...v] : v != null ? [v] : [];
+
     // 认领上次的键时用来核对“这条译文是不是这句原文的”：占位符、格式代码、换行、数字要一致，长度大致相当
     function seriesFeat(s) {
         s = String(s).replace(/\\n/g, '\n');
@@ -37,9 +46,25 @@
             nums: (s.replace(/%\d+\$[sd]/g, '').match(/\d+/g) || []).sort().join(','),
             len: plain.length,
             cjk: NS.hasCJK(s),
+            plain,
         };
     }
+    // 译文只是原文加上很短的记号（例如放回时加在前面的「译:」）。这种不算另一种文字的缩写，必须认回原来的键。
+    // 多出来的部分不能带数字，避免「HP」认领「6 HP」。
+    function wrappedSame(a, b) {
+        if (!a || !b || a === b) return false;
+        const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+        const extraLen = l.length - s.length;
+        if (extraLen <= 0 || extraLen > 4) return false;
+        let extra = '';
+        if (l.startsWith(s)) extra = l.slice(s.length);
+        else if (l.endsWith(s)) extra = l.slice(0, extraLen);
+        else return false;
+        // 只接受记号（译:、标点），不接受 II、6 这种会变成另一个句子的尾巴。
+        return !/[A-Za-z0-9]/.test(extra);
+    }
     function seriesCompat(a, b, loose) {
+        if (wrappedSame(a.plain, b.plain)) return true;
         if (a.ph !== b.ph || a.nl !== b.nl || a.codes !== b.codes || (!loose && a.nums !== b.nums)) return false;
         if (!a.len || !b.len) return a.len === b.len;
         const r = b.len / a.len;
@@ -55,21 +80,27 @@
     function alignSeries(ctx) {
         const plan = new Map();
         if (!ctx.seriesLog || !ctx._seriesIdx) return plan;
-        const vals = (k) => { const e = ctx.existingValues.get(k); return e instanceof Set ? [...e] : e != null ? [e] : []; };
         for (const [base, seq] of ctx.seriesLog) {
+            const styles = new Set(seq.map(row => row.numbered).filter(Boolean));
             const exactKeys = new Set(seq.map(x => x.exact).filter(Boolean));
             const olds = (ctx._seriesIdx.get(base) || []).filter(([, k]) => !exactKeys.has(k) && !ctx.referenced.has(k)).map(([i, k]) => {
                 const langs = [...(ctx.keyLangs.get(k) || [])];
                 // 有原文这一侧语言的旧键：只有上次本工具生成的（原文改过了）才能认领
-                return { i, k, v: vals(k), f: vals(k).map(seriesFeat), en: ctx.prevKeys.has(k) || !langs.some(l => /^en_/.test(l)), cjk: ctx.prevKeys.has(k) || !langs.some(l => /^(zh|ja|ko)_/.test(l)) };
+                const v = existingList(ctx.existingValues.get(k));
+                const f = v.map(seriesFeat);
+                const numbered = styles.size ? new Map([...styles].map(style => [style, v.map(x => seriesFeat(numberedValue(x, style)))])) : null;
+                return { i, k, v, f, numbered, en: ctx.prevKeys.has(k) || !langs.some(l => /^en_/.test(l)),
+                    cjk: ctx.prevKeys.has(k) || !langs.some(l => /^(zh|ja|ko)_/.test(l)) };
             });
             // 序号远远跳开的旧键（中间空了几百号）多半是早就不用的旧条目，不参与认领
             for (let t = 1; t < olds.length; t++) if (olds[t].i - olds[t - 1].i > 200) { olds.length = t; break; }
-            const news = seq.filter(x => !x.exact).map(x => ({ j: x.j, text: x.text, f: seriesFeat(x.text) }));
+            const news = seq.filter(x => !x.exact).map(x => ({ j: x.j, text: x.text, numbered: x.numbered, f: seriesFeat(x.numbered ? numberedValue(x.text, x.numbered) : x.text) }));
             if (!olds.length || !news.length) continue;
             const score = (a, bs) => {
                 let best = -1;
                 for (const b of bs) {
+                    // 原文还完整留在译文里时，长度比例不能拿来和邻近句子比，否则短记号会把整串序号带偏。
+                    if (wrappedSame(a.plain, b.plain)) { if (best < 40) best = 40; continue; }
                     if (a.ph !== b.ph || a.nl !== b.nl || a.codes !== b.codes) continue;
                     let sc = 3 + (a.ph + a.nl + a.codes.length / 2) * 0.5 + (a.nums && a.nums === b.nums ? 1.5 : a.nums !== b.nums ? -0.6 : 0);
                     if (a.len && b.len) {
@@ -125,11 +156,15 @@
                 }
                 return out;
             };
-            const baseScore = (n, m) => { const o = olds[m], a = news[n].f; return (a.cjk ? o.cjk : o.en) ? score(a, o.f) : -1; };
+            const baseScore = (n, m) => {
+                const o = olds[m], { f: a, numbered } = news[n];
+                return (a.cjk ? o.cjk : o.en) ? score(a, numbered ? o.numbered.get(numbered) : o.f) : -1;
+            };
             let pairs = runDP(baseScore);
             // 第二遍：从第一遍的配对里学“哪个词常对应哪个译词”（Banner ↔ 旗帜、Statue ↔ 雕像），
-            // 把它加进得分再对齐一次，纯文字的长串里也能对准
-            if (pairs.length >= 40) {
+            // 把它加进得分再对齐一次，纯文字的长串里也能对准。
+            // 系列有几百条以上时，每个带状格子都做词关联会把页面卡死数分钟；长系列靠第一遍的占位符和长度。
+            if (pairs.length >= 40 && news.length <= 400 && olds.length <= 400) {
                 const toks = (s, cjk) => {
                     const t = (NS.stripFormatting ? NS.stripFormatting(String(s)) : String(s)).replace(/\\n|%\d+\$s/g, ' ');
                     if (cjk) { const out = new Set(); const run = t.match(/[぀-ヿ㐀-鿿가-힯]+/g) || []; for (const r of run) { if (r.length === 1) out.add(r); for (let i = 0; i + 1 < r.length; i++) out.add(r.slice(i, i + 2)); } return out; }
@@ -194,6 +229,8 @@
             this.untranslatable = [];      // { file, where, text, reason }
             this.warnings = [];
             this.inputTables = [];         // 玩家输入匹配（聊天关键词/正则），只导出
+            this.soldierFormKeys = new Set();  // Author dictionary keys used by the native soldier form.
+            this.numberedScriptKeys = new Map();  // Already allocated keys → author placeholder style.
             this.translations = new Map(); // 键 → Map(语言 → 已有译文)，来自脚本自带的多语言表
             this.packEntries = new Map();  // 包根目录 → Map(键→值)，用于 pack.name / pack.description
             this.stats = { files: 0 };
@@ -214,7 +251,64 @@
             return key;
         }
 
-        _alloc(baseKey, text, { file = '', kind = '', scope = null } = {}) {
+        /**
+         * 界面路由标记标题（ACHV§l Progress）：标记留在译文外，只把标记后的可见文字写进 lang。
+         * 所有分配仍走 alloc/_alloc（系列序号、预演对齐、去重与旧版完全一致）；这里只在 _alloc 之后改 entries / tagStrip。
+         *  - 同系列旧键里有以 tag 开头的空闲键：恰好 1 个才可能迁移（旧值形态必须可确认），0 个走正文分配，多个保守回退
+         *  - 整段文字已被别处占用（共享）、alloc 没返回唯一候选、旧值不能安全迁移：保持旧版行为（整段）并警告
+         * 返回 { key, split }。split=false 时调用方按旧路径处理（整段键已分配，再 alloc 会命中去重）。
+         */
+        allocMarked(baseKey, tag, body, meta, contested = null) {
+            const full = tag + body;
+            if (!this._achvKeys) this._achvKeys = new Map();
+            if (this._achvKeys.has(full)) return { key: this._achvKeys.get(full), split: true };
+            const base = sanitizeKey(baseKey);
+            const free = (k) => !this.entries.has(k) && !this.claimed.has(k) && !this.referenced.has(k);
+            const valsOf = (k) => { const ev = this.existingValues.get(k); return (ev instanceof Set ? [...ev] : ev != null ? [ev] : []).filter(v => typeof v === 'string'); };
+            const cands = [...this.knownKeys].filter(k => (k === base || (k.startsWith(base + '_') && /^[1-9]\d*$/.test(k.slice(base.length + 1)))) &&
+                free(k) && valsOf(k).some(v => v.startsWith(tag)));
+            const shared = this.dedupe.has(meta.scope + '\u0000' + full);
+            const keep = (key, why) => { this.warn(`${meta.file}: ACHV 标题 "${full}" ${why}，保持整段（路由标记仍在译文里，请人工确认译文没有改动 ACHV）`); return { key, split: false }; };
+            const splitAs = (key) => {
+                this.entries.set(key, { value: body, file: meta.file, kind: meta.kind });
+                this.dedupe.delete(meta.scope + '\u0000' + full);
+                this._achvKeys.set(full, key);
+                return { key, split: true };
+            };
+            if (!cands.length) {
+                if (shared) return keep(this.alloc(baseKey, full, meta), '的整段文字已被别处使用');
+                if (contested) {
+                    // 可见文字也是同系列普通标题的文字：拆分后两个键的值都是正文，不能凭文字认领旧键。
+                    // 只有旧 lang 里同系列空闲旧键的数量正好等于这个文件 title 的静态文字种数（上次转换的输出：每个标题一个键），
+                    // 才按出现顺序认领（与首次转换的分配顺序一致）；否则按旧版同参数分配整段，只在得到全新键时拆分，认到已有键就保持整段
+                    const idx = (k) => k === base ? 0 : +k.slice(base.length + 1);
+                    const oldKeys = [...this.knownKeys].filter(k => (k === base || (k.startsWith(base + '_') && /^[1-9]\d*$/.test(k.slice(base.length + 1)))) && !this.referenced.has(k)).sort((a, b) => idx(a) - idx(b));
+                    // 按出现顺序一一对应：第 i 个标题文字（ACHV 标题取标记后的正文）必须和第 i 个旧键的某个旧值“看起来是同一句话的原文/译文”
+                    // （占位符、格式码、数字、长度比例，沿用系列认领的同一套判断）；任何一对对不上就不认领
+                    const aligned = contested.consumers.length > 0 && oldKeys.length === contested.consumers.length &&
+                        oldKeys.every((k, i) => valsOf(k).some(v => seriesCompat(seriesFeat(contested.consumers[i]), seriesFeat(v), true)));
+                    if (!aligned) {
+                        const key = this.alloc(baseKey, full, meta);   // 与旧版同参数
+                        if (this.knownKeys.has(key)) return keep(key, `的可见文字 "${body}" 也用于普通标题，旧键 ${key} 的归属无法确认`);
+                        return splitAs(key);
+                    }
+                }
+                const key = this.alloc(baseKey, body, { ...meta, scope: 'script\u0000ui-marker:ACHV' });
+                this._achvKeys.set(full, key);
+                return { key, split: true };
+            }
+            const key = this.alloc(baseKey, full, meta);     // 与旧版同参数：序号、seriesLog、alignPlan、去重完全一致
+            if (cands.length > 1) return keep(key, `有多个同系列旧键（${cands.join('、')}）含 ACHV，无法确认身份`);
+            if (shared) return keep(key, '的整段文字已被别处使用');
+            if (key !== cands[0]) return keep(key, `的旧键 ${cands[0]} 没有被认领`);
+            const vals = valsOf(key);
+            const ok = vals.every(v => v.startsWith(tag) ? !v.slice(tag.length).includes('ACHV') : !v.includes('ACHV'));
+            if (!ok) return keep(key, `的旧译文（键 ${key}）含 ACHV 但不是以 "${tag}" 开头，不能安全迁移`);
+            this.tagStrip.set(key, tag);
+            return splitAs(key);
+        }
+
+        _alloc(baseKey, text, { file = '', kind = '', scope = null, numbered = false } = {}) {
             text = dedentCode(text);
             const base = sanitizeKey(baseKey);
             if (scope) {
@@ -284,23 +378,50 @@
             //    对不上的不认；有特征的条目（占位符、格式代码、数字……）对上后据此校正错开的位数
             if (!this._seriesIdx) {
                 this._seriesIdx = new Map();
+                this._seriesPos = new Map();
+                this._valIdx = new Map();
+                this._featCache = new Map();
                 const put = (b, i, k) => { if (!this._seriesIdx.has(b)) this._seriesIdx.set(b, []); this._seriesIdx.get(b).push([i, k]); };
                 for (const k of this.knownKeys) {
                     put(k, 0, k);
                     const m = /^(.+)_([1-9]\d*)$/.exec(k);
                     if (m) put(m[1], +m[2], k);
                 }
-                for (const v of this._seriesIdx.values()) v.sort((a, b) => a[0] - b[0]);
+                for (const [b, v] of this._seriesIdx) {
+                    v.sort((a, c) => a[0] - c[0]);
+                    const pos = new Map();
+                    for (const [i, k] of v) if (!pos.has(k) || i < pos.get(k)) pos.set(k, i);
+                    this._seriesPos.set(b, pos);
+                }
+                for (const [k, ev] of this.existingValues) {
+                    const vs = ev instanceof Set ? ev : ev != null ? [ev] : [];
+                    for (const v of vs) {
+                        if (typeof v !== 'string') continue;
+                        let a = this._valIdx.get(v);
+                        if (!a) this._valIdx.set(v, a = []);
+                        a.push(k);
+                    }
+                }
             }
             const seriesI = this._seriesIdx.get(base) || [];
-            const series = seriesI.map(x => x[1]);
-            if (series.length > 1 || (series.length === 1 && this.keyLangs.size)) {
-                const free = (k) => !this.claimed.has(k) && !this.entries.has(k) && !this.referenced.has(k);
-                let hit = series.find(k => free(k) && (() => { const e = this.existingValues.get(k); return e instanceof Set ? e.has(text) : e === text; })());
+            if (seriesI.length > 1 || (seriesI.length === 1 && this.keyLangs.size)) {
+                const reserved = this.btaTransferKeys;
+                const owner = base === 'script.i18n.str' && reserved &&
+                    [...reserved].find(([, binding]) => binding.file === file && binding.source === text);
+                const free = (k) => !reserved?.has(k) && !this.claimed.has(k) && !this.entries.has(k) && !this.referenced.has(k);
+                const pos = this._seriesPos.get(base);
+                let hit = owner ? owner[0] : null, hitI = owner ? -1 : Infinity;
+                const exact = this._valIdx.get(text) || [];
+                const equivalent = numbered ? this._valIdx.get(numberedValue(text, numbered)) || [] : [];
+                for (const k of exact.concat(equivalent)) {
+                    if (!free(k)) continue;
+                    const i = pos.get(k);
+                    if (i != null && i < hitI) { hitI = i; hit = k; }
+                }
                 if (!this._seriesState) this._seriesState = new Map();
                 if (!this._seriesState.has(base)) this._seriesState.set(base, { ord: 0, off: 0 });
                 const st = this._seriesState.get(base), j = st.ord++;
-                if (this.seriesLog) { if (!this.seriesLog.has(base)) this.seriesLog.set(base, []); this.seriesLog.get(base).push({ j, text, exact: hit || null }); }
+                if (this.seriesLog) { if (!this.seriesLog.has(base)) this.seriesLog.set(base, []); this.seriesLog.get(base).push({ j, text, numbered, exact: hit || null }); }
                 const planned = this.alignPlan && this.alignPlan.get(base);
                 if (!hit && planned) {
                     // 预演后整体对齐得到的认领方案（见 alignSeries）
@@ -315,15 +436,38 @@
                 } else if (!hit && this.keyLangs.size) {
                     const cjk = NS.hasCJK(text);
                     const sideOf = (l) => cjk ? /^(zh|ja|ko)_/.test(l) : /^en_/.test(l);
-                    const a = seriesFeat(text);
+                    const a = seriesFeat(numbered ? numberedValue(text, numbered) : text);
                     const strong = a.ph + a.nl + a.codes.length / 2 + (a.nums ? 1 : 0) > 0;
-                    const vals = (k) => { const e = this.existingValues.get(k); return e instanceof Set ? [...e] : e != null ? [e] : []; };
                     const e = j + st.off;
-                    // 数字只在“换了位置去找”时严格核对；正好在原位置上的，译文写法不同（2k / 2000）也认
-                    const cands = seriesI.filter(([i, k]) => free(k) && (this.prevKeys.has(k) || ![...(this.keyLangs.get(k) || [])].some(sideOf))
-                        && vals(k).some(v => seriesCompat(a, seriesFeat(v), i === e)));
+                    // 没有占位符、换行、格式代码、数字的句子只能认原来的序号。有这些特征时才在前后 80 条里找最近的。
+                    // 以前每条新句子都把整串旧键的译文再算一遍，四千条的系列会在每个文件上停住。
+                    const feats = (k) => {
+                        let f = this._featCache.get(k);
+                        if (f) return f;
+                        const ev = this.existingValues.get(k);
+                        const vs = ev instanceof Set ? [...ev] : ev != null ? [ev] : [];
+                        f = vs.map(seriesFeat);
+                        this._featCache.set(k, f);
+                        return f;
+                    };
+                    const eligible = (k) => free(k) && (this.prevKeys.has(k) || ![...(this.keyLangs.get(k) || [])].some(sideOf));
+                    const lower = (target) => {
+                        let lo = 0, hi = seriesI.length;
+                        while (lo < hi) {
+                            const mid = (lo + hi) >> 1;
+                            if (seriesI[mid][0] < target) lo = mid + 1; else hi = mid;
+                        }
+                        return lo;
+                    };
                     let best = null;
-                    for (const c of cands) if (!best || Math.abs(c[0] - e) < Math.abs(best[0] - e)) best = c;
+                    const from = lower(strong ? e - 80 : e), to = strong ? e + 80 : e;
+                    for (let p = from; p < seriesI.length && seriesI[p][0] <= to; p++) {
+                        const [i, k] = seriesI[p];
+                        if (!eligible(k)) continue;
+                        const profiles = numbered ? existingList(this.existingValues.get(k)).map(v => seriesFeat(numberedValue(v, numbered))) : feats(k);
+                        if (!profiles.some(f => seriesCompat(a, f, i === e))) continue;
+                        if (!best || Math.abs(i - e) < Math.abs(best[0] - e)) best = [i, k];
+                    }
                     if (best && (strong ? Math.abs(best[0] - e) <= 80 : best[0] === e)) {
                         hit = best[1];
                         if (strong) st.off = best[0] - j;
@@ -337,6 +481,7 @@
                 }
                 if (hit) {
                     this.claimed.add(hit);
+                    if (owner) this.entries.set(hit, { value: text, file, kind });
                     if (scope) this.dedupe.set(scope + '\u0000' + text, hit);
                     return hit;
                 }
@@ -344,10 +489,10 @@
             // 附加包里已有这个键且值相同 → 直接复用
             const ev = this.existingValues.get(base);
             const evList = ev instanceof Set ? [...ev] : (ev != null ? [ev] : []);
-            if (evList.includes(text)) {
+            if (evList.includes(text) || numbered && evList.includes(numberedValue(text, numbered))) {
                 key = base;
             } else if (evList.length && evList.every(v => NS.hasCJK(v) !== NS.hasCJK(text)) && !this.entries.has(base) && !this.referenced.has(base)
-                && evList.some(v => seriesCompat(seriesFeat(text), seriesFeat(v), true))) {
+                && evList.some(v => seriesCompat(seriesFeat(numbered ? numberedValue(text, numbered) : text), seriesFeat(numbered ? numberedValue(v, numbered) : v), true))) {
                 // 已有键的值是另一种文字（如 en_US 的 "Altar" 对应 "祭坛"）→ 视为同一条的译文，复用键，
                 // 原文只会补进缺少该键的语言文件
                 key = base;

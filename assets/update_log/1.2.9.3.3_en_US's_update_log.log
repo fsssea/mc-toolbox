@@ -1,0 +1,22 @@
+MC Toolbox 1.2.9.3.3 release notes · English
+============================================================
+
+This build is much smaller, and three issues that got in the way are fixed.
+
+[Chunk view works again]
+Opening the chunk view used to fail with "DecompressionStream does not support deflate-raw" and the page never loaded. The chunk grid now reads and edits normally.
+
+[Script studio is no longer blank]
+The visual canvas only showed a single "Start" card and dragging did nothing. Tapping a palette item now adds a node, and nodes can be moved, wired and turned into code.
+
+[Floating buttons no longer cover content]
+The three floating buttons at the bottom right were hiding the last lines of lists and settings pages; content keeps a safe area now.
+
+[Full NBT editing]
+level.dat can be browsed, edited, deleted and extended key by key, saved back to the world, and exported as .nbt or JSON.
+
+[Much smaller download]
+Dozens of megabytes of intro animation are gone: Android 142.5 MB → 105.3 MB, web build 46.9 MB → 9.6 MB. Back to a size a portable tool should have.
+
+[Only release notes at launch]
+Each launch shows what changed in the current version and scrolls when it is long. Hide it with "Don't show today" or "Don't show for this version", then tap OK.

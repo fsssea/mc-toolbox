@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.dual",
+  "name": "Dual-engine demo",
+  "description": "One extension with both a Lua and a JS script, each registering one tool.",
+  "author": "MC Toolbox",
+  "tools": {
+    "lua-hello": "Lua says hi",
+    "js-hello": "JS says hi"
+  },
+  "toolDesc": {
+    "lua-hello": "From the Lua engine",
+    "js-hello": "From the JS engine"
+  }
+}

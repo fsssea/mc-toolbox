@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.text-replace",
+  "name": "Text massenweise ersetzen",
+  "description": "Text in den Dateien eines Pakets suchen und ersetzen, danach ein neues Paket exportieren. Alles bleibt im Speicher, Systemdateien werden nicht berührt.",
+  "author": "MC Toolbox",
+  "tools": {
+    "text-replace": "Text ersetzen",
+    "about": "Über diese Erweiterung"
+  },
+  "toolDesc": {
+    "text-replace": "Text in Paketdateien suchen und ersetzen, neues Paket exportieren",
+    "about": "Version und Sandbox-Status ausgeben"
+  }
+}

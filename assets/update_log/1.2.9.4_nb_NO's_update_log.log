@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Norsk bokmål
+============================================================
+
+Denne versjonen gir tre ting: versjonsnotatene syntetiseres i appen, utvidelser støtter 33 språk, og det er innlesing på kinesiske dialekter for dem som ikke forstår standardmandarin.
+[Ingen lydfiler mer]
+Tidligere hadde hvert språk en ogg: stor og begrenset til faste linjer. Filene er borte; lyden beregnes lokalt i JavaScript. Det er en syntetisk stemme, ikke en opptak.
+
+[Alle 33 språk leser]
+Før hadde bare noen språk et opptak, resten viste en død knapp. Nå leser alle støttede språk, inkludert arabisk, thai og hindi.
+
+[Helt offline]
+Ingen nettverk, ingen systemstemme, ingen tekstopping: det virker offline. Ved første start lages en stemme-ID, og alle senere versjoner beholder samme stemme.
+
+[Utvidelser snakker 33 språk]
+Hver Lua-/JS-utvidelse må nå ha en lang/-mappe: en langs.json og minst én språkfil, maksimalt 33. Navn, beskrivelse og verktøytitler følger systemspråket; mangler det, velges ett fra pakken ut fra utvidelsens ID og endres aldri.
+
+[Kinesiske dialekter (av som standard)]
+Kantonesisk samt mandarin fra Sichuan, Henan, Nordøst-Kina og Shaanxi er lagt til, alt syntetisert i appen, uten nettverk og uten systemstemme. Standardmandarin er fortsatt standard; en dialekt slås bare på når du velger den i versjonsvinduet, og valget huskes. Wu, min og hakka mangler ennå: uten en åpen uttaletabell per tegn ville for mange ord bli lest feil.
+

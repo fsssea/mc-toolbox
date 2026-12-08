@@ -1,0 +1,22 @@
+MC工具箱 1.2.9.3.3 更新日志 · Tiếng Việt
+============================================================
+
+Bản này nhẹ hơn nhiều và sửa ba lỗi cản trở sử dụng.
+
+[Xem chunk hoạt động trở lại]
+Khi mở từng báo "DecompressionStream không hỗ trợ deflate-raw". Lưới chunk nay tải và chỉnh sửa bình thường.
+
+[Xưởng script không còn trống]
+Khung vẽ chỉ hiện một thẻ «Bắt đầu» và kéo không có tác dụng. Chạm vào bảng bên trái sẽ thêm nút có thể di chuyển, nối và chuyển thành mã.
+
+[Nút nổi không che nội dung]
+Ba nút ở góc dưới phải che dòng cuối của danh sách và cài đặt. Nội dung nay có vùng an toàn.
+
+[Chỉnh NBT đầy đủ]
+level.dat có thể duyệt, sửa, xóa và thêm từng khóa, ghi lại vào thế giới và xuất .nbt hoặc JSON.
+
+[Tải xuống nhỏ hơn nhiều]
+Đã bỏ hàng chục MB hoạt ảnh mở đầu: Android 142,5 MB → 105,3 MB, web 46,9 MB → 9,6 MB.
+
+[Chỉ ghi chú khi mở]
+Mỗi lần mở hiển thị thay đổi của bản này. Ẩn bằng «Hôm nay không hiển thị» hoặc «Không hiển thị cho bản này» rồi nhấn OK.

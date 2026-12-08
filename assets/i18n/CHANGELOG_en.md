@@ -4,6 +4,132 @@ Grouped by date; each day shows the last version of that day (the current versio
 
 [简体中文](CHANGELOG.md)
 
+## 2026.12.03-116 (2026-12-03)
+
+### Fixed
+
+- The BTA6 bodyguard objective countdown uses the existing translation and preserves the mission time limit.
+- The BTA6 security post objective uses the existing countdown translation and preserves the original mission time limit and rewards.
+- The BTA6 wallet packing notice uses the existing translation and shows the total packed amount.
+- The BTA6 bank deposit and withdrawal dropdowns use the existing translation for “All” and preserve amounts and option order.
+- The BTA6 bank history uses existing transaction type translations and preserves dates, amounts, and notes.
+- BTA6 bank deposit and withdrawal notices use existing translations and preserve the requested amounts and notification order.
+- BTA6 bank transfer notices use existing translations for each recipient and preserve the amount and the other player’s name.
+
+## 2026.12.02-109 (2026-12-02)
+
+### Fixed
+
+- BTA6 soldier status forms reuse the existing translation for an absent commander and fall back to the add-on's language when no translation is available.
+- The BTA6 map opening uses the existing welcome translation in each typewriter frame, preserving the timing and cursor.
+- The BTA6 hospital bill subtitle reuses the existing translation and shows the amount actually collected on respawn.
+- BTA6 achievement reward subtitles use the existing translations and preserve currency formatting.
+- The BTA6 VIP escort action bar uses the existing objective translation and preserves the destination name, direction, distance, and timer.
+- BTA6 maps, GPS, and VIP escorts use verified bank and police station translations while preserving custom destination names.
+
+## 2026.12.01-103 (2026-12-01)
+
+### Fixed
+
+- BTA6 2.7.0 team buttons no longer generate invalid JavaScript after conversion. Fallback titles, chat, and the five-line HUD panel retain their original display behavior and layout.
+- BTA6 reuses existing translations for salaries, current jobs, HUD dates, daily rewards, reputation, hiring notices, bill splitting, on-duty text, and wanted-level increases. Wanted reasons use verified keys where available and retain the add-on’s wording otherwise.
+- BTA6 soldier forms retain translation parameters and the add-on’s language fallback. Shop buttons can reuse existing translations for item and furniture-block names alongside their prices.
+- Vehicle Workshop Ore UI text confirmed to be read-only can be localized. Editable fields and logic values retain their behavior.
+- Compound V achievement routing markers stay outside translated titles, and objective phrases before semicolons can reuse their translations.
+
+## 2026.11.23-102 (2026-11-23)
+
+### Fixed
+
+- When an arrow or color changes in a Compound V reward line, the runtime checks for a whole-line translation before splitting at the colon. Dynamic stat labels still fall back to label translation.
+
+## 2026.11.23-101 (2026-11-23)
+
+### Fixed
+
+- Compound V stat labels can translate suffixes such as `Depth`, `Distance`, `Ticks`, `Rings`, and `Rise` on their own. Suffix extraction follows the description table used for placeholder replacement and preserves existing language keys.
+
+## 2026.11.23-100 (2026-11-23)
+
+### Fixed
+
+- Opening the Compound V mastery book could trigger the Watchdog while the runtime repeatedly scanned the script dictionary for each button. The runtime now filters dictionary entries by prefix, matches pattern literals in order, and translates only the arguments it uses.
+
+## 2026.11.23-99 (2026-11-23)
+
+### Fixed
+
+- Topics before a colon in upgrade descriptions can now be translated on their own. Scripts register shared topics with their existing language keys, so the upgrade screen can translate them regardless of script load order. ([#163](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/163))
+
+## 2026.11.23-98 (2026-11-23)
+
+### Fixed
+
+- Aligning several thousand plain sentences after putting only the translated lang files back scored word associations in every cell of the band. The browser's main thread ran for minutes and the tab reported that the page was not responding. A long series now aligns by placeholders and length only, and the scan yields back to the page while it works ([#162](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/162))
+
+## 2026.11.23-97 (2026-11-23)
+
+### Fixed
+
+- Converting again with only the translated lang files rechecked every previous key in the same series for every new sentence. A series of several thousand entries stalled the scan on UI and script files. Claims now look only at the nearby index, and a sentence that does not match is still left unmatched ([#161](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/161))
+
+## 2026.11.23-96 (2026-11-23)
+
+### Fixed
+
+- On the adapter learning monitor, `% learned` swallowed the whole row after newlines were turned into spaces, so the translation of "learned" moved in front of the description and the bar no longer sat on its own line. A row that already translates on its own keeps the original line break ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+- A color code in front of a challenge goal let `with … selected` swallow `- Goal:`, which came out as the ability name first and the goal still in English. The line is matched again with the color code removed, so the goal and `blocks swum underwater` translate separately ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+- The power archive collapses repeated spaces, so `DOSSIER 01 / ALL POWERS` and `Scroll to browse powers` missed and only the last "powers" was replaced. The same pattern is also stored with the spaces collapsed ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+- When a dossier page starts in the middle of a paragraph, each sentence is registered on its own. A finished sentence on that line translates; a sentence that continues on the next page stays as written ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+- Action-bar `ready` and the learning monitor's `LOCKED` / `RETAINED` are registered. A status word after a bar still matches when nothing else on that line is a word ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+- The action bar cuts a repeated ability name off the front of a message, and `Blink` was cutting into `Blinked`, leaving `ed 5 blocks!`. The ability name now has to end on a word boundary ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+
+## 2026.11.23-95 (2026-11-23)
+
+### Fixed
+
+- A handbook page titled with a trailing ` (continued)` no longer matched the original title. The word in parentheses is registered, and the title is matched first ([#159](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/159))
+- The power archive wraps text at 62 columns, cutting a sentence in the middle. Consecutive non-blank lines are joined with spaces and matched again ([#159](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/159))
+- Adapter progress `0% learned` was dropped after the percent sign moved into the argument, because `learned` looked like it was not a sentence. It is registered now ([#159](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/159))
+- A leading `+ ` on the grant button kept `GRANT … to …` from matching. The prefix stays, and the sentence after it is translated ([#159](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/159))
+
+## 2026.11.23-94 (2026-11-23)
+
+### Fixed
+
+- Items hidden from the creative inventory whose names contain color codes (Hulk ability items such as `Hulk · Calm Down`) are still held by the player. Those names are extracted. Technical items with no color code are still skipped ([#158](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/158))
+- A prize description followed by ` · 300s` did not match as a whole. The description before that suffix is translated first ([#158](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/158))
+- `Lucky Shot - Luck 1` inside a reward line's argument did not match. Translating an argument is no longer blocked by the outer match ([#158](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/158))
+- A literal `%` elsewhere in a sentence that has arguments (for example `train 20% → 80%`) is no longer written as `%%`, so a custom form does not draw two percent signs ([#158](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/158))
+
+## 2026.11.22-93 (2026-11-22)
+
+### Fixed
+
+- Identifier fragments with no space, such as `prefix + "_seconds"` and `kind + "Push"`, were registered as patterns (`%1$s_seconds`, `%1$sPush`). Those fragments are no longer registered ([#157](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/157))
+- Keys in a move's explanation table (`pull`, `push`) are shown on the number line as `Pull` and `Push`. Those labels are registered, so `Pull: 0.3` can match ([#157](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/157))
+
+## 2026.11.22-92 (2026-11-22)
+
+### Fixed
+
+- A second `- Goal:` pattern that ends with a period cut the objective at that period, so the sentence no longer matched its own pattern and stayed in the original language. The period is tried as part of the argument ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+- Short patterns such as `%1$s power` and `%1$s unlocked from this power` cut buttons and descriptions in the middle of a word (`About your power`, `Not unlocked from this power`). When the full sentence is registered, that sentence is used ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+- Unit words after a move's numbers (`health`, `blocks`, `seconds`) stayed in the original language. Those units are registered, so a value like `3 health` can match ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+- `How long {x} lasts before ending.` is only shown after `{x}` is replaced, so the brace form never matched. The filled-in sentence matches as a pattern, and the word that replaces `{x}` is registered too ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+- When an upgrade line uses `I → II` instead of digits, the name before the colon is registered too ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+- `${n}%` became `%%` inside a translation that has arguments, and a custom form drew both percent signs. That one percent sign stays on the argument ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+
+## 2026.11.22-91 (2026-11-22)
+
+### Fixed
+
+- When a custom form stores its body and later hands it to a real form, the whole text was registered as one pattern, and a short button label swallowed the following sentence. Each line is now registered on its own, and it still matches after a light background replaces `§8` with `§7` ([#155](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/155))
+- A skill action bar that joins a name, an ability, and `§a [READY]` (or `§7 [3s]`) on one line did not match. Those status tokens are registered, and the line is translated piece by piece ([#155](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/155))
+- A leading `- Goal:` swallowed the whole objective into a placeholder. A more specific pattern is used, so the objective text is no longer left in the original language ([#155](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/155))
+- Personality buttons such as `§aManiac challenges` were skipped because, once the color code was removed, only one lowercase word remained ([#155](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/155))
+- When an upgrade line uses `2 to 3` or `25 resource` instead of an arrow, the name before the colon is registered too, so the name after `Applies to:` can match ([#155](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/155))
+
 ## 2026.11.21-90 (2026-11-21)
 
 ### Improved

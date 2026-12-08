@@ -1,0 +1,22 @@
+MC工具箱 1.2.9.3.3 更新日志 · Čeština
+============================================================
+
+Tato verze je výrazně menší a opravuje tři chyby, které bránily používání.
+
+[Zobrazení chunků opět funguje]
+Při otevření hlásilo "DecompressionStream nepodporuje deflate-raw". Mřížka chunků se nyní načítá a edituje normálně.
+
+[Skriptové studio už není prázdné]
+Plátno ukazovalo jen kartu „Start“ a tažení nic nedělalo. Klepnutí na paletu přidá uzel, který lze přesouvat, propojovat a převádět na kód.
+
+[Plovoucí tlačítka už nezakrývají obsah]
+Tři tlačítka vpravo dole skrývala poslední řádky seznamů a nastavení. Obsah má nyní bezpečnou zónu.
+
+[Úplná editace NBT]
+level.dat lze procházet, měnit, mazat a rozšiřovat klíč po klíči, ukládat zpět a exportovat do .nbt nebo JSON.
+
+[Výrazně menší stahování]
+Odstraněny desítky MB úvodní animace: Android 142,5 MB → 105,3 MB, web 46,9 MB → 9,6 MB.
+
+[Při startu jen poznámky]
+Každé spuštění ukáže změny verze. Skryjte pomocí „Dnes nezobrazovat“ nebo „Nezobrazovat pro tuto verzi“ a klepněte na OK.

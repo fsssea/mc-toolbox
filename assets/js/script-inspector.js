@@ -30,13 +30,17 @@
   var host = document.createElement('div');
   host.id = 'mcInspectorHost';
   var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
-  document.body.appendChild(host);
+  (function () {
+    var stack = document.getElementById('mctFabStack');
+    if (!stack) { stack = document.createElement('div'); stack.id = 'mctFabStack'; document.body.appendChild(stack); }
+    stack.appendChild(host);
+  })();
 
   root.innerHTML = `
   <style>
     :host{all:initial}
     *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
-    .fab{position:fixed;right:14px;bottom:calc(146px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;border:1px solid var(--line,#2c3340);background:var(--panel,#151a22);color:var(--fg,#e8edf5);font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
+    .fab{position:static;right:auto;bottom:auto;z-index:9999;display:flex;max-width:100%;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;border:1px solid var(--line,#2c3340);background:var(--panel,#151a22);color:var(--fg,#e8edf5);font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
     .fab .dot{width:8px;height:8px;border-radius:50%;background:#43c58a}
     .mask{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
     .mask.on{display:flex}

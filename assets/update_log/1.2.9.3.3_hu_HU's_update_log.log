@@ -1,0 +1,22 @@
+MC工具箱 1.2.9.3.3 更新日志 · Magyar
+============================================================
+
+Ez a verzió sokkal kisebb, és kijavít három, a használatot akadályozó hibát.
+
+[A chunk nézet újra működik]
+Megnyitáskor "DecompressionStream nem támogatja a deflate-raw-t" hibát adott. A chunk rács most normálisan betöltődik és szerkeszthető.
+
+[A szkriptstúdió nem üres többé]
+A vászon csak egy „Start” kártyát mutatott, a húzás nem hatott. A paletta megérintése hozzáad egy csomópontot, amely mozgatható, összeköthető és kóddá alakítható.
+
+[A lebegő gombok nem takarják a tartalmat]
+A jobb alsó három gomb elrejtette a listák és beállítások utolsó sorait. A tartalomnak most biztonsági területe van.
+
+[Teljes NBT-szerkesztés]
+A level.dat kulcsonként böngészhető, módosítható, törölhető és bővíthető, visszamentihető a világba, és exportálható .nbt vagy JSON formátumba.
+
+[Sokkal kisebb letöltés]
+Több tíz MB bevezető animáció törölve: Android 142,5 MB → 105,3 MB, web 46,9 MB → 9,6 MB.
+
+[Indításkor csak a változások]
+Minden indítás mutatja a verzió változásait. Elrejthető a „Ma ne jelenjen meg” vagy „Ennél a verziónál ne jelenjen meg” gombbal, majd OK.

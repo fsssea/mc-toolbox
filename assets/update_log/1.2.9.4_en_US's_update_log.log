@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · English (US)
+============================================================
+
+This build does three things: release notes are now spoken by a voice synthesised inside the app, extensions support 33 languages, and there is new Chinese-dialect reading for people who cannot follow standard Mandarin.
+[No more audio files]
+Earlier builds shipped an ogg recording for every language: large, and limited to fixed lines. All of those files are gone; the sound is computed locally in JavaScript. It is a synthetic voice, not a human recording.
+
+[All 33 languages read]
+Only some languages had a recording before, and the rest showed a dead button. Now every supported language speaks, including Arabic, Thai and Hindi.
+
+[Fully offline]
+No network, no system speech, no text upload, so it works with the network off. The first run creates a voice ID, and every later build keeps the same voice.
+
+[Extensions speak 33 languages]
+Every Lua / JS extension now ships a lang/ folder: one langs.json plus at least one language file, up to 33. The name, description and tool titles follow the system language; if your language is missing, one is picked from the pack by extension ID and then never changes.
+
+[Chinese dialects (off by default)]
+Added Cantonese plus Sichuan, Henan, Northeast and Shaanxi Mandarin, all synthesised inside the app with no network and no system speech. Standard Mandarin stays the default; a dialect only turns on when you pick one in the release-notes panel, and the choice is remembered. Wu, Min and Hakka are not included yet: without an open character-by-character pronunciation table they would misread too many words.
+
