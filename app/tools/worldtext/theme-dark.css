@@ -1,0 +1,12 @@
+/* MC工具箱内嵌主题：仅覆盖颜色，不改结构与字号。 */
+:root {
+    color-scheme: dark;
+    --ink: #e8ecf5;
+    --muted: #8b93a7;
+    --paper: #0b0f15;
+    --card: #111722;
+    --line: #253041;
+    --accent: #7ad07b;
+    --chip: #1a2330;
+}
+.drop.over { background: #16202b; border-color: #7ad07b; }
