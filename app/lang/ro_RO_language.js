@@ -113,6 +113,8 @@
     "搜索 ID 或名称": "Caută ID sau nume",
     "只显示前 300 条，输入关键字可缩小范围": "Doar primele 300; scrie pentru a filtra",
     "官方译名 · 跟随界面语言": "Nume oficiale · urmează limba interfeței",
-    "没有匹配的条目": "Niciun rezultat"
+    "没有匹配的条目": "Niciun rezultat",
+    "区块编辑": "Editează chunk",
+    "区块编辑器": "Editor de chunk-uri"
   };
 })();

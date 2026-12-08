@@ -1,6 +1,6 @@
 /* 版本门禁：服务端 version.json 可永久停用指定版本（例如能绕过 API Key 的 1.2.1）。 */
 (function () {
-  var CUR = '1.2.9.2';
+  var CUR = '1.2.9.4';
   var SRC = 'https://mctoolbox.pages.dev/version.json';
   function cmp(a, b) {
     var x = String(a).split('.'), y = String(b).split('.');
@@ -11,10 +11,12 @@
     return 0;
   }
   function txt(p) {
-    var lang = (document.documentElement.lang || 'zh').toLowerCase();
+    var lang = '';
+    try { if (window.MCT_LANG && window.MCT_LANG.resolved) lang = window.MCT_LANG.resolved().toLowerCase(); } catch (e) { }
+    if (!lang) lang = (document.documentElement.lang || 'zh').toLowerCase();
     var m = p.message || {};
-    if (/tw|hant/.test(lang) && m.zhHant) return m.zhHant;
-    if (/^en/.test(lang) && m.en) return m.en;
+    if (/zh_tw|tw|hant/.test(lang) && m.zhHant) return m.zhHant;
+    if (/^en_|^en$/.test(lang) && m.en) return m.en;
     if (/^ja/.test(lang) && m.ja) return m.ja;
     if (/^ko/.test(lang) && m.ko) return m.ko;
     return m.zh || '此版本已停止支持，请更新后继续使用。';

@@ -49,7 +49,9 @@
         'has', 'delete', 'require', 'getDimension', 'matches', 'getEffect', 'addEffect', 'removeEffect',
         'log', 'warn', 'error', 'info', 'debug', 'trace', 'sendScriptEvent', 'getTypeId', 'setGameRule',
         'getBlockAbove', 'setPermutation', 'withState', 'getState', 'registerCommand', 'registerEnum',
-        'Error', 'TypeError', 'RangeError', 'RegExp', 'ItemStack', 'BlockPermutation', 'MolangVariableMap',
+        // Error("给玩家看的句子") 会经 e.message 进聊天或动作栏。原文照样抛出，只登记运行时查找。
+        // TypeError / RangeError / ReferenceError 仍是开发者错误，不在这里。
+        'TypeError', 'RangeError', 'RegExp', 'ItemStack', 'BlockPermutation', 'MolangVariableMap',
         'test', 'exec', 'Symbol', 'parseInt', 'parseFloat', 'Number', 'Date', 'setItem', 'getItem', 'querySelector',
         // 装备栏位（"Mainhand"、"Offhand"、"Head"…）、方块状态、游戏规则等枚举值
         'getEquipment', 'getEquipmentSlot', 'setEquipment', 'getBlockState', 'setBlockState', 'getStates',
@@ -137,6 +139,45 @@
         return propName(c);
     }
 
+    // A nullish global hook can forward its original arguments to a direct
+    // ScreenDisplay fallback. Translate forwarded options only inside it.
+    function forwardedTitleOptions(call) {
+        const arrow = call.parent, choice = arrow?.parent, invoke = choice?.parent;
+        const screen = call.callee.object;
+        if (arrow?.type !== 'ArrowFunctionExpression' || arrow.body !== call || arrow.async ||
+            arrow.params.length !== 3 || !arrow.params.every(p => p.type === 'Identifier') ||
+            choice?.type !== 'LogicalExpression' || choice.operator !== '??' || choice.right !== arrow ||
+            choice.left.type !== 'MemberExpression' || choice.left.object.name !== 'globalThis' ||
+            invoke?.type !== 'CallExpression' || invoke.callee !== choice ||
+            invoke.arguments.length !== 3 || invoke.arguments.some(a => a.type === 'SpreadElement') ||
+            screen?.type !== 'MemberExpression' || propName(screen) !== 'onScreenDisplay' ||
+            screen.object.type !== 'Identifier' || screen.object.name !== arrow.params[0].name ||
+            call.arguments.length !== 2 ||
+            !call.arguments.every((a, i) => a.type === 'Identifier' && a.name === arrow.params[i + 1].name)) return null;
+
+        const options = invoke.arguments[2];
+        if (options.type !== 'ObjectExpression' || !options.properties.every(p =>
+            p.type === 'Property' && !p.computed && !p.method && p.kind === 'init' &&
+            (p.key.name || p.key.value) !== '__proto__')) return null;
+        return options.properties.some(p => (p.key.name || p.key.value) === 'subtitle') ? call.arguments[1] : null;
+    }
+
+    function btaInstalledTitleOptions(call, file) {
+        if (!/(?:^|\/)scripts\/bta\/hud\.js$/.test(file)) return null;
+        const [title, options] = call.arguments;
+        if (call.arguments.length !== 2 || title.type !== 'Identifier' || options.type !== 'Identifier') return null;
+        const screen = call.callee.object;
+        if (propName(screen) !== 'onScreenDisplay' || screen.object.type !== 'Identifier') return null;
+        let fn = call.parent;
+        while (fn?.type === 'ExpressionStatement' || fn?.type === 'BlockStatement' || fn?.type === 'TryStatement') fn = fn.parent;
+        const assign = fn?.parent;
+        if (fn?.type !== 'ArrowFunctionExpression' || fn.params.length !== 3 ||
+            ![screen.object, title, options].every((arg, i) => fn.params[i].type === 'Identifier' && fn.params[i].name === arg.name) ||
+            assign?.type !== 'AssignmentExpression' || assign.operator !== '=' || assign.right !== fn ||
+            propName(assign.left) !== '__btaTitle' || assign.left.object.name !== 'globalThis') return null;
+        return options;
+    }
+
     /**
      * 把模板字符串 / 字符串拼接拆成 [{lit} | {expr}] 片段。
      * 拼接链左侧连续的非字符串操作数（可能是数值加法）作为一个整体表达式。
@@ -153,9 +194,11 @@
         if (node.type === 'BinaryExpression' && node.operator === '+') {
             // 收集左脊上的操作数
             const operands = [];
+            const prefixes = [];
             let cur = node;
             while (cur.type === 'BinaryExpression' && cur.operator === '+' && !cur.extra_paren) {
                 operands.unshift(cur.right);
+                prefixes.unshift(cur.left);
                 cur = cur.left;
             }
             operands.unshift(cur);
@@ -163,8 +206,9 @@
             if (firstStr < 0) return null;
             const parts = [];
             if (firstStr > 0) {
-                // 前面的整体当作一个表达式：取源码区间 [operands[0].start, operands[firstStr-1].end]
-                parts.push({ exprRange: [operands[0], operands[firstStr - 1]], prefixNode: firstStr === 1 ? operands[0] : null });
+                // 用 '+' 节点保存完整前缀。单个操作数的 AST 区间可能省略自身括号。
+                const prefix = prefixes[firstStr - 1];
+                parts.push(firstStr === 1 ? { prefixNode: prefix } : { prefixExpression: prefix });
             }
             for (let i = firstStr; i < operands.length; i++) {
                 const o = operands[i];
@@ -175,6 +219,25 @@
             return parts;
         }
         return null;
+    }
+
+    /**
+     * `${n}%`：百分号紧挨着插值。写进带参数的 lang 后要变成 %%，自定义表单却会把两个百分号都画出来。
+     * 把这一个 % 留在参数里（运行时匹配时它落在占位符里，静态改写时拼到表达式后面），译文里不再出现 %%。
+     * 作者已经写成 %% 的（本来就转义过）不动。
+     */
+    function absorbLiteralPercent(parts) {
+        const out = [];
+        for (const p of parts) {
+            const prev = out[out.length - 1];
+            if (prev && !('lit' in prev) && 'lit' in p && /^%(?![%sd]|[0-9]+\$)/.test(p.lit)) {
+                prev.pct = true;
+                if (p.lit.length > 1) out.push({ lit: p.lit.slice(1) });
+                continue;
+            }
+            out.push(p);
+        }
+        return out;
     }
 
     function litText(parts) {
@@ -277,7 +340,9 @@
     function partsToValue(parts) {
         const hasExpr = parts.some(p => !('lit' in p));
         let n = 0;
-        return parts.map(p => ('lit' in p) ? (hasExpr ? NS.pctArgs(p.lit) : NS.pctPlain(p.lit)) : `%${++n}$s`).join('');
+        // 带参数时不再把字面 % 写成 %%。自定义表单会把 %% 原样画出来（20%%）。
+        // 作者自己写成 %% 的保持不变。紧挨插值的 % 已经留在参数里。
+        return parts.map(p => ('lit' in p) ? (hasExpr ? p.lit : NS.pctPlain(p.lit)) : `%${++n}$s`).join('');
     }
 
     function templateEscape(s) {
@@ -499,6 +564,8 @@
             };
             let orphan = 0;
             for (const [path, m] of byPath) {
+                // 身份是属性路径。同一路径的各语言共用它；路径不同就是另一条，即使英文原文相同。
+                m.entryId = path.replace(/^\./, '');
                 if (!m.has('en_US') && /^\.[^.[\]]+(\.[^.[\]]+)+$/.test(path) && !isUsed(path)) { orphan++; continue; }
                 const vals = [...m.values()].map(nd => nd.value);
                 if (m.size >= 2 && new Set(vals).size > 1 && vals.some(v => looksLikeText(v, 'loose'))) { m.fromDict = true; groups.push(m); n++; }
@@ -534,7 +601,9 @@
             }
             used.add(objNode);
             let n = 0;
-            for (const m of byPath.values()) {
+            for (const [path, m] of byPath) {
+                // 同一个语言对象里用属性路径；不同对象即使路径相同也要分开。
+                m.entryId = objNode.start + ':' + path.replace(/^\./, '');
                 const vals = [...m.values()].map(nd => nd.value);
                 // 各语言的值完全相同 → 不是译文（如每种语言下都有同一句英文原文）
                 if (m.size >= 2 && new Set(vals).size > 1 && vals.some(v => looksLikeText(v, 'loose'))) { groups.push(m); n++; }
@@ -825,9 +894,642 @@
         return info;
     }
 
+    /**
+     * 保守判定 "接收者确定是原生 ActionFormData"：构造器本地名来自 @minecraft/server-ui 且全文件只有这一个绑定；
+     * 接收者变量的每个绑定都是普通声明、每个初值/赋值都是 new ActionFormData(...)（链式亦可）。不做作用域推理，任何不确定都返回 false。
+     */
+    function actionFormChecker(ast) {
+  let actionInfo = null;
+        const getActionInfo = () => {
+            if (actionInfo) return actionInfo;
+            const bindCount = new Map(), inits = new Map(), declN = new Map(), actionNames = new Set();
+            const addB = (nm) => bindCount.set(nm, (bindCount.get(nm) || 0) + 1);
+            const pat = (p) => {
+                if (!p) return;
+                if (p.type === 'Identifier') addB(p.name);
+                else if (p.type === 'ObjectPattern') p.properties.forEach(x => pat(x.type === 'RestElement' ? x.argument : x.value));
+                else if (p.type === 'ArrayPattern') p.elements.forEach(pat);
+                else if (p.type === 'AssignmentPattern') pat(p.left);
+                else if (p.type === 'RestElement') pat(p.argument);
+            };
+            const addInit = (nm, init) => { if (!inits.has(nm)) inits.set(nm, []); inits.get(nm).push(init); };
+            walk(ast, (n) => {
+                if (n.type === 'ImportSpecifier' || n.type === 'ImportDefaultSpecifier' || n.type === 'ImportNamespaceSpecifier') {
+                    addB(n.local.name);
+                    if (n.type === 'ImportSpecifier' && n.parent && n.parent.source && n.parent.source.value === '@minecraft/server-ui' && (n.imported.name || n.imported.value) === 'ActionFormData') actionNames.add(n.local.name);
+                } else if (n.type === 'VariableDeclarator') { pat(n.id); if (n.id.type === 'Identifier') { addInit(n.id.name, n.init); declN.set(n.id.name, (declN.get(n.id.name) || 0) + 1); } }
+                else if (n.type === 'FunctionDeclaration' || n.type === 'FunctionExpression' || n.type === 'ArrowFunctionExpression') { if (n.id) addB(n.id.name); n.params.forEach(pat); }
+                else if (n.type === 'ClassDeclaration' || n.type === 'ClassExpression') { if (n.id) addB(n.id.name); }
+                else if (n.type === 'CatchClause') pat(n.param);
+                else if (n.type === 'AssignmentExpression') { if (n.left.type === 'Identifier') addInit(n.left.name, n.operator === '=' ? n.right : null); else if (n.left.type !== 'MemberExpression') pat(n.left); }
+            });
+            actionInfo = { bindCount, inits, declN, actionNames };
+            return actionInfo;
+        };
+        const isActionNew = (e) => {
+            const { bindCount, actionNames } = getActionInfo();
+            return !!e && e.type === 'NewExpression' && e.callee.type === 'Identifier' && actionNames.has(e.callee.name) && bindCount.get(e.callee.name) === 1;
+        };
+        const chainIsActionNew = (e) => {
+            for (let g = 0; g < 200 && e; g++) {
+                if (isActionNew(e)) return true;
+                if (e.type === 'CallExpression' && e.callee.type === 'MemberExpression') e = e.callee.object;
+                else if (e.type === 'ParenthesizedExpression') e = e.expression;
+                else return false;
+            }
+            return false;
+        };
+        const definitelyActionRecv = (recv) => {
+            let e = recv;
+            for (let g = 0; g < 200 && e; g++) {
+                if (e.type === 'CallExpression' && e.callee.type === 'MemberExpression') e = e.callee.object;
+                else if (e.type === 'ParenthesizedExpression') e = e.expression;
+                else break;
+            }
+            if (!e) return false;
+            if (isActionNew(e)) return true;
+            if (e.type !== 'Identifier') return false;
+            const { bindCount, inits, declN } = getActionInfo();
+            const list = inits.get(e.name) || [];
+            // 所有绑定都是普通 `const/let/var N = …` 声明（排除参数、解构、导入等别的绑定），且每个初值/赋值都是 new ActionFormData(...)
+            return list.length > 0 && (bindCount.get(e.name) || 0) === (declN.get(e.name) || 0) && list.every(x => chainIsActionNew(x));
+        };
+        return definitelyActionRecv;
+    }
+
+    /**
+     * 跨文件预扫描：路由标记标题（"ACHV§l Progress"）的整段文字在所有脚本里分别以"title() 的第一个参数"和"其他位置"出现几次。
+     * 只有它在所有脚本里都只出现在 title() 参数位置时才允许拆分标记；否则整段文字会和别处共用同一个键，拆分会改掉别处的显示。
+     * 整段文字按提取器同样的拼接语义（flattenConcat）计算："ACHV§l " + "Progress" 也是这段文字的一次"其他用法"。
+     * 另外按文件基名记下所有 .title(…) 参数里出现的静态文字：标记后面的可见文字（Progress）如果也被普通标题使用，
+     * 同一个 title 系列里的旧键就无法凭文字判断归属。
+     * 返回 { uses: Map(整段文字 → { title, other }), titleTexts: Map(文件基名 → Set(文字)) }。
+     */
+    function collectAchvTitles(infos) {
+        const uses = new Map();
+        const titleTexts = new Map();
+        const titleUnits = new Map();
+        const isAchv = (t) => typeof t === 'string' && /^ACHV(?:\u00a7.|\s)/.test(t);
+        const count = (t, isTitle) => {
+            let u = uses.get(t);
+            if (!u) uses.set(t, u = { title: 0, other: 0 });
+            if (isTitle) u.title++; else u.other++;
+        };
+        // 与提取器相同：字符串、模板、+ 拼接；全部片段都是字面量时得到整段文字，否则 null
+        const staticText = (n) => {
+            if (isStr(n)) return n.value;
+            if (n.type !== 'TemplateLiteral' && !(n.type === 'BinaryExpression' && n.operator === '+')) return null;
+            const parts = flattenConcat(n);
+            return parts && parts.every(p => 'lit' in p) ? parts.map(p => p.lit).join('') : null;
+        };
+        const inConcat = (n) => {
+            const p = n.parent;
+            return !!p && ((p.type === 'BinaryExpression' && p.operator === '+') || p.type === 'TemplateLiteral');
+        };
+        const trimCodes = (t) => t.replace(/^(?:\u00a7.|\s)+|(?:\u00a7.|\s)+$/g, '');
+        for (const [file, info] of infos) {
+            if (!info || !info.ast) continue;
+            const recvOk = actionFormChecker(info.ast);
+            const fb = fileBaseOf(file);
+            if (!titleTexts.has(fb)) titleTexts.set(fb, new Set());
+            const tset = titleTexts.get(fb);
+            if (!titleUnits.has(fb)) titleUnits.set(fb, { set: new Set(), multi: false });
+            const uset = titleUnits.get(fb);
+            const titleArgs = [];
+            walk(info.ast, (n) => {
+                if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && propName(n.callee) === 'title') titleArgs.push(...n.arguments);
+                const t = staticText(n);
+                if (typeof t !== 'string') return;
+                // 提取器写 lang 时会去掉首尾格式码（含尾部 §r）和空白："ACHV§l " + "Progress§r" 与 "ACHV§l Progress" 共用一个键
+                const key = trimCodes(t);
+                if (!isAchv(key)) return;
+                // 拼接里的片段、拼出来的整段、模板：都算其他用法；只有"确定是原生 ActionFormData 的 title() 的、没有首尾格式码的字符串字面量参数"算标题用法
+                if (inConcat(n)) { count(key, false); return; }
+                const p = n.parent;
+                const isTitle = isStr(n) && t === key && p && p.type === 'CallExpression' && p.arguments[0] === n && p.callee.type === 'MemberExpression' && propName(p.callee) === 'title' && recvOk(p.callee.object);
+                count(key, isTitle);
+            });
+            // title(...) 参数里的静态文字（条件表达式分支、拼接片段也会落进同一个 title 系列）：原样、去首尾格式码、按行
+            for (const a of titleArgs) walk(a, (x) => {
+                const t = staticText(x);
+                if (t == null) return;
+                for (const v of [t, trimCodes(t), ...t.split(/\r?\n/).map(trimCodes)]) if (v) tset.add(v);
+                // 每个不同的整段静态标题文字（去首尾格式码）需要一个自己的键：用来判断旧 lang 的 title 系列是否"每个标题一个旧键"
+                if (trimCodes(t)) uset.set.add(trimCodes(t));
+                if (/[\r\n]/.test(t)) uset.multi = true;
+            });
+        }
+        return { uses, titleTexts, titleUnits };
+    }
+
     // ---------------------------------------------------------------
     //  运行时（注入到脚本顶部）
     // ---------------------------------------------------------------
+
+    function btaDailySite(ast, file) {
+        if (!/(?:^|\/)scripts\/bta\/achievements\.js$/.test(file)) return null;
+        const imported = (from, name) => ast.body.some(n => n.type === 'ImportDeclaration' &&
+            n.source.value === from && n.specifiers.some(sp => sp.imported?.name === name && sp.local.name === name));
+        if (!imported('./core.js', 'send') || !imported('./core.js', 'fmt') || !imported('./i18n.js', 't')) return null;
+        const entry = ast.body.find(n => n.type === 'ExportNamedDeclaration' && n.declaration?.type === 'FunctionDeclaration' &&
+            n.declaration.id.name === 'dailyReward' && n.declaration.params[0]?.name === 'p');
+        if (!entry) return null;
+        const calls = [];
+        walk(entry.declaration.body, n => {
+            if (n.type !== 'CallExpression' || n.callee.name !== 'send' || n.arguments.length !== 2 ||
+                n.arguments[0].name !== 'p') return;
+            const text = n.arguments[1];
+            if (text.type !== 'CallExpression' || text.callee.name !== 't' || text.arguments.length !== 4 ||
+                text.arguments[0].name !== 'p' || text.arguments[1].value !== 'daily.got') return;
+            const [, , amount, streak] = text.arguments;
+            if (amount.type === 'CallExpression' && amount.callee.name === 'fmt' &&
+                amount.arguments.length === 1 && amount.arguments[0].name === 'amount' && streak.name === 'streak' &&
+                n.parent?.type === 'ExpressionStatement') calls.push(n);
+        });
+        return calls.length === 1 ? calls[0] : null;
+    }
+
+    function btaHiredSite(ast, file) {
+        if (!/(?:^|\/)scripts\/bta\/jobs\.js$/.test(file)) return null;
+        const imported = (from, name) => ast.body.some(n => n.type === 'ImportDeclaration' &&
+            n.source.value === from && n.specifiers.some(sp => sp.imported?.name === name && sp.local.name === name));
+        if (!['send', 'pset', 'valid'].every(name => imported('./core.js', name)) ||
+            !imported('./i18n.js', 't')) return null;
+        const fn = ast.body.find(n => n.type === 'ExportNamedDeclaration' && n.declaration?.type === 'FunctionDeclaration' &&
+            n.declaration.id.name === 'jobsMenu' && n.declaration.params[0]?.name === 'p')?.declaration;
+        if (!fn) return null;
+        const body = fn.body.body;
+        const selected = body.flatMap(n => n.declarations || []).find(d => d.id.name === 'a')?.init;
+        if (selected?.type !== 'MemberExpression' || !selected.computed || selected.object.name !== 'acts' ||
+            selected.property.type !== 'MemberExpression' || selected.property.object.name !== 'r' ||
+            propName(selected.property) !== 'selection') return null;
+        const calls = body.flatMap((n, i) => {
+            const send = n.expression, write = body[i - 1]?.expression;
+            if (send?.type !== 'CallExpression' || send.callee.name !== 'send' || send.arguments.length !== 2 ||
+                send.arguments[0].name !== 'p' || write?.type !== 'CallExpression' || write.callee.name !== 'pset' ||
+                write.arguments.length !== 3 || write.arguments[0].name !== 'p' || write.arguments[1].value !== 'job' ||
+                write.arguments[2].name !== 'a') return [];
+            const text = send.arguments[1];
+            return btaCurrentJobArgument(text, 't', 'job.hired') === 'a' && text.arguments[0].name === 'p' ? [send] : [];
+        });
+        return calls.length === 1 ? calls[0] : null;
+    }
+
+    function btaDutyProvider(ast, file) {
+        if (!/(?:^|\/)scripts\/bta\/jobs\.js$/.test(file)) return null;
+        const imported = (from, name) => ast.body.some(n => n.type === 'ImportDeclaration' &&
+            n.source.value === from && n.specifiers.some(sp => sp.imported?.name === name && sp.local.name === name));
+        if (!imported('./hud.js', 'addProvider') || !imported('./i18n.js', 't')) return null;
+        const matches = ast.body.flatMap(({ expression: call }) => {
+            if (call?.type !== 'CallExpression' || call.callee.name !== 'addProvider' || call.arguments.length !== 1) return [];
+            const fn = call.arguments[0];
+            if (fn.type !== 'ArrowFunctionExpression' || fn.params.length !== 1 ||
+                fn.params[0].name !== 'p' || fn.body.type !== 'BlockStatement') return [];
+            const [decl, guard, ret] = fn.body.body;
+            const j = decl?.declarations?.[0];
+            if (fn.body.body.length !== 3 || j?.id.name !== 'j' || j.init?.type !== 'CallExpression' ||
+                j.init.callee.name !== 'job' || j.init.arguments[0]?.name !== 'p' ||
+                guard?.type !== 'IfStatement' || ret?.type !== 'ReturnStatement') return [];
+            const row = ret.argument;
+            if (row?.type !== 'ObjectExpression' || row.properties.length !== 2 ||
+                row.properties.find(p => propKey(p) === 'prio')?.value.value !== 1) return [];
+            const text = row.properties.find(p => propKey(p) === 'text')?.value;
+            return text?.type === 'BinaryExpression' && text.operator === '+' && text.left.value === '§b' &&
+                btaCurrentJobArgument(text.right, 't', 'job.on_duty') === 'j' &&
+                text.right.arguments[0].name === 'p' ? [row] : [];
+        });
+        return matches.length === 1 ? matches[0] : null;
+    }
+
+    function btaWantedSite(ast, file) {
+        if (!/(?:^|\/)scripts\/bta\/wanted\.js$/.test(file)) return null;
+        const imported = (from, name) => ast.body.some(n => n.type === 'ImportDeclaration' &&
+            n.source.value === from && n.specifiers.some(sp => sp.imported?.name === name && sp.local.name === name));
+        if (!imported('./hud.js', 'notify') || !imported('./i18n.js', 't')) return null;
+        const entry = ast.body.find(n => n.type === 'ExportNamedDeclaration' && n.declaration?.type === 'FunctionDeclaration' &&
+            n.declaration.id.name === 'setWanted' && ['p', 'lvl', 'reason'].every((name, i) => n.declaration.params[i]?.name === name));
+        if (!entry) return null;
+        const raise = entry.declaration.body.body.find(n => n.type === 'IfStatement' &&
+            n.test.type === 'BinaryExpression' && n.test.operator === '>' &&
+            n.test.left.name === 'lvl' && n.test.right.name === 'before');
+        if (raise?.consequent.type !== 'BlockStatement') return null;
+        const localize = (n, count) => n?.type === 'CallExpression' && n.callee.name === 't' &&
+            n.arguments.length === count && n.arguments[0].name === 'p';
+        const matches = raise.consequent.body.flatMap(({ expression: call }) => {
+            if (call?.type !== 'CallExpression' || call.callee.name !== 'notify' || call.arguments.length !== 4 ||
+                call.arguments[0].name !== 'p' || call.arguments[2].value !== 4 || call.arguments[3].value !== 9) return [];
+            const text = call.arguments[1];
+            if (text.type !== 'BinaryExpression' || text.operator !== '+' || !localize(text.left, 3) ||
+                text.left.arguments[1].value !== 'wanted.up') return [];
+            const stars = text.left.arguments[2], tail = text.right;
+            if (stars.type !== 'CallExpression' || propName(stars.callee) !== 'repeat' ||
+                stars.callee.object.value !== '★' || stars.arguments.length !== 1 || stars.arguments[0].name !== 'lvl' ||
+                tail.type !== 'ConditionalExpression' || tail.test.name !== 'reason' || tail.alternate.value !== '') return [];
+            const suffix = tail.consequent;
+            if (suffix.type !== 'BinaryExpression' || suffix.operator !== '+' || suffix.right.value !== ')' ||
+                suffix.left.type !== 'BinaryExpression' || suffix.left.operator !== '+' ||
+                suffix.left.left.value !== ' §7(' || !localize(suffix.left.right, 2)) return [];
+            const reason = suffix.left.right.arguments[1];
+            return reason.type === 'BinaryExpression' && reason.operator === '+' &&
+                reason.left.value === 'crime.' && reason.right.name === 'reason' ? [call] : [];
+        });
+        return matches.length === 1 ? matches[0] : null;
+    }
+
+    function btaWantedHud(ast, file) {
+        const bar = btaDutyHud(ast, file);
+        if (!bar) return null;
+        const notify = ast.body.find(n => n.type === 'ExportNamedDeclaration' && n.declaration?.type === 'FunctionDeclaration' &&
+            n.declaration.id.name === 'notify')?.declaration;
+        if (notify?.params.length !== 4 || notify.params[0].name !== 'p' || notify.params[1].name !== 'text' ||
+            notify.params[2].left?.name !== 'seconds' || notify.params[3].left?.name !== 'prio') return null;
+        const writes = notify.body.body.filter(n => n.expression?.type === 'CallExpression' &&
+            propName(n.expression.callee) === 'set' && n.expression.callee.object.name === 'notes' &&
+            n.expression.arguments[0]?.object?.name === 'p' && propName(n.expression.arguments[0]) === 'id' &&
+            n.expression.arguments[1]?.type === 'ObjectExpression');
+        const first = bar.parameter.parent.body.body.find(n => n.type === 'IfStatement' &&
+            n.test.type === 'LogicalExpression' && n.test.operator === '&&' && n.test.left.name === 'n' &&
+            n.consequent.expression?.type === 'CallExpression' && propName(n.consequent.expression.callee) === 'push' &&
+            n.consequent.expression.callee.object.name === 'lines' && n.consequent.expression.arguments[0]?.object?.name === 'n' &&
+            propName(n.consequent.expression.arguments[0]) === 'text');
+        if (writes.length !== 1 || !first) return null;
+        return { ...bar, notePush: first.consequent, noteParam: notify.params[3], note: writes[0].expression.arguments[1] };
+    }
+
+    // BTA6 2.7.0 source nodes and their independently verified translation-only history.
+    const btaCrimeHistory = {
+        en: {
+            robbery: ['armed robbery', 'script.i18n.str_350'],
+            car_theft: ['car theft', 'script.i18n.str_349'],
+            cop_kill: ['killing an officer', 'script.i18n.str_346'],
+        },
+        es: {
+            robbery: ['robo a mano armada', 'script.i18n.str_1275'],
+            car_theft: ['robo de vehículo', 'script.i18n.str_1274'],
+            cop_kill: ['matar a un agente', 'script.i18n.str_1271'],
+        },
+    };
+
+    function btaDutyHud(ast, file) {
+        if (!/(?:^|\/)scripts\/bta\/hud\.js$/.test(file)) return null;
+        const fn = name => ast.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === name &&
+            n.params.length === 1 && n.params[0].name === 'p');
+        const bar = fn('barText'), render = fn('renderBar');
+        if (!bar || !render) return null;
+        const member = (node, receiver, name) => node?.type === 'CallExpression' &&
+            node.callee.type === 'MemberExpression' && node.callee.object.name === receiver && propName(node.callee) === name;
+        const textProp = node => node?.type === 'MemberExpression' && node.object.name === 'r' && propName(node) === 'text';
+        const loop = bar.body.body.find(n => n.type === 'ForOfStatement' && n.left.declarations?.[0]?.id.name === 'r' &&
+            member(n.right, 'top', 'slice') && n.right.arguments.length === 2 &&
+            n.right.arguments[0].value === 0 && n.right.arguments[1].value === 2);
+        const guard = loop?.body;
+        const push = guard?.consequent?.expression, test = guard?.test;
+        if (guard?.type !== 'IfStatement' || guard.alternate || test.type !== 'UnaryExpression' || test.operator !== '!' ||
+            !member(test.argument, 'lines', 'includes') || !textProp(test.argument.arguments[0]) ||
+            !member(push, 'lines', 'push') || !textProp(push.arguments[0])) return null;
+        const ret = bar.body.body.at(-1);
+        if (ret?.type !== 'ReturnStatement' || !member(ret.argument, 'lines', 'join') ||
+            ret.argument.arguments.length !== 1 || ret.argument.arguments[0].value !== '\n') return null;
+        const args = [];
+        walk(render.body, n => {
+            if (n.type !== 'CallExpression' || propName(n.callee) !== 'setActionBar' || n.arguments.length !== 1) return;
+            const arg = n.arguments[0];
+            if (arg.type === 'CallExpression' && arg.callee.name === 'barText' &&
+                arg.arguments.length === 1 && arg.arguments[0].name === 'p') args.push(arg);
+        });
+        return args.length === 1 ? { parameter: bar.params[0], push: guard.consequent, join: ret.argument, arg: args[0] } : null;
+    }
+
+    const btaWalletIds = ['sando:bundle_1000', 'sando:bundle_500', 'sando:bundle_100', 'sando:bundle_50'];
+
+    function btaWalletSite(ast, file) {
+        if (!/(?:^|\/)scripts\/bta\/bank\.js$/.test(file)) return null;
+        const imported = (module, name) => ast.body.some(n => n.type === 'ImportDeclaration' &&
+            n.source.value === module && n.specifiers.some(sp => sp.imported?.name === name && sp.local.name === name));
+        if (!imported('./i18n.js', 't') || !imported('./i18n.js', 'itemName') ||
+            !imported('./economy.js', 'DENOMS') || !imported('@minecraft/server-ui', 'ActionFormData')) return null;
+        const menu = ast.body.find(n => n.type === 'ExportNamedDeclaration' &&
+            n.declaration?.type === 'FunctionDeclaration' && n.declaration.id.name === 'walletMenu')?.declaration;
+        if (menu?.params[0]?.name !== 'p') return null;
+        const guard = menu.body.body.find(n => n.type === 'WhileStatement' && n.body.type === 'BlockStatement' &&
+            n.test.type === 'CallExpression' && n.test.callee.name === 'valid' && n.test.arguments[0]?.name === 'p');
+        if (!guard) return null;
+        const body = guard.body.body;
+        let form = body.flatMap(n => n.declarations || []).find(d => d.id.name === 'f')?.init;
+        while (form?.type === 'CallExpression' && form.callee.type === 'MemberExpression') form = form.callee.object;
+        if (form?.type !== 'NewExpression' || form.callee.name !== 'ActionFormData') return null;
+        const sites = [];
+        for (const loop of body) {
+            if (loop.type !== 'ForOfStatement' || loop.right.name !== 'DENOMS' ||
+                loop.left.kind !== 'const' || loop.left.declarations[0]?.id.name !== 'd') continue;
+            const guard = loop.body;
+            const member = (node, name) => node?.type === 'MemberExpression' && node.object.name === 'd' && propName(node) === name;
+            if (guard.type !== 'IfStatement' || guard.test.type !== 'BinaryExpression' || guard.test.operator !== '>' ||
+                !member(guard.test.left, 'v') || guard.test.right.value !== 1 || guard.consequent.type !== 'BlockStatement') continue;
+            for (const statement of guard.consequent.body) {
+                const button = statement.expression;
+                if (button?.type !== 'CallExpression' || button.callee.type !== 'MemberExpression' ||
+                    button.callee.object.name !== 'f' || propName(button.callee) !== 'button' || button.arguments.length !== 1) continue;
+                const arg = button.arguments[0], name = arg.arguments?.[2];
+                if (arg.type === 'CallExpression' && arg.callee.name === 't' && arg.arguments.length === 3 &&
+                    arg.arguments[0].name === 'p' && arg.arguments[1].value === 'wallet.break' &&
+                    name?.type === 'CallExpression' && name.callee.name === 'itemName' && name.arguments.length === 2 &&
+                    name.arguments[0].name === 'p' && member(name.arguments[1], 'id')) sites.push(arg);
+            }
+        }
+        return sites.length === 1 ? sites[0] : null;
+    }
+
+    const btaFactions = ['police', 'military', 'civilians', 'merchants', 'crime', 'vipers', 'reyes', 'azules'];
+
+    function btaReputationSite(ast, file) {
+        if (!/(?:^|\/)scripts\/bta\/factions\.js$/.test(file)) return null;
+        const imported = (from, name) => ast.body.some(n => n.type === 'ImportDeclaration' &&
+            n.source.value === from && n.specifiers.some(sp => sp.imported?.name === name && sp.local.name === name));
+        if (!imported('./core.js', 'send') || !imported('./core.js', 'valid') || !imported('./i18n.js', 't')) return null;
+        const entry = ast.body.find(n => n.type === 'ExportNamedDeclaration' && n.declaration?.type === 'FunctionDeclaration' &&
+            n.declaration.id.name === 'addRep' && ['p', 'f', 'd'].every((name, i) => n.declaration.params[i]?.name === name));
+        if (!entry) return null;
+        const isPositive = node => node?.type === 'BinaryExpression' && node.operator === '>' &&
+            node.left.name === 'd' && node.right.value === 0;
+        const calls = [];
+        walk(entry.declaration.body, n => {
+            if (n.type !== 'CallExpression' || n.callee.name !== 'send' || n.arguments.length !== 2 ||
+                n.arguments[0].name !== 'p' || n.parent?.type !== 'ExpressionStatement') return;
+            const text = n.arguments[1];
+            if (text.type !== 'CallExpression' || text.callee.name !== 't' ||
+                text.arguments.length !== 4 || text.arguments[0].name !== 'p') return;
+            const [, which, label, delta] = text.arguments;
+            if (which.type !== 'ConditionalExpression' || !isPositive(which.test) ||
+                which.consequent.value !== 'rep.up' || which.alternate.value !== 'rep.down') return;
+            if (label.type !== 'CallExpression' || label.callee.name !== 't' ||
+                label.arguments.length !== 2 || label.arguments[0].name !== 'p') return;
+            const id = label.arguments[1];
+            if (id.type !== 'BinaryExpression' || id.operator !== '+' || id.left.value !== 'fac.' || id.right.name !== 'f') return;
+            if (delta.type === 'BinaryExpression' && delta.operator === '+' && delta.right.name === 'd' &&
+                delta.left.type === 'ConditionalExpression' && isPositive(delta.left.test) &&
+                delta.left.consequent.value === '+' && delta.left.alternate.value === '') calls.push(n);
+        });
+        return calls.length === 1 ? calls[0] : null;
+    }
+
+    function btaGangNameNodes(ast) {
+        const declarations = ast.body.filter(n => n.type === 'ExportNamedDeclaration')
+            .flatMap(n => n.declaration?.declarations || []);
+        const table = declarations.find(d => d.id.name === 'GANG_NAMES' && d.init?.type === 'ObjectExpression');
+        const names = (table?.init.properties || []).filter(p => propKey(p) != null && isStr(p.value));
+        return new Map(names.filter(p => ['vipers', 'reyes', 'azules'].includes(propKey(p)) &&
+            names.filter(other => other.value.value === p.value.value).length === 1)
+            .map(p => [p.value, propKey(p)]));
+    }
+
+    // BTA6 fills these numbered strings in t() before the display API sees them.
+    // Use the existing dictionary keys and restrict the captures to the observed values.
+    function collectBtaDisplayTemplates(ast, file, daily, reputation, factionNodes, hired, wallet, duty, wanted) {
+        if (!/(?:^|\/)scripts\/bta\/i18n\.js$/.test(file)) return [];
+        const tables = new Map();
+        for (const statement of ast.body) {
+            if (statement.type !== 'VariableDeclaration') continue;
+            for (const { id, init } of statement.declarations) {
+                if (!['EN', 'ES'].includes(id.name) || init?.type !== 'ObjectExpression') continue;
+                tables.set(id.name, new Map(init.properties.filter(p => propKey(p) != null && isStr(p.value))
+                    .map(p => [propKey(p), p.value])));
+            }
+        }
+        if (!tables.has('EN') || !tables.has('ES') || !ast.body.some(n =>
+            n.type === 'ExportNamedDeclaration' && n.declaration?.type === 'FunctionDeclaration' &&
+            n.declaration.id?.name === 't' && n.declaration.params[2]?.type === 'RestElement')) return [];
+
+        const occurrences = new Map();
+        for (const table of tables.values()) for (const node of table.values()) {
+            if (!occurrences.has(node.value)) occurrences.set(node.value, []);
+            occurrences.get(node.value).push(node);
+        }
+        const rules = [];
+        for (const [language, table] of tables) {
+            const [taxiText, taxiKey] = language === 'EN'
+                ? ['Taxi driver', 'script.i18n.str_573'] : ['Taxista', 'script.i18n.str_1495'];
+            const jobs = ['taxi', 'delivery', 'transporter', 'security', 'police']
+                .filter(id => table.has('job.' + id)).map(id => {
+                    const node = table.get('job.' + id);
+                    const same = occurrences.get(node.value);
+                    const npcRole = table.get('role.taxi_driver');
+                    // In BTA6 2.7.0 the job node is registered first. The later NPC
+                    // role shares that exact entry through the existing script dedupe.
+                    const taxiAlias = id === 'taxi' && same.length === 2 &&
+                        same[0] === node && same[1] === npcRole && node.start < npcRole.start;
+                    const historicalKey = taxiAlias && node.value === taxiText ? taxiKey : null;
+                    return { id, node, canOwnKey: same.length === 1 || taxiAlias, historicalKey };
+                });
+            for (const id of ['job.salary', 'job.current', 'hud.day']) {
+                const node = table.get(id);
+                const text = node?.value;
+                if (!text || text.split('{0}').length !== 2 || /\{(?!0\})|[\r\n]/.test(text)) continue;
+                const [head, tail] = text.split('{0}');
+                if (head.trim().length < 3) continue;
+                rules.push({ node, head, tail, jobs: id === 'job.current' ? jobs : null, clock: id === 'hud.day' });
+            }
+            for (const [enabled, id, field] of [[hired, 'job.hired', 'hiredLocale'], [duty, 'job.on_duty', 'dutyLocale']]) {
+                const node = enabled && table.get(id);
+                if (node && occurrences.get(node.value).length === 1 &&
+                    node.value.split('{0}').length === 2 && !/\{(?!0\})|[\r\n]/.test(node.value)) {
+                    rules.push({ node, jobs, [field]: language.toLowerCase() });
+                }
+            }
+        }
+        if (wanted) for (const [language, table] of tables) {
+            const node = table.get('wanted.up');
+            if (!node || occurrences.get(node.value).length !== 1 ||
+                node.value.split('{0}').length !== 2 || /[{}\r\n]/.test(node.value.replace('{0}', ''))) continue;
+            const wantedLocale = language.toLowerCase();
+            const reasons = [...table].filter(([id, value]) => /^crime\.[a-z_]+$/.test(id) &&
+                occurrences.get(value.value).length === 1).map(([id, value]) => {
+                const reason = id.slice('crime.'.length);
+                const proof = Object.hasOwn(btaCrimeHistory[wantedLocale], reason) && btaCrimeHistory[wantedLocale][reason];
+                return { id: reason, node: value, historicalKey: proof?.[0] === value.value ? proof[1] : null };
+            });
+            rules.push({ node, wantedLocale, reasons });
+        }
+        if (wallet) {
+            const templates = [...tables].map(([language, table]) => [language.toLowerCase(), table.get('wallet.break')]);
+            if (templates.every(([, node]) => node && occurrences.get(node.value).length === 1 &&
+                node.value.split('{0}').length === 2 && !/[{}\r\n]/.test(node.value.replace('{0}', '')))) {
+                for (const [walletLocale, node] of templates) rules.push({ node, walletLocale });
+            }
+        }
+        if (daily) {
+            const templates = [...tables].map(([language, table]) => [language.toLowerCase(), table.get('daily.got')]);
+            if (templates.every(([, node]) => node && occurrences.get(node.value).length === 1 &&
+                node.value.split('{0}').length === 2 && node.value.split('{1}').length === 2 &&
+                !/[{}\r\n]/.test(node.value.replace(/\{[01]\}/g, '')))) {
+                for (const [dailyLocale, node] of templates) rules.push({ node, dailyLocale });
+            }
+        }
+        if (reputation) {
+            const templates = [...tables].flatMap(([language, table]) =>
+                ['rep.up', 'rep.down'].map(id => [language.toLowerCase() + ':' + id, table.get(id)]));
+            if (templates.every(([, node]) => node && occurrences.get(node.value).length === 1 &&
+                node.value.split('{0}').length === 2 && node.value.split('{1}').length === 2 &&
+                !/[{}\r\n]/.test(node.value.replace(/\{[01]\}/g, '')))) {
+                for (const [reputationId, node] of templates) rules.push({ node, reputationId });
+                for (const [language, table] of tables) for (const id of btaFactions) {
+                    const node = table.get('fac.' + id);
+                    if (node && occurrences.get(node.value).length === 1) factionNodes.set(node, language.toLowerCase() + ':' + id);
+                }
+            }
+        }
+        return rules;
+    }
+
+    function btaCurrentJobArgument(node, localizer, template = 'job.current') {
+        const call = (n, count) => n?.type === 'CallExpression' && n.callee.type === 'Identifier' &&
+            n.callee.name === localizer && n.arguments.length === count;
+        if (!localizer || !call(node, 3) || node.arguments[1]?.value !== template) return null;
+        const [player, , role] = node.arguments;
+        if (!call(role, 2) || player.type !== 'Identifier' || role.arguments[0].type !== 'Identifier' ||
+            player.name !== role.arguments[0].name) return null;
+        const id = role.arguments[1];
+        return id.type === 'BinaryExpression' && id.operator === '+' && id.left.value === 'job.' &&
+            id.right.type === 'Identifier' ? id.right.name : null;
+    }
+
+    function btaHudTitleArgument(ast, file) {
+        if (!/(?:^|\/)scripts\/bta\/hud\.js$/.test(file)) return null;
+        const render = ast.body.find(n => n.type === 'FunctionDeclaration' && n.id?.name === 'renderPanel');
+        const player = render?.params[0];
+        if (player?.type !== 'Identifier') return null;
+        const block = render.body.body.find(n => n.type === 'TryStatement')?.block.body;
+        const title = block?.filter(n => n.type === 'VariableDeclaration' && n.kind === 'const')
+            .flatMap(n => n.declarations).find(({ init }) => {
+                if (init?.type !== 'ConditionalExpression' || init.alternate.name !== 'PANEL') return false;
+                const panel = init.consequent;
+                return panel.type === 'CallExpression' && panel.callee.name === 'panelText' &&
+                    panel.arguments.length === 1 && panel.arguments[0].name === player.name;
+            });
+        if (title?.id.type !== 'Identifier') return null;
+        for (const statement of block) {
+            const call = statement.expression;
+            if (call?.type !== 'CallExpression' || call.callee.type !== 'MemberExpression' ||
+                propName(call.callee) !== 'setTitle') continue;
+            const display = call.callee.object;
+            const arg = call.arguments[0];
+            if (display.type === 'MemberExpression' && propName(display) === 'onScreenDisplay' &&
+                display.object.name === player.name && arg?.name === title.id.name) return arg;
+        }
+        return null;
+    }
+
+    function sandoFormEntry(node, dictionary) {
+        const name = node.parent && propKey(node.parent);
+        const table = node.parent?.parent?.parent?.parent;
+        if (!name || table?.parent?.id?.name !== dictionary) return null;
+        return /^(sando\.ui\.(?:status$|neutral\.body$|owned_by$|none$|btn\.|role\.|order\.|stance\.)|sando\.team\.|ext\.rank\.(?:[0-4]$|status$|next$|max$)|w\.)/.test(name) ? name : null;
+    }
+
+    function sandoNoCommanderSource(ast, key) {
+        const dictionary = ast.body.filter(node => node.type === 'ExportNamedDeclaration' &&
+            node.declaration?.type === 'VariableDeclaration')
+            .flatMap(node => node.declaration.declarations).find(node => node.id.name === 'STR')?.init;
+        const field = (table, name) => table?.type === 'ObjectExpression'
+            ? table.properties.find(prop => propKey(prop) === name)?.value : null;
+        const en = field(field(dictionary, 'en'), key), es = field(field(dictionary, 'es'), key);
+        return isStr(en) && isStr(es) ? new Map([['en_US', en.value], ['es_ES', es.value]]) : null;
+    }
+
+    function sandoSoldierFormSites(ast, file) {
+        if (!/(?:^|\/)scripts\/bod\/sando\/warfare\.js$/.test(file)) return null;
+        const fn = name => ast.body.find(n => n.type === 'FunctionDeclaration' && n.id?.name === name);
+        const proxy = fn('LF'), menu = fn('openSoldierMenu');
+        const dictionary = ast.body.some(n => n.type === 'ImportDeclaration' && n.source.value === './lang.js' &&
+            n.specifiers.some(spec => spec.imported?.name === 'STR' && spec.local.name === 'STR'));
+        if (!dictionary || !proxy || !menu || proxy.params.length !== 2 ||
+            proxy.params[0].name !== 'p' || proxy.params[1].name !== 'form') return null;
+        const delegates = [], forms = [];
+        walk(proxy.body, n => {
+            if (n.type === 'CallExpression' && n.callee.name === 'R' && n.arguments.length === 2 &&
+                n.arguments[0].name === 'p' && n.arguments[1].name === 'a' &&
+                n.parent?.type === 'ConditionalExpression' && n.parent.consequent === n) delegates.push(n.callee);
+        });
+        walk(menu.body, n => {
+            if (n.type === 'CallExpression' && n.callee.name === 'LF' && n.arguments.length === 2 &&
+                n.arguments[0].name === 'player' && n.arguments[1].type === 'NewExpression' &&
+                n.arguments[1].callee.name === 'ActionFormData') forms.push(n.arguments[1]);
+        });
+        return delegates.length === 1 && forms.length ? { parameter: proxy.params[1], delegate: delegates[0], forms } : null;
+    }
+
+    function btaShopNameNodes(ast, file) {
+        const names = new Map();
+        if (!/(?:^|\/)scripts\/bta\/i18n\.js$/.test(file)) return names;
+        for (const n of ast.body) for (const d of n.declarations || []) {
+            const kind = d.id.name;
+            if (!['NAMES', 'SNACK_ES'].includes(kind) || d.init?.type !== 'ObjectExpression') continue;
+            for (const p of d.init.properties) {
+                const prop = propKey(p);
+                if (!prop) continue;
+                const id = kind === 'SNACK_ES' ? 'sando:' + prop : prop;
+                const values = kind === 'NAMES' && p.value.type === 'ArrayExpression' ? p.value.elements : [p.value];
+                values.forEach((node, index) => {
+                    if (!isStr(node)) return;
+                    const wallet = kind === 'NAMES' && values.length === 2 && values.every(isStr) && btaWalletIds.includes(id)
+                        ? index : null;
+                    names.set(node, { id, label: node.value, key: null, wallet });
+                });
+            }
+        }
+        return names;
+    }
+
+    function btaShopButtonSites(ast, file) {
+        if (!/(?:^|\/)scripts\/bta\/shops\.js$/.test(file)) return null;
+        const menu = ast.body.map(n => n.declaration ?? n).find(n => n.type === 'FunctionDeclaration' && n.id?.name === 'openShop');
+        const catalog = ast.body.flatMap(n => (n.declaration ?? n).declarations || [])
+            .find(d => d.id.name === 'SHOPS' && d.init?.type === 'ObjectExpression');
+        if (!menu || !catalog || !ast.body.some(n => n.type === 'ImportDeclaration' && n.source.value === './i18n.js' &&
+            n.specifiers.some(spec => spec.imported?.name === 'itemName' && spec.local.name === 'itemName'))) return null;
+        const bindings = menu.body.body.flatMap(n => n.declarations || []);
+        const items = bindings.find(d => d.id.name === 'items')?.init;
+        let form = bindings.find(d => d.id.name === 'f')?.init;
+        while (form?.type === 'CallExpression' && form.callee.type === 'MemberExpression') form = form.callee.object;
+        if (items?.type !== 'MemberExpression' || propName(items) !== 'items' ||
+            form?.type !== 'NewExpression' || form.callee.name !== 'ActionFormData') return null;
+        const sites = [];
+        for (const loop of menu.body.body) {
+            if (loop.type !== 'ForOfStatement' || loop.right.name !== 'items' || loop.body.type !== 'BlockStatement') continue;
+            const [item] = loop.left.declarations || [];
+            const id = item?.id.elements?.[0]?.name;
+            if (!id) continue;
+            const label = loop.body.body.flatMap(n => n.declarations || []).find(d => {
+                const v = d.init;
+                return d.id.name === 'txt' && v?.type === 'TemplateLiteral' &&
+                    v.quasis.length === 3 && v.quasis.map(q => q.value.cooked).join('|') === '|  -  |';
+            })?.init;
+            const [name, price] = label?.expressions || [];
+            if (name?.type !== 'CallExpression' || name.callee.name !== 'itemName' ||
+                name.arguments.length !== 2 || name.arguments[1].name !== id ||
+                price.type !== 'CallExpression' || price.callee.name !== 'fmt') continue;
+            const uses = [];
+            let references = 0;
+            walk(loop.body, n => {
+                if (n.type === 'Identifier' && n.name === 'txt') references++;
+                if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' &&
+                    n.callee.object.name === 'f' && propName(n.callee) === 'button' && n.arguments[0]?.name === 'txt') {
+                    uses.push(n.arguments[0]);
+                }
+            });
+            if (uses.length === 2 && references === 3) sites.push({ label, id, name, price, uses });
+        }
+        if (sites.length !== 1) return null;
+        const ids = new Set();
+        for (const p of catalog.init.properties) {
+            const items = p.value?.properties?.find(x => propKey(x) === 'items')?.value;
+            for (const row of items?.elements || []) {
+                const id = row?.elements?.[0];
+                if (isStr(id)) ids.add(id.value);
+            }
+        }
+        return { ...sites[0], ids: [...ids] };
+    }
 
     function buildRuntime(rtName, globalKey) {
         return `const ${rtName} = (() => {
@@ -843,6 +1545,47 @@
   // 多行文本按“每行去掉首尾空白”再比一次（代码常先 trim 每行再显示）
   const N = (s) => s.split("\\n").map((l) => l.trim()).join("\\n");
   let upper = null;   // 全大写 → 键（第一次用到时才建；登记新文字时清掉重建）
+  // 占位符里还剩多少字母。颜色码里的字母（§a）不算。
+  const lettersOf = (s) => (String(s).replace(/\\u00a7./g, "").match(/\\p{L}/gu) || []).length;
+  const residue = (n) => {
+    if (n == null) return 0;
+    if (typeof n === "string") return lettersOf(n);
+    if (Array.isArray(n)) { let c = 0; for (const x of n) c += residue(x); return c; }
+    if (typeof n.text === "string") return lettersOf(n.text);
+    if (Array.isArray(n.rawtext)) return residue(n.rawtext);
+    if (n.with) return residue(n.with);
+    return 0;
+  };
+  let patDepth = 0;
+  const numbered = [];
+  const regNumbered = (rules) => {
+    for (const [key, head, tail, labels, clock] of rules) {
+      if (labels && !labels.length) continue;
+      const frame = clock ? "((?:§r§r§r)?§f[0-9]{2}:[0-9]{2}  §7|(?:§.)*)" : "((?:§.)*)";
+      // Previously generated registrations stored role names without their identities.
+      const jobs = labels && Array.isArray(labels[0]) ? labels : null;
+      const slot = labels ? (jobs ? jobs.map(([, name]) => name) : labels).map(esc).join("|") : "[0-9]+";
+      numbered.push([key, new RegExp("^" + frame + esc(head) + "(" + slot + ")" + esc(tail) + "((?:§.)*)$"), jobs]);
+    }
+    cache.clear();
+  };
+  const numberedLine = (s, jobId) => {
+    if (s.length > 160 || s.includes("\\n")) return null;
+    for (const [key, re, labels] of numbered) {
+      if (Boolean(labels) !== (jobId !== undefined)) continue;
+      const match = re.exec(s);
+      if (!match) continue;
+      const [, prefix, arg, suffix] = match;
+      const role = labels?.find(([id, name]) => id === jobId && name === arg);
+      if (jobId !== undefined && !role) continue;
+      const nameKey = role?.[2];
+      const result = [{ translate: key, with: { rawtext: [nameKey ? { translate: nameKey } : { text: arg }] } }];
+      if (prefix) result.unshift({ text: prefix });
+      if (suffix) result.push({ text: suffix });
+      return result;
+    }
+    return null;
+  };
   const one = (s) => {
     let k = m.get(s);
     if (k) return [{ translate: k }];
@@ -853,6 +1596,10 @@
       if (mm[1]) r.unshift({ text: mm[1] });
       if (mm[3]) r.push({ text: mm[3] });
       return r;
+    }
+    if (numbered.length) {
+      const r = numberedLine(s);
+      if (r) return r;
     }
     // 全大写显示的标题（"EXPLOSIVE SNEEZES"、ability.toUpperCase()）：按不分大小写再找一次
     const up = mm ? mm[2] : s;
@@ -871,21 +1618,45 @@
     // 太长的（整页说明拼起来的）只试占位符少的句式：字面片段先排除，正则回溯有限
     const long = s.length > FUZZY_MAX;
     const pat = (t) => {
-      for (const [pk, re, , ord, lits] of p) {
-        if (long && lits.length > 4) continue;
-        // 先用字面量片段快速排除：开头、结尾、中间片段按顺序都得出现
-        const last = lits[lits.length - 1];
-        if (!t.startsWith(lits[0]) || !t.endsWith(last)) continue;
-        let at = lits[0].length, ok = true;
-        for (let i = 1; i < lits.length - 1; i++) { if (!lits[i]) continue; const j = t.indexOf(lits[i], at); if (j < 0) { ok = false; break; } at = j + lits[i].length; }
-        if (!ok || at > t.length - last.length) continue;
-        const x = re.exec(t);
-        if (!x) continue;
-        let caps = x.slice(1);
-        if (ord && ord.length) { const a = []; ord.forEach((g, i) => { if (a[g - 1] === undefined) a[g - 1] = caps[i]; }); for (let i = 0; i < a.length; i++) if (a[i] === undefined) a[i] = ""; caps = a; }
-        return [{ translate: pk, with: { rawtext: caps.map(T) } }];
-      }
-      return null;
+      // 最长的句式如果以占位符开头，会把更具体的句子吞进参数（"- Goal:" + 整句目标）。
+      // 这种匹配留下成句的原文时，继续找以文字开头的句式。普通句式仍用第一条（最长）匹配。
+      const score = patDepth < 2;
+      patDepth++;
+      try {
+        let best = null, bestR = 1e9;
+        for (const [pk, re, , ord, lits] of p) {
+          if (long && lits.length > 4) continue;
+          const last = lits[lits.length - 1];
+          if (!t.startsWith(lits[0]) || !t.endsWith(last)) continue;
+          let at = lits[0].length, ok = true;
+          for (let i = 1; i < lits.length - 1; i++) { if (!lits[i]) continue; const j = t.indexOf(lits[i], at); if (j < 0) { ok = false; break; } at = j + lits[i].length; }
+          if (!ok || at > t.length - last.length) continue;
+          const x = re.exec(t);
+          if (!x) continue;
+          let caps = x.slice(1);
+          if (ord && ord.length) { const a = []; ord.forEach((g, i) => { if (a[g - 1] === undefined) a[g - 1] = caps[i]; }); for (let i = 0; i < a.length; i++) if (a[i] === undefined) a[i] = ""; caps = a; }
+          // "- Goal: %s." 的句号是字面量，里面的目标句自己也以句号结尾，对不上。句号改算进参数再试一次。
+          const args = caps.map((cap, i) => {
+            const next = lits[i + 1];
+            if (next && /^[.!?]+$/.test(next)) {
+              const withDot = T(cap + next), plain = T(cap);
+              if (residue(withDot) < residue(plain)) return withDot;
+            }
+            return T(cap);
+          });
+          const result = [{ translate: pk, with: { rawtext: args } }];
+          if (!score) return result;
+          const r = residue(result);
+          if (r === 0) return result;
+          const openLead = !/\\p{L}/u.test(lits[0]);
+          // 单行以文字开头：留下的只是一个短名字时，最长句式就是最具体的。
+          // 留下整句（"- Goal: %s." 把句号算进字面量，里面的目标句对不上）就继续找能译完的。
+          if (!openLead && r <= (t.indexOf("\\n") < 0 ? 12 : 40)) return result;
+          if (r < bestR) { best = result; bestR = r; }
+        }
+        if (best && t.indexOf("\\n") >= 0 && bestR > 40) return null;
+        return best;
+      } finally { patDepth--; }
     };
     // 句式按 ASCII 化的写法再比一次（作者把 · → — 换掉了，如 "Unstable Sneeze - Practice 1"）：只在原样找不到时用
     const patF = (t) => {
@@ -905,8 +1676,86 @@
       }
       return null;
     };
+    // 整句已经登记过，短句式却从词的中间切开（"%s power" 吃掉 "About your power"，"%s unlocked from this power" 吃掉 "Not unlocked from this power"）
+    const suffixKey = (t) => {
+      let best = null;
+      const take = (i) => {
+        if (i < 0 || i >= t.length) return;
+        if (i > 0) {
+          const c = t[i - 1];
+          if (c !== " " && c !== "\\n" && c !== ">" && !(i >= 2 && t[i - 2] === "\\u00a7")) return;
+        }
+        const suf = t.slice(i);
+        if (suf.length < 8 || !/\\p{L}/u.test(suf)) return;
+        const kk = m.get(suf);
+        if (kk && (!best || suf.length > best[0])) best = [suf.length, i, kk];
+      };
+      take(0);
+      for (let i = 0; i < t.length; i++) {
+        if (t[i] === " " || t[i] === "\\n" || t[i] === ">") take(i + 1);
+        if (t[i] === "\\u00a7") take(i + 2);
+      }
+      return best;
+    };
+    const glued = cover(s);
+    if (glued && residue(glued) === 0) return glued;
     let r = pat(s);
+    if ((!r || residue(r) > 0) && !(glued && residue(glued) === 0)) {
+      const suf = suffixKey(s);
+      if (suf) {
+        const pre = s.slice(0, suf[1]);
+        const bare = pre.replace(/\\u00a7./g, "");
+        if (!/\\p{L}/u.test(bare)) r = (pre ? [{ text: pre }] : []).concat([{ translate: suf[2] }]);
+        else {
+          const head = one(pre);
+          if (head && residue(head) === 0) r = head.concat([{ translate: suf[2] }]);
+        }
+      }
+    }
+    // 整句前面还有颜色码（"§f- Goal: …"）。以占位符开头的句式不等颜色码，会把 "- Goal:" 吞进参数。
+    // 去掉两端颜色码再对一次，留下的原文更少就用那条。
+    if (r && residue(r) > 0 && mm && mm[2] && mm[2] !== s) {
+      const inner = pat(mm[2]);
+      if (inner && residue(inner) < residue(r)) {
+        r = inner.slice();
+        if (mm[1]) r.unshift({ text: mm[1] });
+        if (mm[3]) r.push({ text: mm[3] });
+      }
+    }
+    if (glued && (!r || residue(glued) < residue(r))) return glued;
     if (r) return r;
+    // "Poison … · 30s"：奖品说明后面再拼持续时间。整句对不上时，先翻译前面的说明。
+    const dur = /^(.*\\S)( · \\d+(?:\\.\\d+)?s)$/.exec(s);
+    if (dur) {
+      const head = one(dur[1]);
+      if (head && residue(head) === 0) return head.concat([{ text: dur[2] }]);
+    }
+    // "About your power (continued)"：续页只在标题后面加了括号，原标题已经登记
+    const cont = /^(.*\\S) \\(continued\\)$/.exec(s);
+    if (cont) {
+      const head = one(cont[1]);
+      if (head && residue(head) === 0) {
+        const tail = m.get("(continued)");
+        return head.concat([tail ? { translate: tail } : { text: " (continued)" }]);
+      }
+    }
+    const plus = /^\\+ §r([\\s\\S]+)$/.exec(s);
+    if (plus) {
+      const head = one(plus[1]);
+      if (head && head.some((e) => e && e.translate)) return [{ text: "+ §r" }, ...head];
+    }
+    // "§8|||||||||| §7LOCKED"：进度条后面的状态词。前面没有单词时，把这个词换成译文。
+    const tailWord = /((?:\\u00a7.)*)([A-Za-z]{4,16})$/.exec(s);
+    if (tailWord && m.get(tailWord[2])) {
+      const pre = s.slice(0, s.length - tailWord[0].length);
+      if (!/\\p{L}/u.test(pre.replace(/\\u00a7./g, ""))) {
+        const els = [];
+        if (pre) els.push({ text: pre });
+        if (tailWord[1] && !pre.endsWith(tailWord[1])) els.push({ text: tailWord[1] });
+        els.push({ translate: m.get(tailWord[2]) });
+        return els;
+      }
+    }
     if (long) return null;
     // 前面带序号（"01  Unstable Sneeze · Practice 1"）：序号原样，后面的整句再找
     const ix = /^((?:\\u00a7.)*\\d{1,3}[\\s.)]+)(\\S[^\\n]*)$/.exec(s);
@@ -929,15 +1778,6 @@
       if (nm[3]) r3.push({ text: nm[3] });
       return r3;
     }
-    // "标签: 数值"（"Hit radius: 1.25 blocks"）：标签认识时翻译标签，后面的数值部分能找到就一起换
-    const lv = /^((?:\\u00a7.)*)([^:\\n]{2,40}?)(\\s*[:：]\\s*)([^\\n]+)$/.exec(s);
-    if (lv && (k = m.get(lv[2].trim()))) {
-      const r4 = [{ translate: k }, { text: lv[3] }];
-      if (lv[1]) r4.unshift({ text: lv[1] });
-      const rest = m.get(lv[4]);
-      r4.push(rest ? { translate: rest } : { text: lv[4] });
-      return r4;
-    }
     // 颜色码被代码替换过（如浅色背景下把 §7 换成 §8）：忽略颜色码再比一次，用原文的颜色
     const core = mm ? mm[2] : s;
     const sf = F(core);
@@ -950,6 +1790,44 @@
         if (w1) r2.unshift({ text: w1 });
         if (w3) r2.push({ text: w3 });
         return r2;
+      }
+    }
+    // "标签: 数值"（"Hit radius: 1.25 blocks"）：标签认识时翻译标签，后面的数值部分能找到就一起换
+    const lv = /^((?:\\u00a7.)*)([^:\\n]{2,40}?)(\\s*[:：]\\s*)([^\\n]+)$/.exec(s);
+    if (lv && (k = m.get(lv[2].trim()))) {
+      const r4 = [{ translate: k }, { text: lv[3] }];
+      if (lv[1]) r4.unshift({ text: lv[1] });
+      const rest = m.get(lv[4]);
+      if (rest) r4.push({ translate: rest });
+      else {
+        const uv = /^(\\s*\\d+(?:\\.\\d+)?)(\\s+)([A-Za-z][A-Za-z ]{2,24})\\s*$/.exec(lv[4]);
+        const uk = uv && m.get(uv[3]);
+        if (uk) r4.push({ text: uv[1] + uv[2] }, { translate: uk });
+        else {
+          const pr = pat(lv[4]);
+          if (pr && residue(pr) === 0) for (const el of pr) r4.push(el);
+          else r4.push({ text: lv[4] });
+        }
+      }
+      return r4;
+    }
+    // 同一行里有两句（折页把 "It cannot fire in water. Its reach…" 留在一行）。整行对不上时，先翻译以句号收尾的那句。
+    // 多行正文交给逐行匹配，避免把标题和第一句切成一段。
+    if (s.indexOf("\\n") < 0 && /(?<=\\.)\\s+(?=[A-Z])/.test(s)) {
+      const bits = s.split(/(?<=\\.)\\s+(?=[A-Z])/);
+      if (bits.length > 1) {
+        const els = [];
+        let hit = false;
+        for (let i = 0; i < bits.length; i++) {
+          if (i) els.push({ text: " " });
+          const bit = bits[i];
+          const kk = m.get(bit);
+          if (kk) { els.push({ translate: kk }); hit = true; continue; }
+          const sub = pat(bit);
+          if (sub && residue(sub) < residue([{ text: bit }])) { els.push(...sub); hit = true; }
+          else els.push({ text: bit });
+        }
+        if (hit && residue(els) < residue([{ text: s }])) return els;
       }
     }
     return patF(s) || (mm && mm[2] !== s && mm[2] && patF(mm[2])) || runs(s) || list(s);
@@ -977,6 +1855,100 @@
   const F = (t) => t.replace(/\u00a7./g, "").replace(/\\s*(?:\u2192|->)\\s*/g, " -> ").replace(/[\u2014\u2013\u00b7]/g, "-").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\\x20-\\x7e\\n\\p{L}\\p{N}]/gu, "").replace(/~/g, "-").replace(/[ \\t]+/g, " ").trim();
   const F2 = (t) => t.replace(/\u00a7./g, "");
   let cf = null, pf = null;
+  const coverWords = new Map(), COVER_MAX = 240;
+  const addExact = (text, key) => {
+    if (!m.has(text) && text.length >= 4 && text.length <= COVER_MAX && !text.includes("\\n") && /\\p{L}/u.test(text)) {
+      const prefix = text.slice(0, 4);
+      let words = coverWords.get(prefix);
+      if (!words) coverWords.set(prefix, words = []);
+      words.push(text);
+    }
+    m.set(text, key);
+  };
+  const coverTail = /(?:\\u00a7.(?!\\p{L})|[^\\u00a7\\p{L}\\n])*/uy;
+
+  let coverDepth = 0;
+  const noWords = (s) => !/\\p{L}/u.test(String(s).replace(/\\u00a7./g, ""));
+  // 动作栏把几段已经登记的文字直接拼成一行（"§bCélula " + 序号 + " §8• §f" + "§7Vazia"）。
+  // 整句对不上句式，短句式又会把后面的句子吞进占位符。每段都对上、空隙里没有单词时，按段翻译。
+  const cover = (t) => {
+    if (coverDepth > 0 || t.length > COVER_MAX || t.indexOf("\\n") >= 0 || !/\\p{L}/u.test(t)) return null;
+    coverDepth++;
+    try {
+      const spans = [];
+      const isLetterAt = (i) => i >= 0 && i < t.length && t[i - 1] !== "\\u00a7" && /\\p{L}/u.test(t[i]);
+      // 颜色码可以贴着下一个词（"§f" + "Bancada"）。只有字母连着字母才算词的中间。
+      const bound = (i, n) => !(isLetterAt(i) && isLetterAt(i - 1)) && !(isLetterAt(i + n - 1) && isLetterAt(i + n));
+      const exactEnds = new Map();
+      for (let i = 0; i + 4 <= t.length; i++) {
+        for (const s of coverWords.get(t.slice(i, i + 4)) || []) {
+          if ((exactEnds.get(s) || 0) > i || !t.startsWith(s, i)) continue;
+          exactEnds.set(s, i + s.length);
+          if (bound(i, s.length)) spans.push([i, i + s.length, { translate: m.get(s) }]);
+        }
+      }
+      // 占位符能吃任意字符。按顺序找最早的字面片段即可，缺少后缀时不做正则回溯。
+      for (const [pk, , , ord, lits] of p) {
+        const first = lits[0], last = lits.length - 1;
+        if (!first) continue;
+        let end = 0, start;
+        while ((start = t.indexOf(first, end)) >= 0) {
+          end = start + first.length;
+          const caps = [];
+          for (let i = 1; i <= last; i++) {
+            const lit = lits[i];
+            if (i === last && !lit) {
+              coverTail.lastIndex = end;
+              const tail = coverTail.exec(t)[0];
+              caps.push(tail);
+              end += tail.length;
+              continue;
+            }
+            const next = t.indexOf(lit, end);
+            if (next < 0) break;
+            caps.push(t.slice(end, next));
+            end = next + lit.length;
+          }
+          if (caps.length !== last) break;
+          if (bound(start, end - start)) spans.push([start, end, { translate: pk }, caps, ord]);
+        }
+      }
+      if (spans.length < 2) return null;
+      spans.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]) || a[0] - b[0]);
+      const chosen = [];
+      for (const sp of spans) {
+        if (chosen.some((c) => sp[0] < c[1] && c[0] < sp[1])) continue;
+        chosen.push(sp);
+      }
+      if (chosen.length < 2) return null;
+      chosen.sort((a, b) => a[0] - b[0]);
+      let at = 0;
+      for (const [st, en] of chosen) {
+        if (!noWords(t.slice(at, st))) return null;
+        at = en;
+      }
+      if (!noWords(t.slice(at))) return null;
+      // 只翻译最终采用的占位符。重叠候选和无法盖住整行的输入都不递归查词。
+      const els = [];
+      const Tfree = (v) => { const d = coverDepth; coverDepth = 0; try { return T(v == null ? "" : v); } finally { coverDepth = d; } };
+      at = 0;
+      for (const [st, en, el, caps, ord] of chosen) {
+        if (st > at) els.push({ text: t.slice(at, st) });
+        if (caps) {
+          let args = caps;
+          if (ord && ord.length) {
+            args = [];
+            ord.forEach((g, i) => { if (args[g - 1] === undefined) args[g - 1] = caps[i]; });
+          }
+          el.with = { rawtext: args.map(Tfree) };
+        }
+        els.push(el);
+        at = en;
+      }
+      if (at < t.length) els.push({ text: t.slice(at) });
+      return els;
+    } finally { coverDepth--; }
+  };
   // 句式比较用：和 F 一样折成 ASCII，但不去首尾空白（保持片段边界）
   const G = (t) => t.replace(/§./g, "").replace(/\\s*(?:→|->)\\s*/g, " -> ").replace(/[—–·]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\\x20-\\x7e\\n\\p{L}\\p{N}]/gu, "").replace(/~/g, "-");
   // 用逗号 / 分号 / 竖线等拼起来的列表（如 names.join(", ")）：每一项都认识时逐项翻译
@@ -1085,6 +2057,24 @@
             }
           }
           if (run) { hit = true; els.push(...run); i = end; continue; }
+          // 能力档案按 62 列把空格换成换行。连续非空行用空格拼回去，整段对上就用最长的一段。
+          let span = null, spanJ = i;
+          for (let j = i; j <= Math.min(ls.length - 1, i + 10); j++) {
+            if (j > i && !String(ls[j]).replace(/\\u00a7./g, "").trim()) break;
+            if (j === i) continue;
+            const joined = ls.slice(i, j + 1).join(" ").replace(/[ \\t]{2,}/g, " ");
+            const hitJ = exactRun(joined) || one(joined);
+            if (hitJ && residue(hitJ) === 0) {
+              // 每一行自己就能译完时，不要用跨行的短句式把它们粘成一行（学习监控的进度条）。
+              let apart = true;
+              for (let k = i; k <= j; k++) {
+                const part = one(String(ls[k]));
+                if (!part || residue(part) !== 0) { apart = false; break; }
+              }
+              if (!apart) { span = hitJ; spanJ = j; }
+            }
+          }
+          if (span) { hit = true; els.push(...span); i = spanJ; continue; }
           const l = ls[i];
           if (!l) continue;
           const x = one(l) || tailOne(l) || (endR && i === ls.length - 1 && one(l + "\\u00a7r")) || pieces(l);
@@ -1092,7 +2082,17 @@
         }
         return hit;
       };
-      if (s.indexOf("\\u00a7r\\n") < 0) r = un(s);
+      // 把换行还原成空格再匹配，是为了对上被按宽度折行的同一句。
+      // "% learned" 这类以占位符开头的短句式会在换行变成空格后吞掉整页，学习监控的进度条就被拉到说明同一行。
+      // 逐行留下的原文不多于整页匹配时，保留作者原来的换行。
+      if (s.indexOf("\\u00a7r\\n") < 0) {
+        const u = un(s);
+        const lineEls = [];
+        const lineHit = lines(s, lineEls, false);
+        const ur = u ? residue(u) : 1e9, lr = lineHit ? residue(lineEls) : 1e9;
+        if (lineHit && lr <= ur) r = lineEls;
+        else if (u && ur <= 40) r = u;
+      }
       if (!r) {
         // 多条拼在一起的（动作栏 "§r\\n" 分隔）：逐条找，每条再试还原换行、逐行
         const blocks = s.split("\\u00a7r\\n");
@@ -1101,7 +2101,8 @@
           if (i) els.push({ text: "\\u00a7r\\n" });
           if (!b) return;
           // 句尾的 §r 被当成了分隔符的一部分：补回来再找一次
-          const x = blocks.length > 1 ? (one(b) || (i < blocks.length - 1 && one(b + "\u00a7r")) || un(b)) : null;
+          const u = un(b);
+          const x = blocks.length > 1 ? (one(b) || (i < blocks.length - 1 && one(b + "\u00a7r")) || (u && residue(u) <= 40 ? u : null)) : null;
           if (x) { hit = true; els.push(...x); return; }
           if (lines(b, els, i < blocks.length - 1)) hit = true;
         });
@@ -1134,6 +2135,79 @@
     return v;
   };
   const M = (v) => (typeof v === "string" ? lookup(v) || v : R(v, 0));
+  const formKeys = new Map();
+  const regForm = (entries) => {
+    for (const [id, key, originals] of entries) {
+      if (!formKeys.has(id)) formKeys.set(id, new Map());
+      for (const original of originals) formKeys.get(id).set(original, key);
+    }
+  };
+  const formLocales = new Map();
+  const regFormLocales = (routes) => {
+    for (const [key, locales, fallbacks] of routes) formLocales.set(key, { locales, fallbacks });
+  };
+  const soldierText = (message, lang, dictionary, player) => {
+    const own = (table, key) => Object.prototype.hasOwnProperty.call(table || {}, key) ? table[key] : undefined;
+    let locale = "";
+    try { locale = String(player?.clientSystemInfo?.locale || "").toLowerCase().replace(/-/g, "_"); } catch { }
+    const resolve = x => {
+      if (x == null || typeof x === "string" || typeof x === "number") return { text: String(x ?? "") };
+      const id = x.__t || x.translate;
+      const authored = id && own(dictionary[lang], id);
+      const source = authored ?? (id && own(dictionary.en, id));
+      if (x.__t || typeof source === "string") {
+        const input = x.__t ? x.a : (Array.isArray(x.with) ? x.with : x.with?.rawtext);
+        const args = (input || []).map(resolve);
+        const key = formKeys.get(id)?.get(source);
+        const route = formLocales.get(key);
+        // Older Script API versions cannot expose the game locale. The client
+        // selects the qualified key whose resource rows carry the author fallback.
+        const fallback = authored != null && lang === "es" ? "es" : "en";
+        const nativeKey = locale ? (route?.locales.includes(locale) ? key : null) : route?.fallbacks[fallback];
+        if (nativeKey) return args.length ? { translate: nativeKey, with: { rawtext: args } } : { translate: nativeKey };
+        // Author fallback can contain a native translation as an argument.
+        const template = source ?? id;
+        const parts = template.split(/%([1-9][0-9]*)/);
+        if (!args.length || parts.length === 1) return { text: template };
+        return { rawtext: parts.map((part, i) => i % 2 ? args[Number(part) - 1] ?? { text: "%" + part } : { text: part }) };
+      }
+      if (Array.isArray(x.rawtext)) {
+        const rawtext = x.rawtext.map(resolve);
+        return rawtext.every((node, i) => node === x.rawtext[i]) ? x : { ...x, rawtext };
+      }
+      if (x.translate && x.with) {
+        if (Array.isArray(x.with)) {
+          if (x.with.every(arg => typeof arg === "string")) return x;
+          return { ...x, with: { rawtext: x.with.map(resolve) } };
+        }
+        if (Array.isArray(x.with.rawtext)) {
+          const withArgs = resolve(x.with);
+          return withArgs === x.with ? x : { ...x, with: withArgs };
+        }
+      }
+      return x.translate || x.text !== undefined ? x : { text: "" };
+    };
+    return resolve(message);
+  };
+  const panelTitle = (text) => {
+    if (typeof text !== "string" || !text.startsWith("§r§r§r") || !text.includes("\\n")) return M(text);
+    const rawtext = [];
+    let translated = false;
+    for (const [i, line] of text.split("\\n").entries()) {
+      if (i) rawtext.push({ text: "\\n" });
+      const mapped = lookup(line);
+      if (mapped) {
+        translated = true;
+        rawtext.push(...mapped.rawtext);
+      } else if (line) rawtext.push({ text: line });
+    }
+    return translated ? { rawtext } : text;
+  };
+  const currentJob = (text, id) => {
+    if (typeof text !== "string") return text;
+    const line = numberedLine(text, id);
+    return line ? { rawtext: line } : text;
+  };
   const MA = (a) => (Array.isArray(a) ? a.map(M) : a);
   const J = (v) => JSON.stringify(String(v)).slice(1, -1);
   const TJ = (v) => JSON.stringify(T(v));
@@ -1188,9 +2262,9 @@
     for (const [k, lits] of srcs || []) if (!srcPat.has(k)) srcPat.set(k, [lits, null]);
     if (sp) for (const x of sp) if (seps.indexOf(x) < 0) seps.push(x);
     for (const [s, k] of exact) {
-      if (!m.has(s)) m.set(s, k);
+      if (!m.has(s)) addExact(s, k);
       if (!srcText.has(k)) srcText.set(k, s);
-      if (s.indexOf("\\n") >= 0 && !m.has(N(s))) m.set(N(s), k);
+      if (s.indexOf("\\n") >= 0 && !m.has(N(s))) addExact(N(s), k);
     }
     for (const [k, lits, ord] of pats) {
       if (!srcPat.has(k)) srcPat.set(k, [lits, ord]);
@@ -1212,7 +2286,11 @@
     if (typeof id === "string" && typeof text === "string" && text) {
       const full = id.indexOf(":") >= 0 ? id : "minecraft:" + id;
       const k = ids.get(full) || ents.get(full);
-      if (k && m.get(text) !== k) { m.set(text, k); cache.delete(text); }
+      if (k && m.get(text) !== k) {
+        addExact(text, k);
+        cf = null; // 冒号标签也可能已经建过折叠索引，动态名称要在下次查找时加入。
+        cache.delete(text);
+      }
       if (k && !srcText.has(k)) srcText.set(k, text);
     }
     return text;
@@ -1299,7 +2377,7 @@
     return tb ? bakeWith(tb, s) : s;
   };
   const BA = (a) => (Array.isArray(a) ? a.map(B) : a);
-  return (g[K] = { T, M, MA, J, TJ, C, reg, H, regIds, keep, bake, B, BA, GL, bakeL, BL });
+  return (g[K] = { T, M, MA, J, TJ, C, currentJob, panelTitle, soldierText, regForm, regFormLocales, reg, regNumbered, H, regIds, keep, bake, B, BA, GL, bakeL, BL });
 })();
 `;
     }
@@ -1631,8 +2709,274 @@
         return out;
     }
 
+    // Only local, read-only Ore UI flows can change their Observable type. In
+    // particular, a method on an object says nothing about its other callers.
+    function collectReadonlyOreObservables(ast) {
+        const imports = new Map();
+        for (const node of ast.body) {
+            if (node.type !== 'ImportDeclaration' || node.source.value !== '@minecraft/server-ui') continue;
+            for (const spec of node.specifiers) {
+                if (spec.type === 'ImportSpecifier') imports.set(spec.imported.name || spec.imported.value, spec);
+            }
+        }
+        if (!imports.has('CustomForm') || !imports.has('ObservableString')) return null;
+
+        const isFunction = node => !!node.params && /Function/.test(node.type);
+        const scopeOf = (node, lexical) => {
+            for (let p = node.parent; p; p = p.parent) {
+                if (p === ast || isFunction(p) || p.type === 'StaticBlock' ||
+                    (lexical && /^(BlockStatement|ForStatement|ForInStatement|ForOfStatement|SwitchStatement|CatchClause)$/.test(p.type))) return p;
+            }
+            return ast;
+        };
+        const scopes = new Map(), declarations = new Set();
+        const bind = (pattern, scope, declaration) => {
+            if (!pattern) return;
+            const bindChild = child => bind(child, scope, declaration);
+            switch (pattern.type) {
+                case 'Identifier': {
+                    declarations.add(pattern);
+                    if (!scopes.has(scope)) scopes.set(scope, new Map());
+                    const names = scopes.get(scope);
+                    names.set(pattern.name, names.has(pattern.name) ? null : { declaration, refs: [] });
+                    break;
+                }
+                case 'AssignmentPattern': bindChild(pattern.left); break;
+                case 'RestElement': bindChild(pattern.argument); break;
+                case 'ArrayPattern': pattern.elements.forEach(bindChild); break;
+                case 'ObjectPattern': pattern.properties.forEach(p => bindChild(p.value || p)); break;
+            }
+        };
+        const locals = [], helpers = [], constructors = [];
+        walk(ast, node => {
+            if (node.type === 'VariableDeclarator') {
+                const scope = scopeOf(node, node.parent.kind !== 'var');
+                bind(node.id, scope, node);
+                if (node.id.type === 'Identifier') locals.push(node);
+            } else if (isFunction(node)) {
+                if (node.type === 'FunctionDeclaration') {
+                    bind(node.id, scopeOf(node, true), node);
+                    if (node.id) helpers.push(node);
+                } else bind(node.id, node, node);
+                for (const param of node.params) bind(param, node, node);
+            } else if (node.type === 'ClassDeclaration' || node.type === 'ClassExpression') {
+                bind(node.id, node.type === 'ClassDeclaration' ? scopeOf(node, true) : node, node);
+            } else if (node.type === 'CatchClause') bind(node.param, node, node);
+            else if (/^Import.*Specifier$/.test(node.type)) bind(node.local, ast, node);
+            else if (node.type === 'NewExpression') constructors.push(node);
+        });
+        const resolve = (id, scope = id.parent) => {
+            if (id.type !== 'Identifier') return null;
+            for (let p = scope; p; p = p.parent) {
+                const names = scopes.get(p);
+                if (names?.has(id.name)) return names.get(id.name);
+            }
+            return null;
+        };
+        let dynamicScope = false;
+        walk(ast, node => {
+            if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 'eval') dynamicScope = true;
+            if (node.type !== 'Identifier' || declarations.has(node)) return;
+            const p = node.parent;
+            if ((p.type === 'MemberExpression' && p.property === node && !p.computed) ||
+                ((p.type === 'Property' || p.type === 'MethodDefinition' || p.type === 'PropertyDefinition') && p.key === node && !p.computed) ||
+                /^Import.*Specifier$/.test(p.type) ||
+                (p.type === 'ExportSpecifier' && p.local !== node) || p.label === node) return;
+            resolve(node)?.refs.push(node);
+        });
+        if (dynamicScope) return null;
+
+        const directNew = (node, name) => node?.type === 'NewExpression' &&
+            resolve(node.callee)?.declaration === imports.get(name) &&
+            node.arguments.every(arg => arg.type !== 'SpreadElement');
+        const isForm = node => directNew(node, 'CustomForm');
+        const isReadonly = node => {
+            if (!directNew(node, 'ObservableString') || node.arguments.length < 1 || node.arguments.length > 2) return false;
+            const options = node.arguments[1];
+            return !options || (options.type === 'ObjectExpression' && options.properties.every(p =>
+                p.type === 'Property' && !p.computed && p.kind === 'init' &&
+                (isStr(p.key) ? p.key.value : p.key.name) === 'clientWritable' &&
+                p.value.type === 'Literal' && p.value.value === false));
+        };
+        const isExported = node => /^(ExportNamedDeclaration|ExportDefaultDeclaration)$/.test(node.parent.type);
+        const isWrite = ref => {
+            let node = ref, p = node.parent;
+            while ((p.type === 'AssignmentPattern' && p.left === node) || p.type === 'RestElement' ||
+                   p.type === 'ArrayPattern' || p.type === 'ObjectPattern' ||
+                   (p.type === 'Property' && p.value === node && p.parent.type === 'ObjectPattern')) {
+                node = p;
+                p = p.parent;
+            }
+            return p.type === 'UpdateExpression' ||
+                ((p.type === 'AssignmentExpression' || p.type === 'ForOfStatement' || p.type === 'ForInStatement') && p.left === node);
+        };
+        const forms = new Set();
+        const markForm = (binding, constructorAssignment = null) => {
+            if (binding && !binding.refs.some(ref => {
+                if (ref === constructorAssignment) return false;
+                const member = ref.parent;
+                return isWrite(ref) || (member.type === 'MemberExpression' && member.object === ref &&
+                    (isWrite(member) || (member.parent.type === 'UnaryExpression' && member.parent.operator === 'delete')));
+            })) forms.add(binding);
+        };
+        for (const d of locals) {
+            if (isExported(d.parent)) continue;
+            const binding = resolve(d.id);
+            if (binding?.declaration !== d) continue;
+            if (isForm(d.init)) markForm(binding);
+            else if (!d.init && isFunction(scopeOf(d, false))) {
+                // A form can be declared outside a try block and created inside it.
+                // Allow one direct constructor assignment and reject any other write.
+                const assignment = binding.refs.find(ref => {
+                    const p = ref.parent;
+                    return p.type === 'AssignmentExpression' && p.left === ref && p.operator === '=' && isForm(p.right);
+                });
+                if (assignment) markForm(binding, assignment);
+            }
+        }
+        const knownForm = node => !!node && (isForm(node) || forms.has(resolve(node)));
+
+        // Propagate through direct calls to named functions only. A returned,
+        // exported or aliased function can receive a different kind of object.
+        const directHelpers = new Map();
+        for (const fn of helpers) {
+            const binding = resolve(fn.id, fn.parent);
+            if (!binding?.refs.length || isExported(fn) || binding.refs.some(ref =>
+                ref.parent.type !== 'CallExpression' || ref.parent.callee !== ref ||
+                ref.parent.arguments.some(arg => arg.type === 'SpreadElement'))) continue;
+            directHelpers.set(binding, { fn, calls: binding.refs.map(ref => ref.parent) });
+        }
+        const propagateForms = () => {
+            for (const { fn, calls } of directHelpers.values()) {
+                fn.params.forEach((param, i) => {
+                    if (param.type === 'Identifier' && calls.every(call => knownForm(call.arguments[i]))) {
+                        markForm(resolve(param, fn));
+                    }
+                });
+            }
+        };
+        propagateForms();
+        propagateForms();
+
+        // An options object may hold a local display callback (such as a
+        // form's row builder). Follow its one direct handoff, never an
+        // exported, returned, computed or aliased callback.
+        for (const d of locals) {
+            if (d.init?.type !== 'ObjectExpression' || !isFunction(scopeOf(d, false))) continue;
+            const binding = resolve(d.id);
+            if (binding?.declaration !== d) continue;
+            const callbacks = new Map();
+            const arrowProperties = new Set();
+            if (!d.init.properties.every(p => p.type === 'Property' && !p.computed && p.kind === 'init' &&
+                (p.key.name || p.key.value) !== '__proto__')) continue;
+            for (const p of d.init.properties) {
+                if (p.value.type === 'ArrowFunctionExpression') arrowProperties.add(p.key.name || p.key.value);
+            }
+            let handoff;
+            const local = binding.refs.every(ref => {
+                const p = ref.parent;
+                if (p.type === 'MemberExpression' && p.object === ref && !p.computed && propName(p) !== '__proto__') {
+                    const assign = p.parent;
+                    if (assign.type !== 'AssignmentExpression' || assign.operator !== '=' || assign.left !== p) return false;
+                    const key = propName(p);
+                    if (callbacks.has(key) || arrowProperties.has(key)) return false;
+                    callbacks.set(key, assign.right);
+                    return true;
+                }
+                if (handoff || p.type !== 'CallExpression' || p.callee.type !== 'Identifier' ||
+                    !directHelpers.has(resolve(p.callee)) || p.arguments.some(arg => arg.type === 'SpreadElement')) return false;
+                handoff = p;
+                return true;
+            });
+            if (!local || !handoff || !callbacks.size) continue;
+            const { fn } = directHelpers.get(resolve(handoff.callee));
+            const param = fn.params[handoff.arguments.findIndex(arg => resolve(arg) === binding)];
+            if (param?.type !== 'Identifier') continue;
+            const option = resolve(param, fn);
+            for (const [key, callback] of callbacks) {
+                const receiver = callback.params?.[0];
+                if (callback.type !== 'ArrowFunctionExpression' || receiver?.type !== 'Identifier' || !option) continue;
+                let invoked = false;
+                const confined = option.refs.every(ref => {
+                    const member = ref.parent;
+                    if (member.type !== 'MemberExpression' || member.object !== ref || member.computed ||
+                        isWrite(member) || (member.parent.type === 'UnaryExpression' && member.parent.operator === 'delete')) return false;
+                    const use = member.parent;
+                    const called = use.type === 'CallExpression' && use.callee === member;
+                    const property = propName(member);
+                    if (property !== key) {
+                        return !called || arrowProperties.has(property) || callbacks.get(property)?.type === 'ArrowFunctionExpression' ||
+                            !callbacks.has(property) && !d.init.properties.some(p => (p.key.name || p.key.value) === property);
+                    }
+                    if (!called) return use.type === 'LogicalExpression' && use.operator === '&&' && use.left === member;
+                    invoked = true;
+                    return knownForm(use.arguments[0]) && !use.arguments.some(arg => arg.type === 'SpreadElement');
+                });
+                if (confined && invoked) markForm(resolve(receiver, callback));
+            }
+        }
+        propagateForms();
+
+        const displayMethods = new Set(['label', 'button', 'header']);
+        const displayArg = node => {
+            const p = node.parent;
+            if (isForm(p)) return p.arguments[1] === node;
+            return p.type === 'CallExpression' && p.arguments[0] === node &&
+                p.callee.type === 'MemberExpression' && !p.callee.computed &&
+                displayMethods.has(propName(p.callee)) && knownForm(p.callee.object);
+        };
+        const setterArg = node => {
+            const member = node.parent, call = member.parent;
+            if (member.type === 'MemberExpression' && member.object === node && !member.computed &&
+                propName(member) === 'setData' && call?.type === 'CallExpression' && call.callee === member &&
+                call.arguments.length === 1 && call.arguments[0].type !== 'SpreadElement') return call.arguments[0];
+            return null;
+        };
+
+        const initializers = new Set(), updates = new Set();
+        for (const node of constructors) {
+            if (isReadonly(node) && displayArg(node)) initializers.add(node);
+        }
+        for (const d of locals) {
+            if (!d.init || !isFunction(scopeOf(d, false))) continue;
+            const binding = resolve(d.id);
+            if (!binding || binding.declaration !== d) continue;
+            const single = isReadonly(d.init);
+            if (!single && !(d.init.type === 'ObjectExpression' && !d.init.properties.length)) continue;
+            const inits = single ? [d.init] : [], setters = [];
+            let displayed = false;
+            const supported = binding.refs.every(ref => {
+                const value = single ? ref : ref.parent;
+                if (!single) {
+                    if (value.type !== 'MemberExpression' || value.object !== ref || !value.computed) return false;
+                    const p = value.parent;
+                    if (p.type === 'AssignmentExpression' && p.left === value && p.operator === '=' && isReadonly(p.right)) {
+                        inits.push(p.right);
+                        return true;
+                    }
+                }
+                if (displayArg(value)) { displayed = true; return true; }
+                const arg = setterArg(value);
+                if (!arg) return false;
+                setters.push(arg);
+                return true;
+            });
+            if (!supported || !displayed || !inits.length) continue;
+            for (const init of inits) initializers.add(init);
+            for (const arg of setters) updates.add(arg);
+        }
+        return initializers.size ? { initializers, updates } : null;
+    }
+
     function processScript(source, file, ctx, opts = {}) {
-        const info = opts.info || collectScriptInfo(source);
+        // 动作栏先按技能名切掉消息开头。第二条正则没有词边界，"Blink" 会切进 "Blinked"，玩家看到 "ed 5 blocks!"。
+        let hudBoundary = false;
+        if (source.includes('withoutRepeatedAbility')) {
+            const next = source.replace(/(\[✦✖⚡\]\\\\s\*"\+escaped\+")\\\\s\*/g, '$1(?![A-Za-z])\\\\s*');
+            hudBoundary = next !== source;
+            source = next;
+        }
+        const info = hudBoundary ? collectScriptInfo(source) : (opts.info || collectScriptInfo(source));
         if (!info.ok) {
             ctx.warn(`${file}: 脚本解析失败（${info.error}），已跳过`);
             return { content: source, changed: false };
@@ -1640,6 +2984,29 @@
         const ast = info.ast;
         const fb = fileBaseOf(file);
         const injectRuntime = opts.injectRuntime !== false;
+        const btaHudTitle = btaHudTitleArgument(ast, file);
+        const shopNames = injectRuntime ? btaShopNameNodes(ast, file) : new Map();
+        const shopOwners = new Map();
+        for (const { id, label } of shopNames.values()) {
+            if (!shopOwners.has(label)) shopOwners.set(label, new Set());
+            shopOwners.get(label).add(id);
+        }
+        const factionNodes = new Map();
+        const gangNodes = injectRuntime && opts.btaReputationBod ? btaGangNameNodes(ast) : new Map();
+        const factionKeys = [], gangKeys = [];
+        const btaTemplates = injectRuntime ? collectBtaDisplayTemplates(ast, file, opts.btaDailyDictionary, opts.btaReputationDictionary, factionNodes, opts.btaHiredDictionary, opts.btaWalletDictionary, opts.btaDutyDictionary, opts.btaWantedDictionary) : [];
+        const btaTemplateNodes = new Map(btaTemplates.map(rule => [
+            rule.node, rule.dailyLocale || rule.reputationId ? 'bta-daily' : rule.hiredLocale || rule.walletLocale || rule.dutyLocale || rule.wantedLocale ? 'bta-hired' : true,
+        ]));
+        const singleSlotNodes = new Map(injectRuntime ? (opts.btaSingleSlotSites || []).flatMap(site =>
+            btaSingleSlotNodes(ast, site, file === site.sharedDictionary || file.endsWith('/' + site.sharedDictionary))
+                .map(node => [node, site.numbered || true])) : []);
+        const btaRoleNodes = new Map(btaTemplates.flatMap(rule => (rule.jobs || [])
+            .filter(role => role.canOwnKey).concat(rule.reasons || []).map(role => [role.node, role])));
+        const btaKeys = new Map();
+        const btaJobLocalizer = /(?:^|\/)scripts\/bta\/jobs\.js$/.test(file) && ast.body
+            .find(n => n.type === 'ImportDeclaration' && n.source.value === './i18n.js')
+            ?.specifiers.find(s => s.imported?.name === 't')?.local.name;
         const colliding = opts.collidingMethods || new Set();
         const formEnabled = opts.formSinksEnabled !== false;
 
@@ -1720,9 +3087,9 @@
                     return c !== p.callee && mentionsDebug(p.callee);
                 case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression':
                     return DEBUG_ID.test(fnName(p)) || debugWrappers.has(fnName(p));
-                // throw new ReferenceError("…")：开发者看的错误信息
+                // throw new ReferenceError("…")：开发者看的错误信息。new Error("…") 可能被送进聊天，不在这里排除。
                 case 'NewExpression':
-                    return c !== p.callee && p.callee.type === 'Identifier' && /Error$/.test(p.callee.name);
+                    return c !== p.callee && p.callee.type === 'Identifier' && /Error$/.test(p.callee.name) && p.callee.name !== 'Error';
                 // const errors = { DURABILITY_MISSING: `Item must have …` }：错误信息表
                 case 'VariableDeclarator':
                     return c === p.init && p.id.type === 'Identifier' && /^(errors?|errs?|error_?messages?|errorMsgs?)$/i.test(p.id.name);
@@ -1820,6 +3187,8 @@
             }
             return isFormNew(e) || (e && e.type === 'Identifier' && formVars.has(e.name));
         };
+
+        const definitelyActionRecv = actionFormChecker(ast);
 
         // ---- 改写表 ----
         const overrides = new Map();   // node → () => string
@@ -1949,11 +3318,15 @@
         };
         const render = (node) => overrides.has(node) ? overrides.get(node)() : renderOrig(node);
         const renderPart = (p) => {
-            if (p.expr) return render(p.expr);
-            if (p.prefixNode) return render(p.prefixNode);
-            // 拼接链左侧多个非字符串操作数（如 a + b + "文字"）：保持原样整体求值
-            const [a, b] = p.exprRange;
-            return `(${src.slice(a.start, b.end)})`;
+            let code;
+            if (p.expr) code = render(p.expr);
+            else if (p.prefixNode) code = render(p.prefixNode);
+            else {
+                // 拼接链左侧多个非字符串操作数（如 a + b + "文字"）：保持原样整体求值
+                const { start, end } = p.prefixExpression;
+                code = `(${src.slice(start, end)})`;
+            }
+            return p.pct ? `(${code}+"%")` : code;
         };
         // 标记已静态改写的节点。模板 ${…} 里的表达式、拼接里的非字面量部分会原样保留（运行时 T() 翻译），
         // 其中的字符串（如 ${kit ? " Starter kit added." : ""}）仍要登记到运行时映射，所以不往里标记。
@@ -2011,6 +3384,7 @@
 
         /** 片段 → rawtext 元素代码数组；返回 null 表示没有可翻译文本且无动态部分 */
         function buildElements(parts, hint) {
+            parts = absorbLiteralPercent(parts);
             const lines = ctx.splitNewlines ? splitLines(parts) : [parts];
             const els = [];
             let translated = false, hadRef = false, refRuntime = false;
@@ -2091,12 +3465,36 @@
             return prefixed || (channel && dyn >= 3);
         }
 
+        /**
+         * ACHV§l Progress（资源包界面靠标题里的 ACHV 路由到成就表单）：ACHV 和后面的格式码留成不可译的 {"text"} 节点，
+         * 只把可见文字交给语言键。条件不满足一律返回 false，由调用方按旧路径处理。
+         */
+        function achvSplit(e) {
+            if (!isStr(e) || !opts.achvTitles) return false;
+            const m = /^ACHV((?:\u00a7.|\s)+)(\S[\s\S]*)$/.exec(e.value);
+            if (!m) return false;
+            const tag = 'ACHV' + m[1], body = m[2];
+            if (/(?:\u00a7.|\s)$/.test(body) || /[\r\n]/.test(body) || !looksLikeText(body, 'loose')) return false;
+            const use = opts.achvTitles.uses.get(e.value);
+            if (!use || use.other > 0) return false;   // 整段文字在别处（任何脚本、包括静态拼接）也出现：它们共用一个键，不拆
+            // 可见文字也被同一 title 系列里的普通标题使用：拆分后两个键的值都是正文，旧键不能凭文字认领（见 allocMarked）
+            const contested = (opts.achvTitles.titleTexts.get(fb) || new Set()).has(body);
+            const units = opts.achvTitles.titleUnits.get(fb);
+            const r = ctx.allocMarked(keyBase('title'), tag, body, meta('title'), contested ? { consumers: units && !units.multi ? [...units.set].map(x => x.replace(/^ACHV(?:\u00a7.|\s)+/, '')) : [] } : null);
+            if (!r.split) return false;
+            markHandled(e);
+            // 不登记精确表：运行时拿到整段 "ACHV§l …" 时不能映射到不含标记的译文
+            overrides.set(e, () => `{"rawtext":[${JSON.stringify({ text: 'ACHV' })},${JSON.stringify({ text: m[1] })},${JSON.stringify({ translate: r.key })}]}`);
+            return true;
+        }
+
         /** 处理一个“显示参数”表达式 */
-        function transformSinkExpr(e, hint) {
+        function transformSinkExpr(e, hint, achvOK) {
             if (!e || e.type === 'SpreadElement') return;
             if (inDebug(e)) { skipDebug(e); return; }   // p.sendMessage(DEBUG ? "…" : "…") 的调试分支
             // 资源包界面拿来比较的文字（form.title("Magic") 时显示自定义界面）：保持原文
             if (opts.uiCompared && isStr(e) && opts.uiCompared.has(e.value.replace(/^(?:\u00a7.|\s)+|(?:\u00a7.|\s)+$/g, ''))) { handled.add(e); return; }
+            if (achvOK && achvSplit(e)) return;
             if (isStr(e) || e.type === 'TemplateLiteral' || (e.type === 'BinaryExpression' && e.operator === '+')) {
                 const parts = isStr(e) ? [{ lit: e.value }] : flattenConcat(e);
                 if (parts && isUiData(parts, hint)) { markHandled(e); uiDataKept++; return; }
@@ -2124,7 +3522,15 @@
         function wrapM(e) {
             if (!injectRuntime) return;
             usesRuntime = true;
-            overrides.set(e, () => `${RT}.M(${renderOrig(e)})`);
+            if (e === btaHudTitle) {
+                overrides.set(e, () => `${RT}.panelTitle(${renderOrig(e)})`);
+                return;
+            }
+            const jobId = e.parent?.type === 'ConditionalExpression' && e.parent.test.type === 'Identifier' &&
+                e.parent.parent?.type === 'CallExpression' && propName(e.parent.parent.callee) === 'body' &&
+                btaCurrentJobArgument(e, btaJobLocalizer);
+            overrides.set(e, () => jobId && e.parent.test.name === jobId
+                ? `${RT}.currentJob(${renderOrig(e)}, ${jobId})` : `${RT}.M(${renderOrig(e)})`);
         }
 
         /** 处理 runCommand 的参数 */
@@ -2166,6 +3572,23 @@
             }
         }
 
+        const chatPrefixes = new Map();
+        const chatImports = injectRuntime && colliding.has('sendMessage') ? ast.body.filter(node =>
+            node.type === 'ImportDeclaration' && node.source.value === '@minecraft/server') : [];
+        const worldNames = new Set(chatImports.flatMap(node => node.specifiers
+            .filter(spec => spec.imported?.name === 'world').map(spec => spec.local.name)));
+        const chatHelper = `${RT}_playerChat`;
+        let usesChatHelper = false;
+        if (chatImports.length) for (const statement of ast.body) {
+            const declaration = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
+            if (declaration?.type !== 'VariableDeclaration' || declaration.kind !== 'const') continue;
+            for (const { id, init } of declaration.declarations) {
+                if (id.type === 'Identifier' && isStr(init) && /^\[[^\[\]\r\n]+\][ \t]+$/.test(NS.stripFormatting(init.value))) {
+                    chatPrefixes.set(id.name, init.value);
+                }
+            }
+        }
+
         // ---- 第一遍：显示类 API ----
         walk(ast, (n) => {
             if (n.type === 'CallExpression') {
@@ -2176,6 +3599,18 @@
                     const definitelyForm = spec.kind === 'form' && rootIsForm(n.callee.object);
                     if (spec.kind === 'form' && !definitelyForm && !formEnabled) return;
                     if (!definitelyForm && colliding.has(name)) {
+                        const receiver = n.callee.object, arg = n.arguments[0];
+                        if (name === 'sendMessage' && chatImports.length && receiver.type === 'Identifier' && !worldNames.has(receiver.name) &&
+                            n.arguments.length === 1 && arg.type !== 'SpreadElement' && arg.type !== 'ObjectExpression') {
+                            // The pack also calls mock or custom recipients. Keep the original
+                            // argument for those, and map text only for a native Player.
+                            const prefix = arg.type === 'BinaryExpression' && arg.operator === '+' &&
+                                arg.left.type === 'Identifier' ? chatPrefixes.get(arg.left.name) : undefined;
+                            const prefixArg = prefix ? ', ' + JSON.stringify(prefix) : '';
+                            overrides.set(arg, () => `${chatHelper}(${receiver.name}, (${renderOrig(arg)})${prefixArg})`);
+                            usesRuntime = usesChatHelper = true;
+                            return;
+                        }
                         if (!warnedCollide.has(name)) {
                             warnedCollide.add(name);
                             ctx.warn(`${file}: 脚本中自定义了同名方法 ${name}()，为避免误改，未处理无法确认类型的 .${name}() 调用`);
@@ -2187,7 +3622,8 @@
                         if (n.arguments[0]) transformCommandExpr(n.arguments[0]);
                         return;
                     }
-                    (spec.args || []).forEach(i => transformSinkExpr(n.arguments[i], hint));
+                    const achvOK = name === 'title' && spec.kind === 'form' && !!(opts.uiMarkers && opts.uiMarkers.has('ACHV')) && definitelyActionRecv(n.callee.object);
+                    (spec.args || []).forEach(i => transformSinkExpr(n.arguments[i], hint, achvOK));
                     (spec.arrays || []).forEach(i => {
                         const a = n.arguments[i];
                         if (!a) return;
@@ -2206,6 +3642,20 @@
                                 }
                             }
                         });
+                    }
+                    if (name === 'setTitle' && injectRuntime) {
+                        const installed = btaInstalledTitleOptions(n, file);
+                        if (installed) {
+                            const opt = installed.name;
+                            overrides.set(installed, () => `${opt}?.subtitle == null ? ${opt} : { ...${opt}, subtitle: ${RT}.M(${opt}.subtitle) }`);
+                            usesRuntime = true;
+                        }
+                        const forwarded = forwardedTitleOptions(n);
+                        if (forwarded) {
+                            const opt = forwarded.name;
+                            overrides.set(forwarded, () => `{ ...${opt}, subtitle: ${RT}.M(${opt}.subtitle) }`);
+                            usesRuntime = true;
+                        }
                     }
                 }
                 // @minecraft/server 2.2.0 起 setLore 接受 RawMessage：按显示文字处理
@@ -2360,6 +3810,9 @@
             patterns.push(...opts.crossDict.patterns);
         }
         const tables = collectTranslationGroups(ast, { mode: lf.mode === 'manual' && !fileMap.size ? 'auto' : lf.mode, map: fileMap, fileHint: langHintFromFile(file) });
+        const sandoDictionary = injectRuntime && (/(?:^|\/)scripts\/bod\/sando\/lang\.js$/.test(file) ? 'STR'
+            : /(?:^|\/)scripts\/bod\/sando\/ext\/lang_ext\.js$/.test(file) ? 'EXT' : null);
+        const soldierEntries = [];
         let tableEntries = 0;
         // 原文优先用英文；没有英文时用拉丁字母语言（方便译者），最后才用其他文字
         const pickSource = (g) => {
@@ -2416,7 +3869,17 @@
             }
             // 以英文为原文（没有英文时用第一列）
             const [firstLang, firstNode] = pickSource(g);
-            const key = ctx.alloc(keyBase('str'), firstNode.value, meta('str'));
+            // 字典条目按路径分配。普通句子仍用整个脚本做去重，这里不改那条路径。
+            const authorEntry = sandoDictionary && sandoFormEntry(firstNode, sandoDictionary);
+            const numbered = authorEntry && [...g.values()].some(nd => NS.numberedValue(nd.value, 'sando') !== nd.value) ? 'sando' : false;
+            const key = ctx.alloc(keyBase('str'), firstNode.value, g.entryId
+                ? { file, kind: 'script', scope: 'dict:' + file + '\0' + g.entryId, hint: 'str', numbered }
+                : meta('str'));
+            if (authorEntry) {
+                soldierEntries.push([authorEntry, key, [...g.values()].map(nd => nd.value)]);
+                ctx.soldierFormKeys.add(key);
+            }
+            if (numbered) ctx.numberedScriptKeys.set(key, numbered);
             for (const [lang, nd] of g) {
                 ctx.addTranslation(key, lang, nd.value);
                 exact.push([nd.value, key]);
@@ -2549,14 +4012,25 @@
             if (/\bis being mocked\b|\bit is a noop\b|\bnot implemented\b|\bis deprecated\b/i.test(t)) return true;
             return false;
         };
-        const registerExact = (text, fromSplit = false) => {
+        const registerExact = (text, fromSplit = false, sourceNode) => {
             if (opts.uiCompared && opts.uiCompared.has(String(text).replace(/^(?:\u00a7.|\s)+|(?:\u00a7.|\s)+$/g, ''))) return;
             if (opts.refSyntax && (DICT_REF.lastIndex = 0, DICT_REF.test(text))) { DICT_REF.lastIndex = 0; registerPattern([{ lit: text }]); return; }
             if (isCodeNoise(text)) return;
             if (NS.hasKeyRefs(text)) return;   // 带 %键 引用：游戏按键翻译，写进 lang 会被转义
             const lines = ctx.splitNewlines ? text.split(/\r?\n/) : [text];
             for (const line of lines) {
-                if (!looksLikeText(line, 'strict')) continue;
+                // "§a [READY]"：动作栏状态。去掉颜色码后是 [READY]，strict 当成没有空格的标识，这里仍是给玩家看的。
+                const hud = /^(?:\u00a7.)+\s*\[[A-Za-z][A-Za-z0-9 ]{1,24}\]$/.test(String(line).trim());
+                // "(continued)"：续页标题的后缀，去掉括号后只剩一个小写词
+                const parenWord = /^\([A-Za-z][A-Za-z ]{2,24}\)$/.test(String(line).trim());
+                // " §7ready"、"LOCKED"、"RETAINED"：动作栏和学习监控的状态。去掉颜色码后只剩一个词，strict 不收。
+                const statusBare = String(line).replace(/\u00a7./g, '').trim();
+                const statusWord = /^(?:ready|LOCKED|RETAINED)$/.test(statusBare);
+                if (!looksLikeText(line, 'strict') && !hud && !parenWord && !statusWord) continue;
+                if (statusWord) {
+                    if (!ctx.isKey(statusBare) && !exact.some(([x]) => x === statusBare)) exact.push([statusBare, ctx.alloc(keyBase('word'), statusBare, meta('word'))]);
+                    continue;
+                }
                 if (ctx.isKey(line)) continue;
                 // WaterGun、MeleeAttack 这种没有空格的驼峰词：代码里的标识符
                 if (/^[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+$/.test(line.trim())) continue;
@@ -2564,16 +4038,76 @@
                 // 拆行时每行去掉代码缩进；原样和去空白后的写法都登记
                 const multi = lines.length > 1 || fromSplit || line.indexOf('\n') >= 0;
                 const t = (lines.length > 1 || fromSplit || !multi) ? line.trim() : line;
-                const k = ctx.alloc(keyBase('str'), t, meta('str'));
+                const numbered = btaTemplateNodes.get(sourceNode);
+                const shopName = shopNames.get(sourceNode);
+                const shopOwner = shopName && shopOwners.get(shopName.label).size === 1 && !ctx.dedupe.has('script\u0000' + t);
+                const role = !ctx.dedupe.has('script\u0000' + t) && btaRoleNodes.get(sourceNode);
+                const ownName = !ctx.dedupe.has('script\u0000' + t) && (factionNodes.has(sourceNode) || gangNodes.has(sourceNode));
+                const slotStyle = numbered || singleSlotNodes.get(sourceNode);
+                const k = ctx.alloc(keyBase('str'), t, slotStyle ? { ...meta('str'), numbered: slotStyle } : meta('str'));
+                if (numbered === true) btaKeys.set(sourceNode, k);
+                if (typeof numbered === 'string' && (k === keyBase('str') || k.startsWith(keyBase('str') + '_')) &&
+                    ctx.keyFiles.get(k)?.size === 1 &&
+                    (ctx.entries.get(k)?.value === t || ctx.existingValues.get(k)?.has(t) ||
+                        ctx.existingValues.get(k)?.has(NS.numberedValue(t, numbered)))) btaKeys.set(sourceNode, k);
+                if (ownName && sourceNode.value === t && (k === keyBase('str') || k.startsWith(keyBase('str') + '_')) &&
+                    ctx.keyFiles.get(k)?.size === 1 &&
+                    (ctx.entries.get(k)?.value === t || ctx.existingValues.get(k)?.has(t))) {
+                    if (gangNodes.has(sourceNode)) gangKeys.push([gangNodes.get(sourceNode), [t, k]]);
+                    else factionKeys.push([factionNodes.get(sourceNode), [t, k]]);
+                }
+                // Record provenance when the literal itself owns this existing allocation.
+                if (shopOwner && t === shopName.label && (k === keyBase('str') || k.startsWith(keyBase('str') + '_')) &&
+                    ctx.keyFiles.get(k)?.size === 1) shopName.key = k;
+                if (role && (k === keyBase('str') || k.startsWith(keyBase('str') + '_')) && ctx.keyFiles.get(k)?.size === 1) {
+                    // A translation-only positional claim is insufficient without a verified historical key.
+                    const langs = ctx.keyLangs.get(k);
+                    const verifiedHistory = k === role.historicalKey && ctx.prevKeys.has(k) &&
+                        langs?.size === 1 && langs.has('zh_CN');
+                    if (!ctx.knownKeys.has(k) || ctx.existingValues.get(k)?.has?.(t) || verifiedHistory) {
+                        btaKeys.set(sourceNode, k);
+                    }
+                }
                 // 别处代码会取“xxx: 数值”冒号前那段单独显示（"Applies to: " + 前半段）：前半段也登记
                 if (opts.colonPrefix) {
-                    // 只认“名称: 旧值 → 新值”这种升级说明（数值 + 箭头），免得普通“标签: 说明”都多出一条
-                    const cp = /^((?:\u00a7.)*)([A-Za-z][^:\n]{2,58}?)\s*:\s+[^\n]*\d[^\n]*(?:\u2192|->)/.exec(t);
-                    if (cp && /\s/.test(cp[2]) && !/\d/.test(cp[2]) && !exact.some(([x]) => x === cp[2].trim())) exact.push([cp[2].trim(), ctx.alloc(keyBase('str'), cp[2].trim(), meta('str'))]);
+                    // 升级说明会把冒号前半段单独拿出来显示（"Applies to: " + 前半段）。
+                    // 数值 + 箭头，或用 "2 to 3" 代替箭头，或 "25 resource" 这种数值加单位。普通“标签: 一句话”不登记。
+                    const cp = /^((?:\u00a7.)*)([A-Za-z][^:\n]{2,58}?)\s*:\s+([^\n]+)$/.exec(t);
+                    const rest = cp && cp[3].trim();
+                    // "I → II" 用罗马数字，没有阿拉伯数字，同样是升级说明的前半段
+                    const upgrade = !!rest && ((/\d/.test(rest) && ((/\u2192|->/.test(rest)) || (/\d[^:\n]*\bto\b[^:\n]*\d/.test(rest)) || (/^\d+(?:\.\d+)?(?:\s+[A-Za-z][A-Za-z ]{0,24})?$/.test(rest)))) || (/(?:\u2192|->)/.test(rest) && /\b[IVXLC]{1,8}\b/.test(rest)));
+                    if (cp && upgrade && /\s/.test(cp[2]) && !/\d/.test(cp[2]) && !exact.some(([x]) => x === cp[2].trim())) exact.push([cp[2].trim(), ctx.alloc(keyBase('str'), cp[2].trim(), meta('str'))]);
                 }
                 if (multi) { exact.push([line, k]); if (t !== line) exact.push([t, k]); }
                 // 单行首尾空格（如 " Starter kit added."）：lang 里存去空格的文字，运行时找到后再把空格补回
                 else exact.push([t, k]);
+                // 档案一页放不下整段，页尾从句子开头显示。整段对不上时，以句号分开的句子还能对上。
+                if (!fromSplit && t.length > 48 && /\. [A-Z]/.test(t)) {
+                    for (const part of t.split(/(?<=\.)\s+(?=[A-Z])/)) {
+                        if (part && part !== t) registerExact(part, true);
+                    }
+                }
+                // "句子\n" 被拼进多行正文：显示时换行已经被拆掉，按去掉首尾空白的每一行再登记
+                if (line.includes('\n')) {
+                    for (const part of line.split(/\r?\n/)) {
+                        const p = part.trim();
+                        if (!p || p === t || p === line || !looksLikeText(p, 'strict') || ctx.isKey(p) || exact.some(([x]) => x === p)) continue;
+                        exact.push([p, ctx.alloc(keyBase('str'), p, meta('str'))]);
+                    }
+                }
+                // "How long {x} lasts before ending."：运行时才把 {x} 换成具体词，整句对不上带花括号的原文
+                if (!multi && /\{[A-Za-z_]\w*\}/.test(t)) {
+                    const bits = [];
+                    let last = 0;
+                    for (const m of t.matchAll(/\{[A-Za-z_]\w*\}/g)) {
+                        if (m.index > last) bits.push({ lit: t.slice(last, m.index) });
+                        bits.push({ expr: true });
+                        last = m.index + m[0].length;
+                    }
+                    if (last < t.length) bits.push({ lit: t.slice(last) });
+                    const bare = t.replace(/\{[A-Za-z_]\w*\}/g, 'x');
+                    if (bits.some(b => !('lit' in b)) && looksLikeText(bare, 'strict')) registerPattern(bits, true);
+                }
             }
         };
         // ${cond ? " only" : " · gate"}、或 const kind = cond ? … : …; `${where}${kind}`：
@@ -2619,7 +4153,14 @@
             }, []));
         };
 
+        const UNIT_WORD = /^(?:seconds|second|blocks|block|hearts|heart|health|resource|energy|degrees|targets|rays)$/;
+        const pushPattern = (key, lits) => {
+            patterns.push([key, lits]);
+            // 档案页把连续空格收成一个（"  /  "、"   |   "）。再记一份收过空格的，折页后的标题才能对上。
+            if (lits.some(s => /[ \t]{2,}/.test(s))) patterns.push([key, lits.map(s => s.replace(/[ \t]{2,}/g, ' '))]);
+        };
         const registerPattern = (parts, relaxed = false) => {
+            parts = absorbLiteralPercent(parts);
             if (isKeyTemplate(parts)) return;
             if (NS.hasKeyRefs(parts.map(x => 'lit' in x ? x.lit : ' ').join(''))) return;   // 带 %键 引用：游戏按键翻译，不登记
             if (isCodeNoise(parts.map(x => 'lit' in x ? x.lit : '%s').join(''))) return;
@@ -2635,7 +4176,7 @@
                         for (const x of line) { if ('lit' in x) lits[lits.length - 1] += x.lit; else lits.push(''); }
                         if (lits.every(l => !l.trim())) continue;   // 只有引用和变量，没有自己的文字
                         const key = ctx.alloc(keyBase('fmt'), partsToValue(line), meta('fmt'));
-                        patterns.push([key, lits]);
+                        pushPattern(key, lits);
                     }
                     return;
                 }
@@ -2643,7 +4184,9 @@
             if (!relaxed) {
                 const vs = expandChoices(parts);
                 if (vs) {
-                    if (!looksLikeText(litText(parts), 'loose') && !vs.some(v => looksLikeText(litText(v), 'loose'))) return;
+                    // "§a" + 名字 + " challenges"：去掉颜色码后只剩一个小写词，loose 会当成标识符。中间有空格就是给玩家看的短语。
+                    const phrasey = (t) => wordy(t) && /\s/.test(NS.stripFormatting(t));
+                    if (!looksLikeText(litText(parts), 'loose') && !vs.some(v => looksLikeText(litText(v), 'loose') || phrasey(litText(v)))) return;
                     for (const v of vs) {
                         if (!v.length) continue;
                         if (!v.some(p => !('lit' in p))) {
@@ -2659,22 +4202,57 @@
                 if (!line.length) continue;
                 const hasExpr = line.some(p => !('lit' in p));
                 if (!hasExpr) { registerExact(litText(line), lines.length > 1); continue; }
-                if (relaxed ? !wordy(litText(line)) : !looksLikeText(litText(line), 'strict')) continue;
                 // 字面量片段：表达式之间的文字（相邻表达式之间为空串）
                 const lits = [''];
                 for (const p of line) {
                     if ('lit' in p) lits[lits.length - 1] += p.lit;
                     else lits.push('');
                 }
+                // "§7 [" + 秒数 + "s]"：动作栏冷却。字面量本身不像句子，整段仍是状态。
+                const hudPat = /^(?:\u00a7.)+\s*\[[^\n]*\]$/.test(lits.join('').trim());
+                const words = lits.join(' ').replace(/\u00a7./g, ' ').match(/\p{L}[\p{L}'’-]*/gu) || [];
                 // `${DOT} ${A}Settings${R}`：两头都是变量、中间只有一个词的句式能匹配几乎任何含这个词的文字，
                 // 运行时会把整段正文吞进占位符；只登记这个词本身（显示时按分隔符逐段翻译）
-                const words = lits.join(' ').replace(/\u00a7./g, ' ').match(/\p{L}[\p{L}'’-]*/gu) || [];
                 if (!/\p{L}/u.test(lits[0]) && !/\p{L}/u.test(lits[lits.length - 1]) && words.length <= 1 && !/[^\s\p{L}'’-]/u.test(lits.join('').replace(/\u00a7./g, ''))) {
                     if (words.length && words[0].length >= 3 && !ctx.isKey(words[0]) && !exact.some(([x]) => x === words[0])) exact.push([words[0], ctx.alloc(keyBase('str'), words[0], meta('str'))]);
                     continue;
                 }
+                // prefix + "_seconds"、kind + "Push"：字面量贴在编号上，没有空格，是内部键不是句子
+                const gluedId = (lit) => { const plain = lit.replace(/\u00a7./g, ''); return /\p{L}/u.test(plain) && !/\s/.test(plain); };
+                if (!hudPat && lits.some(gluedId) && lits.every(lit => !/\p{L}/u.test(lit.replace(/\u00a7./g, '')) || gluedId(lit))) continue;
+                const unitWords = words;
+                // "3" + " health"、number(v / 20) + " seconds"：单位是小写单词，strict 不收，但数值后面就是它
+                const unitPat = unitWords.length > 0 && unitWords.every(w => UNIT_WORD.test(w.toLowerCase()));
+                // number + "% learned"：百分号被收进参数后，剩下的 " learned" 是小写单词，strict 不收
+                const percentWord = line.some(p => p.pct) && /[A-Za-z]{3,}/.test(litText(line));
+                if ((relaxed ? !wordy(litText(line)) : !looksLikeText(litText(line), 'strict')) && !hudPat && !unitPat && !percentWord) continue;
+                if (unitPat) for (const w of unitWords) {
+                    const u = w.toLowerCase();
+                    if (!ctx.isKey(u) && !exact.some(([x]) => x === u)) exact.push([u, ctx.alloc(keyBase('str'), u, meta('str'))]);
+                }
                 const key = ctx.alloc(keyBase('fmt'), partsToValue(line), meta('fmt'));
-                patterns.push([key, lits]);
+                pushPattern(key, lits);
+                // 整段正文是一条句式时，显示时往往按行拼起来（还可能先换掉颜色码）。每一行再单独登记，短按钮名才不会把说明吞掉。
+                if (lits.some(s => s.includes('\n'))) {
+                    const rows = [[]];
+                    for (let i = 0; i < lits.length; i++) {
+                        const bits = lits[i].split('\n');
+                        for (let b = 0; b < bits.length; b++) {
+                            if (b) rows.push([]);
+                            if (bits[b]) rows[rows.length - 1].push({ lit: bits[b] });
+                            if (b === bits.length - 1 && i < lits.length - 1) rows[rows.length - 1].push({ expr: true });
+                        }
+                    }
+                    if (rows.length > 1) {
+                        for (const row of rows) {
+                            if (!row.length) continue;
+                            if (!row.some(p => !('lit' in p))) {
+                                const t = row.map(p => p.lit).join('').trim();
+                                if (t) registerExact(t);
+                            } else registerPattern(row, true);
+                        }
+                    }
+                }
             }
         };
         const commandTexts = (cmd) => {
@@ -2718,7 +4296,7 @@
                     exact.push([v, ctx.alloc(keyBase('word'), v, meta('word'))]);
                     return;
                 }
-                registerExact(v);
+                registerExact(v, false, n);
                 return;
             }
             const isConcatRoot = (n.type === 'TemplateLiteral' && !isPlusOperand(n) && !(n.parent && n.parent.type === 'TaggedTemplateExpression')) ||
@@ -2737,6 +4315,99 @@
             if (ctx.isKey(v) || exact.some(([x]) => x === v)) return;
             exact.push([v, ctx.alloc(keyBase(hint), v, meta(hint))]);
         };
+        // 升级配置数组里的冒号主题（statContext 按 label.slice(0, label.indexOf(":")) + replace(/^Unlock /, "") 单独显示）：
+        // 仅认可靠 AST 结构（返回含 stat + label + value/event/target 对象的工厂函数调用，或直接对象字面量），不按通用函数名全局提取；
+        // 按数组内同一 stat 的首次出现提取（对应 upgrades.find(u => u.stat === key)），保留现有 colonPrefix 规则。
+        // 流水线模式下通过 opts.deferTopics 延后到所有脚本提取完再分配键，避免跨文件 ctx.dedupe 抢占后续文件的已有键。
+        const deferredTopics = [];
+        if (opts.colonPrefix) {
+            const factoryCount = new Map();
+            const factorySpec = new Map();
+            const fnInfo = (n) => {
+                if (n.type === 'FunctionDeclaration' && n.id) return [n.id.name, n];
+                if (n.type === 'VariableDeclarator' && n.id.type === 'Identifier' && n.init && /Function/.test(n.init.type)) return [n.id.name, n.init];
+                return null;
+            };
+            walk(ast, (n) => {
+                const info = fnInfo(n);
+                if (!info) return;
+                const [name, fn] = info;
+                factoryCount.set(name, (factoryCount.get(name) || 0) + 1);
+                let body = fn.body;
+                if (body && body.type === 'BlockStatement') {
+                    body = (body.body.length === 1 && body.body[0].type === 'ReturnStatement') ? body.body[0].argument : null;
+                }
+                if (!body || body.type !== 'ObjectExpression') return;
+                const props = new Map();
+                for (const p of body.properties) { const k = propKey(p); if (k) props.set(k, p.value); }
+                if (!props.has('stat') || !props.has('label')) return;
+                if (!props.has('value') && !props.has('event') && !props.has('target')) return;
+                const lv = props.get('label'), sv = props.get('stat');
+                if (!lv || lv.type !== 'Identifier') return;
+                const lIdx = fn.params.findIndex(pa => pa.type === 'Identifier' && pa.name === lv.name);
+                const sIdx = sv && sv.type === 'Identifier' ? fn.params.findIndex(pa => pa.type === 'Identifier' && pa.name === sv.name) : -1;
+                if (lIdx >= 0) factorySpec.set(name, { lIdx, sIdx });
+            });
+            for (const [name, cnt] of factoryCount) if (cnt > 1) factorySpec.delete(name);
+            const readUpgradeEntry = (el) => {
+                if (!el) return null;
+                if (el.type === 'ObjectExpression') {
+                    let stat = null, label = null, hasMeta = false;
+                    for (const p of el.properties) {
+                        if (p.type === 'SpreadElement') {
+                            const inner = readUpgradeEntry(p.argument);
+                            if (inner) { if (!stat) stat = inner.stat; if (!label) label = inner.label; hasMeta = true; }
+                        } else {
+                            const k = propKey(p);
+                            if (k === 'stat' && isStr(p.value)) stat = p.value.value;
+                            if (k === 'label' && isStr(p.value)) label = p.value.value;
+                            if (k === 'value' || k === 'event' || k === 'target') hasMeta = true;
+                        }
+                    }
+                    return (stat && label && hasMeta) ? { stat, label } : null;
+                }
+                if (el.type === 'CallExpression' && el.callee.type === 'Identifier' && factorySpec.has(el.callee.name)) {
+                    const { lIdx, sIdx } = factorySpec.get(el.callee.name);
+                    const lArg = el.arguments[lIdx], sArg = sIdx >= 0 ? el.arguments[sIdx] : null;
+                    const label = isStr(lArg) ? lArg.value : null;
+                    const stat = isStr(sArg) ? sArg.value : null;
+                    return label ? { stat, label } : null;
+                }
+                return null;
+            };
+            walk(ast, (n) => {
+                if (n.type !== 'ArrayExpression' || inDebug(n)) return;
+                const seenStats = new Set();
+                for (const el of n.elements) {
+                    const entry = readUpgradeEntry(el);
+                    if (!entry) continue;
+                    if (entry.stat) {
+                        if (seenStats.has(entry.stat)) continue;
+                        seenStats.add(entry.stat);
+                    }
+                    const lbl = entry.label;
+                    const ci = lbl.indexOf(':');
+                    if (ci < 0) continue;
+                    const rawTopic = lbl.slice(0, ci).replace(/^(?:\u00a7.|\s)+|(?:\u00a7.|\s)+$/g, '');
+                    if (!rawTopic || /[\d\u2192\n]/.test(rawTopic)) continue;
+                    const topic = rawTopic.replace(/^Unlock /, '').trim();
+                    if (!topic || topic.length < 2 || topic.length > 64 || !looksLikeText(topic, 'loose') || isCodeNoise(topic)) continue;
+                    if (opts.deferTopics) {
+                        if (!injectRuntime) continue;
+                        if (!ctx.isKey(topic) && !exact.some(([x]) => x === topic) && !deferredTopics.includes(topic)) deferredTopics.push(topic);
+                    } else {
+                        forceText(topic);
+                    }
+                }
+            });
+        }
+        // { "Adaptation": 1 }：能力名是对象的键，页面标题和 "Adaptation (continued)" 用的是这个名字
+        walk(ast, (n) => {
+            if (n.type !== 'Property' || n.computed || !isStr(n.key) || !n.value || n.value.type !== 'Literal') return;
+            if (typeof n.value.value !== 'number' || n.value.value < 1 || n.value.value > 5) return;
+            if (!looksLikeText(n.key.value, 'strict')) return;
+            forceText(n.key.value);
+        });
         // 数据表里的名称列：{ mel: ["melee damage", "flat", 3, "added to every melee hit"], … }
         // 同一列全是互不相同的短词组、且表里另有一列是说明文字时，这列名称也是显示用的
         walk(ast, (n) => {
@@ -2822,6 +4493,61 @@
                 }
             });
         }
+        // const help = { pull: "How strongly…", push: "The horizontal…" }
+        // 数值行的标签是 words(键)（"Pull"），说明在另一行。键名本身不是画面上的词。
+        const labelOfKey = (k) => k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
+        walk(ast, (n) => {
+            if (n.type !== 'VariableDeclarator' || !n.init || n.init.type !== 'ObjectExpression') return;
+            const props = n.init.properties.filter(p => p.type === 'Property' && !p.computed && isStr(p.value));
+            if (props.length < 4) return;
+            const sentences = props.filter(p => looksLikeText(p.value.value, 'strict'));
+            if (sentences.length < props.length * 0.6) return;
+            for (const p of props) {
+                const k = p.key.type === 'Identifier' ? p.key.name : (isStr(p.key) ? p.key.value : null);
+                if (!k || !/^[a-z][A-Za-z0-9]*$/.test(k)) continue;
+                const label = labelOfKey(k);
+                if (looksLikeText(label, 'strict')) forceText(label);
+            }
+        });
+        // const units = { damage: "health", range: "blocks" }; text += " " + units[key]
+        // 数值后面的单位是小写单词，strict 不收，画面上会留着 "3 health"、"12 blocks"
+        walk(ast, (n) => {
+            if (n.type !== 'VariableDeclarator' || n.id.type !== 'Identifier' || !n.init || n.init.type !== 'ObjectExpression') return;
+            const name = n.id.name;
+            if (!new RegExp(`" "\\s*\\+\\s*${name.replace(/\$/g, '\\$')}\\s*\\[`).test(src)) return;
+            const vals = [];
+            for (const p of n.init.properties) {
+                if (p.type !== 'Property' || !isStr(p.value) || !/^[a-z][a-z ]{2,16}$/.test(p.value.value)) return;
+                vals.push(p.value.value);
+            }
+            if (vals.length < 2) return;
+            for (const v of vals) forceText(v);
+        });
+        // template.replaceAll("{x}", families[prefix])：花括号换成对象里的词。词本身也要能翻译
+        if (/\.replace(?:All)?\(\s*["']\{[A-Za-z_]\w*\}["']/.test(src)) walk(ast, (n) => {
+            if (n.type !== 'VariableDeclarator' || n.id.type !== 'Identifier' || !n.init || n.init.type !== 'ObjectExpression') return;
+            const name = n.id.name;
+            if (!new RegExp(`\\b${name.replace(/\$/g, '\\$')}\\s*\\[`).test(src)) return;
+            const vals = [];
+            for (const p of n.init.properties) {
+                if (p.type !== 'Property' || !isStr(p.value)) return;
+                if (!/^[A-Za-z][A-Za-z' -]{1,40}$/.test(p.value.value)) return;
+                vals.push(p.value.value);
+            }
+            if (vals.length < 3) return;
+            for (const v of vals) forceText(v);
+        });
+        // ["haste","speed"].map(effect => words(effect) + ": " + ...)：画面上是首字母大写的 Haste、Speed
+        walk(ast, (n) => {
+            if (n.type !== 'CallExpression' || n.callee.type !== 'MemberExpression' || propName(n.callee) !== 'map') return;
+            const arr = n.callee.object;
+            if (!arr || arr.type !== 'ArrayExpression' || !arr.elements.length) return;
+            if (!arr.elements.every(e => isStr(e) && /^[a-z][a-z]{2,20}$/.test(e.value))) return;
+            const fn = n.arguments[0];
+            if (!fn || !/Function/.test(fn.type)) return;
+            if (!/\+\s*["']: /.test(src.slice(fn.start, fn.end))) return;
+            for (const e of arr.elements) forceText(e.value.charAt(0).toUpperCase() + e.value.slice(1));
+        });
         // { label: "Curve", choices: ["straight", "bezier"] }：选项值显示时常被首字母大写（cap(choice)），把大写形式登记翻译
         walk(ast, (n) => {
             if (n.type !== 'Property' || n.computed || !n.key || !/^(choices|options|values)$/.test(n.key.name || n.key.value || '') || n.value.type !== 'ArrayExpression') return;
@@ -2882,13 +4608,289 @@
             if (ctx.isKey(t) || exact.some(([x]) => x === t)) continue;
             exact.push([t, ctx.alloc(keyBase('word'), t, meta('word'))]);
         }
+        // 只接受 Object.entries(说明表) 循环中对解构出来的模板值做的占位符替换。
+        // 在既有提取之后登记，流水线中延后到全部脚本处理完成，避免移动既有键。
+        const bindings = new Map();
+        const templateTables = new Map();
+        const semiSplitTables = new Set();
+        const splitBindings = new Map();
+        const scopeOf = (node, blockScoped) => {
+            for (let scope = node.parent; scope; scope = scope.parent) {
+                if (scope.type === 'Program' || scope.type === 'StaticBlock' || /Function/.test(scope.type)) return scope;
+                if (blockScoped && /^(?:BlockStatement|ForStatement|ForInStatement|ForOfStatement|SwitchStatement)$/.test(scope.type)) return scope;
+            }
+            return ast;
+        };
+        const bind = (n, declaration, scope, countGlobal = true) => {
+            if (!n) return;
+            const child = x => bind(x, declaration, scope, countGlobal);
+            if (n.type === 'Identifier') {
+                if (countGlobal) bindings.set(n.name, bindings.has(n.name) ? null : declaration);
+                if (scope) {
+                    let names = splitBindings.get(scope);
+                    if (!names) splitBindings.set(scope, names = new Map());
+                    names.set(n.name, names.has(n.name) ? null : declaration);
+                }
+            } else if (n.type === 'AssignmentPattern') child(n.left);
+            else if (n.type === 'RestElement') child(n.argument);
+            else if (n.type === 'ArrayPattern') n.elements.forEach(child);
+            else if (n.type === 'ObjectPattern') n.properties.forEach(x => child(x.value || x));
+        };
+        const hasReplace = /\breplace(?:All)?\b/.test(src);
+        const hasSemiSplit = src.includes('split');
+        if (hasReplace || hasSemiSplit) {
+            walk(ast, n => {
+                if (n.type === 'VariableDeclarator') bind(n.id, n, hasSemiSplit ? scopeOf(n, n.parent.kind !== 'var') : null);
+                else if (/Function/.test(n.type) && n.params) {
+                    bind(n.id, n, hasSemiSplit ? (n.type === 'FunctionDeclaration' ? scopeOf(n, true) : n) : null);
+                    n.params.forEach(p => bind(p, n, hasSemiSplit ? n : null));
+                } else if (n.type === 'ClassDeclaration') bind(n.id, n, hasSemiSplit ? scopeOf(n, true) : null);
+                else if (hasSemiSplit && n.type === 'ClassExpression') bind(n.id, n, n, false);
+                else if (n.type === 'CatchClause') bind(n.param, n, hasSemiSplit ? n : null);
+                else if (/^Import.*Specifier$/.test(n.type)) bind(n.local, n, hasSemiSplit ? ast : null);
+            });
+            if (hasReplace) walk(ast, n => {
+                if (n.type !== 'ForOfStatement' || inDebug(n)) return;
+                const { left, right } = n;
+                if (left.type !== 'VariableDeclaration' || left.kind !== 'const' || right.type !== 'CallExpression') return;
+                const pair = left.declarations[0].id;
+                if (pair.type !== 'ArrayPattern' || pair.elements[0]?.type !== 'Identifier' || pair.elements[1]?.type !== 'Identifier') return;
+                const table = right.arguments[0], callee = right.callee;
+                if (table?.type !== 'Identifier' || callee.type !== 'MemberExpression' ||
+                    callee.object.type !== 'Identifier' || callee.object.name !== 'Object' || bindings.has('Object') || propName(callee) !== 'entries') return;
+                const declaration = bindings.get(table.name);
+                if (declaration?.type !== 'VariableDeclarator' || declaration.parent.kind !== 'const' || declaration.init?.type !== 'ObjectExpression' || inDebug(declaration)) return;
+                const container = declaration.parent.parent;
+                const scope = container.type === 'ExportNamedDeclaration' ? container.parent : container;
+                let ancestor = n.parent;
+                while (ancestor && ancestor !== scope) ancestor = ancestor.parent;
+                if (!ancestor) return;
+                const value = pair.elements[1].name;
+                if (bindings.get(value) !== left.declarations[0]) return;
+                walk(n.body, ret => {
+                    const call = ret.argument;
+                    if (ret.type !== 'ReturnStatement' || call?.type !== 'CallExpression' || inDebug(ret)) return;
+                    let parent = ret.parent;
+                    while (parent !== n && !/Function/.test(parent.type)) parent = parent.parent;
+                    if (parent !== n) return;
+                    const member = call.callee, ph = call.arguments[0];
+                    if (member.type !== 'MemberExpression' || !/^(?:replace|replaceAll)$/.test(propName(member)) ||
+                        member.object.type !== 'Identifier' || member.object.name !== value ||
+                        !isStr(ph) || !/^\{[A-Za-z_]\w*\}$/.test(ph.value)) return;
+                    let placeholders = templateTables.get(declaration);
+                    if (!placeholders) templateTables.set(declaration, placeholders = new Set());
+                    placeholders.add(ph.value);
+                });
+            });
+            // 只接受 (const表[key] ?? ...).split(";")[0] 形式截取的文本表（如 OBJECTIVES），提取分号前半段到独立 split 键系列
+            const isSemiSplitTech = (node) => {
+                let cur = node;
+                while (cur && cur.parent) {
+                    const p = cur.parent;
+                    if (p.type === 'ParenthesizedExpression') { cur = p; continue; }
+                    if (p.type === 'MemberExpression' && p.object === cur &&
+                        /^(?:trim|trimStart|trimEnd|toLowerCase|toUpperCase)$/.test(propName(p) || '') &&
+                        p.parent?.type === 'CallExpression' && p.parent.callee === p) {
+                        cur = p.parent;
+                        continue;
+                    }
+                    if (isTechPosition(cur)) return true;
+                    if (p.type === 'CallExpression' && p.arguments[0] === cur &&
+                        /^runCommand(?:Async)?$/.test(propName(p.callee) || '')) return true;
+                    if ((p.type === 'UnaryExpression' && p.operator === '!') ||
+                        ((p.type === 'IfStatement' || p.type === 'WhileStatement' || p.type === 'DoWhileStatement' || p.type === 'ConditionalExpression') && p.test === cur)) return true;
+                    break;
+                }
+                return false;
+            };
+            if (hasSemiSplit) walk(ast, n => {
+                if (n.type !== 'MemberExpression' || !n.computed || n.property.type !== 'Literal' || n.property.value !== 0 || inDebug(n) || isSemiSplitTech(n)) return;
+                const call = n.object;
+                if (!call || call.type !== 'CallExpression' || call.callee.type !== 'MemberExpression' ||
+                    propName(call.callee) !== 'split' || call.arguments.length !== 1 ||
+                    !isStr(call.arguments[0]) || call.arguments[0].value !== ';') return;
+                const cands = [];
+                const collectTables = (expr) => {
+                    if (!expr) return;
+                    if (expr.type === 'ParenthesizedExpression') { collectTables(expr.expression); return; }
+                    if (expr.type === 'LogicalExpression' && (expr.operator === '??' || expr.operator === '||')) {
+                        collectTables(expr.left);
+                        const value = expr.left;
+                        if (value.type !== 'Literal' || (expr.operator === '??' ? value.value == null : !value.value)) {
+                            collectTables(expr.right);
+                        }
+                        return;
+                    }
+                    if (expr.type === 'MemberExpression' && expr.computed && !expr.optional &&
+                        expr.object.type === 'Identifier' && expr.property.type === 'Identifier') cands.push(expr.object);
+                };
+                collectTables(call.callee.object);
+                for (const table of cands) {
+                    let scope = table.parent;
+                    while (scope && !splitBindings.get(scope)?.has(table.name)) scope = scope.parent;
+                    const declaration = splitBindings.get(scope)?.get(table.name);
+                    if (declaration?.type === 'VariableDeclarator' && declaration.parent.kind === 'const' &&
+                        declaration.init?.type === 'ObjectExpression' && !inDebug(declaration)) semiSplitTables.add(declaration);
+                }
+            });
+        }
+        for (const [declaration, tplPhs] of templateTables) {
+            const props = declaration.init.properties.filter(p => p.type === 'Property' && !p.computed && isStr(p.value));
+            if (props.length < 4) continue;
+            const sentences = props.filter(p => looksLikeText(p.value.value, 'strict'));
+            if (sentences.length < props.length * 0.6) continue;
+            for (const p of props) {
+                const k = p.key.type === 'Identifier' ? p.key.name : (isStr(p.key) ? p.key.value : null);
+                if (!k || !/^[A-Z][a-z]{2,20}$/.test(k)) continue;
+                const val = p.value.value;
+                if (!looksLikeText(val, 'strict') || ![...tplPhs].some(ph => val.includes(ph))) continue;
+                if (opts.deferTopics) {
+                    if (!injectRuntime) continue;
+                    if (!ctx.isKey(k) && !exact.some(([x]) => x === k) && !deferredTopics.some(x => (Array.isArray(x) ? x[0] : x) === k)) deferredTopics.push([k, keyBase('suffix')]);
+                } else {
+                    forceText(k, 'suffix');
+                }
+            }
+        }
+        for (const declaration of semiSplitTables) {
+            const props = declaration.init.properties.filter(p => p.type === 'Property' && !p.computed && isStr(p.value));
+            if (props.length < 4) continue;
+            const sentences = props.filter(p => looksLikeText(p.value.value, 'strict'));
+            if (sentences.length < props.length * 0.6) continue;
+            for (const p of props) {
+                const val = p.value.value, semi = val.indexOf(';');
+                if (semi < 0) continue;
+                const prefix = val.slice(0, semi).trim();
+                if (!prefix || prefix.length < 4 || !looksLikeText(prefix, 'strict') || isCodeNoise(prefix) || looksLikeCommand(prefix) || NS.hasKeyRefs(prefix)) continue;
+                if (opts.uiCompared && opts.uiCompared.has(prefix.replace(/^(?:\u00a7.|\s)+|(?:\u00a7.|\s)+$/g, ''))) continue;
+                if (opts.deferTopics) {
+                    if (!injectRuntime) continue;
+                    if (!ctx.isKey(prefix) && !exact.some(([x]) => x === prefix) && !deferredTopics.some(x => (Array.isArray(x) ? x[0] : x) === prefix)) deferredTopics.push([prefix, keyBase('split')]);
+                } else {
+                    forceText(prefix, 'split');
+                }
+            }
+        }
 
         if (debugSkipped) ctx.warn(`${file}: ${debugFile ? '调试脚本' : '调试分支'}里的 ${debugSkipped} 处文本未提取`);
         if (uiDataKept) ctx.warn(`${file}: ${uiDataKept} 处发给自定义界面的数据（界面按前缀 / 字符位置读取），保持原样`);
 
+        // Adapt the display values after extraction so the existing keys and
+        // registrations stay in their original order.
+        const ore = injectRuntime && collectReadonlyOreObservables(ast);
+        let oreImport = '', oreAdapter = '';
+        if (ore) {
+            usesRuntime = true;
+            const Observable = `${RT}_UIRaw`, toRaw = `${RT}_oreText`;
+            oreImport = `import { ObservableUIRawMessage as ${Observable} } from "@minecraft/server-ui";\n`;
+            oreAdapter = `const ${toRaw} = (value) => {
+    const message = ${RT}.M(value);
+    return message && typeof message === "object" &&
+        (typeof message.text === "string" || typeof message.translate === "string" || Array.isArray(message.rawtext))
+        ? message : { text: value == null ? "" : String(value) };
+};\n`;
+            const wrap = arg => {
+                const original = overrides.get(arg) || (() => renderOrig(arg));
+                overrides.set(arg, () => `${toRaw}((${original()}))`);
+            };
+            for (const node of ore.initializers) {
+                overrides.set(node.callee, () => Observable);
+                wrap(node.arguments[0]);
+            }
+            for (const arg of ore.updates) wrap(arg);
+        }
+
         // ---- 生成输出 ----
+        const dailyKeys = btaTemplates.filter(rule => rule.dailyLocale && btaKeys.has(rule.node))
+            .map(rule => [rule.dailyLocale, btaKeys.get(rule.node)]);
+        const reputationKeys = btaTemplates.filter(rule => rule.reputationId && btaKeys.has(rule.node))
+            .map(rule => [rule.reputationId, btaKeys.get(rule.node)]);
+        const hiredKeys = btaTemplates.filter(rule => rule.hiredLocale && btaKeys.has(rule.node))
+            .map(rule => [rule.hiredLocale, btaKeys.get(rule.node), rule.jobs.map(({ id, node }) => [id, node.value, btaKeys.get(node)])]);
+        const dutyKeys = btaTemplates.filter(rule => rule.dutyLocale && btaKeys.has(rule.node))
+            .map(rule => [rule.dutyLocale, btaKeys.get(rule.node), rule.jobs.map(({ id, node }) => [id, node.value, btaKeys.get(node)])]);
+        const walletKeys = btaTemplates.filter(rule => rule.walletLocale && btaKeys.has(rule.node))
+            .map(rule => [rule.walletLocale, btaKeys.get(rule.node), rule.node.value]);
+        const wantedKeys = btaTemplates.filter(rule => rule.wantedLocale && btaKeys.has(rule.node))
+            .map(rule => [rule.wantedLocale, btaKeys.get(rule.node), rule.reasons.map(({ id, node }) => [id, node.value, btaKeys.get(node)])]);
+        const numbered = btaTemplates.filter(rule => !rule.dailyLocale && !rule.reputationId && !rule.hiredLocale && !rule.walletLocale && !rule.dutyLocale && !rule.wantedLocale && btaKeys.has(rule.node)).map(({ node, head, tail, jobs, clock }) => [
+            btaKeys.get(node), head, tail, jobs?.map(({ id, node }) => [id, node.value, btaKeys.get(node)]) ?? null, clock,
+        ]);
+        for (const [key] of numbered) ctx.numberedScriptKeys.set(key, true);
+        const dailySite = injectRuntime && opts.btaDailySite;
+        if (dailySite) {
+            usesRuntime = true;
+            const args = dailySite.arguments[1].arguments.slice(2);
+            overrides.set(dailySite, () => `${RT}_dailyReward(p, ${args.map(renderOrig).join(', ')})`);
+        }
+        const reputationSite = injectRuntime && opts.btaReputationSite;
+        if (reputationSite) {
+            usesRuntime = true;
+            const [, which, , delta] = reputationSite.arguments[1].arguments;
+            overrides.set(reputationSite, () => `${RT}_reputation(p, f, ${renderOrig(which)}, ${renderOrig(delta)})`);
+        }
+        const hiredSite = injectRuntime && opts.btaHiredSite;
+        if (hiredSite) {
+            usesRuntime = true;
+            overrides.set(hiredSite, () => `${RT}_jobHired(p, a)`);
+        }
+        const dutyProvider = injectRuntime && opts.btaDutyProvider;
+        if (dutyProvider) {
+            usesRuntime = true;
+            overrides.set(dutyProvider, () => `${RT}_dutyProvider(p, j)`);
+        }
+        const wantedSite = injectRuntime && opts.btaWantedSite;
+        if (wantedSite) {
+            usesRuntime = true;
+            overrides.set(wantedSite, () => `${RT}_wantedUp(p, lvl, reason)`);
+        }
+        const wantedHud = injectRuntime && opts.btaWantedHud;
+        const dutyHud = injectRuntime && (wantedHud || opts.btaDutyHud);
+        if (dutyHud) {
+            usesRuntime = true;
+            const capture = `${RT}_barCapture`;
+            // Tick bookkeeping and deduplication keep using the original strings.
+            overrides.set(dutyHud.parameter, () => `p, ${capture}`);
+            const push = (node, row, tag) => overrides.set(node, () => `{
+    if (${capture} && ${row}[${tag}]) ${capture}.push([lines.length, ${row}[${tag}]]);
+    lines.push(${row}.text);
+  }`);
+            push(dutyHud.push, 'r', `${RT}_dutyLine`);
+            if (wantedHud) {
+                const param = `${RT}_wantedPayload`, tag = `${RT}_wantedLine`;
+                push(wantedHud.notePush, 'n', tag);
+                overrides.set(wantedHud.noteParam, () => `${renderOrig(wantedHud.noteParam)}, ${param}`);
+                overrides.set(wantedHud.note, () => renderOrig(wantedHud.note).replace(/}$/, `, [${tag}]: ${param} }`));
+            }
+            overrides.set(dutyHud.join, () => `${capture} ? ${RT}_dutyBar(lines, ${capture}) : lines.join("\\n")`);
+            overrides.set(dutyHud.arg, () => 'barText(p, [])');
+        }
+        const walletArg = injectRuntime && opts.btaWalletSite;
+        const walletSite = walletArg && overrides.has(walletArg);
+        if (walletSite) {
+            usesRuntime = true;
+            overrides.set(walletArg, () => `${RT}_walletButton(p, d.id)`);
+        }
+        const shopSite = injectRuntime && btaShopButtonSites(ast, file);
+        const shop = shopSite && shopSite.uses.every(arg => overrides.has(arg)) ? shopSite : null;
+        if (shop) {
+            usesRuntime = true;
+            overrides.set(shop.label, () =>
+                `${RT}_shopButton(${shop.id}, ${renderOrig(shop.name)}, \`  -  \${${renderOrig(shop.price)}}\`)`);
+            for (const arg of shop.uses) overrides.delete(arg);
+        }
+        const soldierForms = injectRuntime && sandoSoldierFormSites(ast, file);
+        if (soldierForms) {
+            const resolver = `${RT}_formText`;
+            usesRuntime = true;
+            overrides.set(soldierForms.parameter, () => `form, ${resolver} = R`);
+            overrides.set(soldierForms.delegate, () => resolver);
+            for (const form of soldierForms.forms) {
+                overrides.set(form, () => `${renderOrig(form)}, (p, a) => ${RT}.soldierText(a, getLang(p), STR, p)`);
+            }
+        }
         if (!usesGL) srcPats.length = 0;
-        const hasRegistrations = exact.length > 0 || patterns.length > 0 || srcPats.length > 0;
+        const hasRegistrations = exact.length > 0 || patterns.length > 0 || srcPats.length > 0 || deferredTopics.length > 0;
         if (overrides.size === 0 && !hasRegistrations) return { content: source, changed: false };
 
         let body = renderOrig(ast);
@@ -2901,6 +4903,8 @@
                 for (const [s, k] of exact) { if (!seen.has(s)) { seen.add(s); ex.push([s, k]); } }
                 prelude += `${RT}.reg(${JSON.stringify(ex)}, ${JSON.stringify(patterns)}${joinSeps.length || srcPats.length ? ', ' + JSON.stringify(joinSeps) : ''}${srcPats.length ? ', ' + JSON.stringify(srcPats) : ''});\n`;
             }
+            if (soldierEntries.length) prelude += `${RT}.regForm(${JSON.stringify(soldierEntries)});\n`;
+            if (numbered.length) prelude += `${RT}.regNumbered(${JSON.stringify(numbered)});\n`;
             if ((opts.uiCompared && opts.uiCompared.size) || (opts.uiPrefixes && opts.uiPrefixes.size)) prelude += `${RT}.keep(${JSON.stringify([...(opts.uiCompared || [])])}, ${JSON.stringify([...(opts.uiPrefixes || [])])});\n`;
             const own = {};
             if (humanizers) {
@@ -2943,8 +4947,153 @@
             head = body.slice(0, nl + 1);
             body = body.slice(nl + 1);
         }
-        const content = head + (prelude ? `// ---- i18n runtime (auto-generated) ----\n${prelude}// ---- end i18n runtime ----\n` : '') + body;
-        return { content, changed: true, stats: { overrides: overrides.size, exact: exact.length, patterns: patterns.length, tables: tableEntries } };
+        const playerAlias = `${RT}_ChatPlayer`;
+        const chatImport = (usesChatHelper || dailySite || reputationSite || hiredSite) ? `import { Player as ${playerAlias} } from "@minecraft/server";\n` : '';
+        const chatAdapter = usesChatHelper ? `const ${chatHelper} = (player, message, prefix) => {
+    if (typeof message !== "string" || !(player instanceof ${playerAlias})) return message;
+    if (prefix && message.startsWith(prefix)) {
+        const text = message.slice(prefix.length);
+        const mapped = ${RT}.M(text);
+        return mapped === text ? message : { rawtext: [{ text: prefix }, mapped] };
+    }
+    return ${RT}.M(message);
+};\n` : '';
+        const shopAdapter = shop ? `const ${RT}_shopRows = /* LFMC shop routes */ [];
+const ${RT}_shopRoutes = new Map(${RT}_shopRows.map(([id, variants, itemKey, native]) =>
+    [id, { variants: new Map(variants), itemKey, native }]));
+const ${RT}_shopButton = (id, name, price) => {
+    const route = ${RT}_shopRoutes.get(id);
+    const authorKey = route?.variants.get(name);
+    const itemKey = route?.itemKey;
+    if (!authorKey && !itemKey) return name + price;
+    let title = itemKey
+        ? (route.native ? { translate: itemKey } : { translate: itemKey, with: [name] })
+        : { text: name };
+    if (authorKey) {
+        const fallback = itemKey ? { rawtext: [title] } : [name];
+        title = { translate: authorKey, with: fallback };
+    }
+    return { rawtext: [title, { text: price }] };
+};\n` : '';
+        const dailyImport = dailySite ? `import { PREFIX as ${RT}_dailyPrefix, valid as ${RT}_dailyValid } from "./core.js";
+import { getLang as ${RT}_dailyLang } from "./i18n.js";\n` : '';
+        const dailyAdapter = dailySite ? `const ${RT}_dailyKeys = new Map(/* LFMC daily reward keys */ []);
+const ${RT}_dailyReward = (p, amount, streak) => {
+    const key = ${RT}_dailyKeys.get(${RT}_dailyLang(p));
+    if (!(p instanceof ${playerAlias}) || !key || typeof amount !== "string" || !/^\\$[0-9]+(?:,[0-9]{3})*$/.test(amount) ||
+        !Number.isInteger(streak) || streak < 1 || streak > 7) return send(p, t(p, "daily.got", amount, streak));
+    try {
+        if (${RT}_dailyValid(p)) p.sendMessage({ rawtext: [
+            { text: ${RT}_dailyPrefix },
+            { translate: key, with: { rawtext: [{ text: amount }, { text: String(streak) }] } },
+        ] });
+    } catch { }
+};\n` : '';
+        const reputationImport = reputationSite ? `import { PREFIX as ${RT}_repPrefix } from "./core.js";
+import { getLang as ${RT}_repLang } from "./i18n.js";\n` : '';
+        const reputationAdapter = reputationSite ? `const ${RT}_repRoutes = /* LFMC reputation routes */ [[], [], []];
+const [${RT}_repKeys, ${RT}_repNames, ${RT}_repGangs] = ${RT}_repRoutes.map(rows => new Map(rows));
+const ${RT}_reputation = (p, f, which, delta) => {
+    const name = t(p, "fac." + f);
+    const lang = ${RT}_repLang(p);
+    const key = ${RT}_repKeys.get(lang + ":" + which);
+    if (!(p instanceof ${playerAlias}) || !key || !${JSON.stringify(btaFactions)}.includes(f) ||
+        typeof delta !== "string" || !/^[+-][0-9]+$/.test(delta)) return send(p, t(p, which, name, delta));
+    const route = ${RT}_repNames.get(lang + ":" + f) ?? ${RT}_repGangs.get(f);
+    const label = route?.[0] === name ? { translate: route[1] } : { text: name };
+    try {
+        if (valid(p)) p.sendMessage({ rawtext: [
+            { text: ${RT}_repPrefix },
+            { translate: key, with: { rawtext: [label, { text: delta }] } },
+        ] });
+    } catch { }
+};\n` : '';
+        const hiredImport = hiredSite ? `import { PREFIX as ${RT}_hiredPrefix } from "./core.js";
+import { getLang as ${RT}_hiredLang } from "./i18n.js";\n` : '';
+        const hiredAdapter = hiredSite ? `const ${RT}_hiredRoutes = new Map(/* LFMC hired routes */ []);
+const ${RT}_jobHired = (p, id) => {
+    const name = t(p, "job." + id);
+    const route = ${RT}_hiredRoutes.get(${RT}_hiredLang(p));
+    const role = route?.[1].find(([job]) => job === id);
+    if (!(p instanceof ${playerAlias}) || !role || typeof name !== "string") return send(p, t(p, "job.hired", name));
+    const label = role[1] === name && role[2] ? { translate: role[2] } : { text: name };
+    try {
+        if (valid(p)) p.sendMessage({ rawtext: [
+            { text: ${RT}_hiredPrefix },
+            { translate: route[0], with: { rawtext: [label] } },
+        ] });
+    } catch { }
+};\n` : '';
+        const walletAdapter = walletSite ? `import { getLang as ${RT}_walletLang } from "./i18n.js";
+const ${RT}_walletRoutes = /* LFMC wallet routes */ [{}, []];
+const [${RT}_walletTemplates, ${RT}_walletRows] = ${RT}_walletRoutes;
+const ${RT}_walletButton = (p, id) => {
+    const name = itemName(p, id), language = ${RT}_walletLang(p);
+    const template = ${RT}_walletTemplates[language];
+    const row = ${RT}_walletRows.find(([bill]) => bill === id);
+    if (!template || !row || row[language === "es" ? 2 : 1] !== name) return ${RT}.M(t(p, "wallet.break", name));
+    const label = row[3] ? { translate: row[3], with: [name] } : { text: name };
+    return { rawtext: [{ translate: template, with: { rawtext: [label] } }] };
+};\n` : '';
+        const dutySymbol = dutyProvider || dutyHud ? `const ${RT}_dutyLine = Symbol.for("lfmc.bta.on_duty");\n` : '';
+        const dutyImport = dutyProvider ? `import { getLang as ${RT}_dutyLang } from "./i18n.js";\n` : '';
+        const dutyProviderCode = dutyProvider ? `const ${RT}_dutyRoutes = new Map(/* LFMC duty routes */ []);
+const ${RT}_dutyProvider = (p, id) => {
+    const name = t(p, "job." + id);
+    const row = { text: "§b" + t(p, "job.on_duty", name), prio: 1 };
+    const route = ${RT}_dutyRoutes.get(${RT}_dutyLang(p));
+    const role = route?.[1].find(([job]) => job === id);
+    if (role && typeof name === "string") {
+        const label = role[1] === name && role[2] ? { translate: role[2] } : { text: name };
+        row[${RT}_dutyLine] = [
+            { text: "§b" }, { translate: route[0], with: { rawtext: [label] } },
+        ];
+    }
+    return row;
+};\n` : '';
+        const wantedSymbol = wantedHud ? `const ${RT}_wantedLine = Symbol.for("lfmc.bta.wanted.up");\n` : '';
+        const wantedImport = wantedSite ? `import { getLang as ${RT}_wantedLang } from "./i18n.js";\n` : '';
+        const wantedCode = wantedSite ? `const ${RT}_wantedRoutes = new Map(/* LFMC wanted routes */ []);
+const ${RT}_wantedUp = (p, level, reason) => {
+    const stars = "★".repeat(level);
+    const name = reason ? t(p, "crime." + reason) : "";
+    const text = t(p, "wanted.up", stars) + (reason ? " §7(" + name + ")" : "");
+    const route = ${RT}_wantedRoutes.get(${RT}_wantedLang(p));
+    if (!route) return notify(p, text, 4, 9);
+    const raw = [{ translate: route[0], with: { rawtext: [{ text: stars }] } }];
+    if (reason) {
+        const row = route[1].find(([id]) => id === reason);
+        const label = row?.[1] === name && row[2] ? { translate: row[2] } : { text: name };
+        raw.push({ text: " §7(" }, label, { text: ")" });
+    }
+    return notify(p, text, 4, 9, raw);
+};\n` : '';
+        const dutyHudCode = dutyHud ? `const ${RT}_dutyBar = (lines, captured) => {
+    if (!captured.length) return ${RT}.M(lines.join("\\n"));
+    const rawtext = [];
+    const append = group => {
+        const mapped = ${RT}.M(group.join("\\n"));
+        if (typeof mapped === "string") rawtext.push({ text: mapped });
+        else rawtext.push(...mapped.rawtext);
+    };
+    let start = 0;
+    for (const [index, label] of captured) {
+        if (index > start) {
+            if (start > 0) rawtext.push({ text: "\\n" });
+            append(lines.slice(start, index));
+        }
+        if (index > 0) rawtext.push({ text: "\\n" });
+        rawtext.push(...label);
+        start = index + 1;
+    }
+    if (start < lines.length) {
+        rawtext.push({ text: "\\n" });
+        append(lines.slice(start));
+    }
+    return { rawtext };
+};\n` : '';
+        const content = head + oreImport + chatImport + dailyImport + reputationImport + hiredImport + dutyImport + wantedImport + (prelude ? `// ---- i18n runtime (auto-generated) ----\n${prelude}// ---- end i18n runtime ----\n` : '') + oreAdapter + chatAdapter + shopAdapter + dailyAdapter + reputationAdapter + hiredAdapter + walletAdapter + dutySymbol + dutyProviderCode + wantedSymbol + wantedCode + dutyHudCode + body;
+        return { content, changed: true, stats: { overrides: overrides.size, exact: exact.length, patterns: patterns.length, tables: tableEntries }, deferredTopics, soldierForms: !!soldierForms, dailyKeys, reputationKeys, factionKeys, gangKeys, hiredKeys, walletKeys, dutyKeys, wantedKeys, shopIds: shop?.ids, shopNames: [...shopNames.values()], rtName: RT, keyBaseWord: keyBase('word') };
     }
 
     /**
@@ -2964,7 +5113,7 @@
         const endMark = txt.indexOf('// ---- end i18n runtime ----', from);
         if (endMark < 0) return null;
         let to = txt.indexOf(`\n${rt}.reg(`, from);
-        for (const fn of ['regIds', 'keep', 'bake']) {
+        for (const fn of ['regForm', 'regFormLocales', 'regNumbered', 'regIds', 'keep', 'bake']) {
             const to2 = txt.indexOf(`\n${rt}.${fn}(`, from);
             if (to2 >= 0 && to2 < endMark && (to < 0 || to2 < to)) to = to2;
         }
@@ -2975,6 +5124,569 @@
     }
     NS.upgradeRuntime = upgradeRuntime;
     NS.collectScriptInfo = collectScriptInfo;
+    NS.btaDailySite = btaDailySite;
+    NS.btaHiredSite = btaHiredSite;
+    NS.btaWalletSite = btaWalletSite;
+    NS.btaDutyProvider = btaDutyProvider;
+    NS.btaDutyHud = btaDutyHud;
+    NS.btaWantedSite = btaWantedSite;
+    // These BTA6 2.7.0 place nodes share historical keys with other dictionary
+    // fields. Reuse the checked registrations only after the runtime verifies
+    // a typed place record and its backing block.
+    const btaPlaceNames = [
+        ['bank', 'destination', [['Bank', 'script.i18n.str_393'], ['Banco', 'script.i18n.str_1319']]],
+        ['police', 'police', [['Police Station', 'script.i18n.str_989'], ['Comisaría', 'script.i18n.str_1663']]],
+    ];
+
+    function patchBtaPlaces(scripts, ownKey) {
+        const { dictionary, phone, hud, missions } = scripts;
+        if (![dictionary, phone, hud, missions].every(text => typeof text === 'string') ||
+            [dictionary, phone, hud, missions].some(text => text.includes('__lfmcPlace'))) return null;
+        const routes = btaPlaceNames.map(([id, type, names]) => [id, [type,
+            names.map(([name, key]) => [name, ownKey(key) && dictionary.includes(JSON.stringify([name, key])) ? key : null])]]);
+        // Bank and police are the only place IDs covered by this adapter.
+        if (!btaPlaceNames.every(([id, , names]) => names.every(([name]) =>
+            dictionary.includes(JSON.stringify('place.' + id) + ': ' + JSON.stringify(name))))) return null;
+
+        const replace = (text, before, after) => {
+            const at = text.indexOf(before);
+            if (at < 0 || text.indexOf(before, at + before.length) >= 0) return null;
+            return text.slice(0, at) + after + text.slice(at + before.length);
+        };
+        const rewrite = (text, changes) => {
+            for (const [before, after] of changes) {
+                text = replace(text, before, after);
+                if (text == null) return null;
+            }
+            return text;
+        };
+        const rtFor = (text, next) => {
+            const name = /const (\w+) = \(\(\) => \{/.exec(text)?.[1];
+            return name ? next(name) : null;
+        };
+
+        const newPhone = rtFor(phone, rt => rewrite(phone, [
+            ['list.map((z) => ({ name: z.name, x: z.x, y: z.y, z: z.z, label:',
+                'list.map((z) => ({ name: z.name, x: z.x, y: z.y, z: z.z, [__lfmcPlaceSource]: z, label:'],
+            [`${rt}.T(z.name),${rt}.T(z.label),${rt}.T(Math.round(hdist(p.location, z)))`,
+                `__lfmcPlaceMapLabel(p, z, ${rt}.T),${rt}.T(z.label),${rt}.T(Math.round(hdist(p.location, z)))`],
+        ]));
+        const newHud = !hud.includes('const wp = gps.get(p.id); if (!wp || !valid(p)) return undefined;') ? null : rewrite(hud, [
+            ['return { text: t(p, "hud.arrived", wp.name), prio: 2 };',
+                'return __lfmcPlaceRow(p, t(p, "hud.arrived", wp.name), 2, wp, t(p, "hud.arrived"));'],
+            ['return { text: `§b${arrowFor(p, wp)} §f${wp.name} §7${d}m`, prio: 2 };',
+                'const lead = `§b${arrowFor(p, wp)} §f`, tail = ` §7${d}m`;\n  return __lfmcPlaceRow(p, lead + wp.name + tail, 2, wp, lead + "{0}" + tail);'],
+        ]);
+        const escort = btaSingleSlotSites.find(site => site.escort);
+        const newMissions = !missions.includes(escort.entry) ? null : rewrite(missions, [
+            ['if (g) return { ...g, name: z.name };', 'if (g) return { ...g, name: z.name, [__lfmcPlaceSource]: z };'],
+            ['return { x: z.x, y: z.y, z: z.z, name: z.name };',
+                'return { x: z.x, y: z.y, z: z.z, name: z.name, [__lfmcPlaceSource]: z };'],
+        ]);
+        if (!newPhone || !newHud || !newMissions || !newMissions.includes(btaEscortProvider) ||
+            newMissions.indexOf(btaEscortProvider) !== newMissions.lastIndexOf(btaEscortProvider) ||
+            newMissions.includes(escort.langImport) || !btaEscortCapture.test(newHud)) return null;
+
+        // Install one provider and one HUD consumer. The language writer supplies the sentence routes later.
+        const [missionDisplay, hudDisplay] = patchBtaEscort(newMissions, newHud, escort, null, true);
+        const source = `
+export const __lfmcPlaceSource = Symbol("LFMC source place");
+export const __lfmcPlaceLine = Symbol("LFMC place display line");
+const __lfmcPlaceRoutes = new Map(${JSON.stringify(routes)});
+const __lfmcPlaceDefaultNames = new Set(${JSON.stringify(btaPlaceNames.flatMap(([, , names]) => names.map(([name]) => name)))});
+function __lfmcPlaceMatch(p, z) {
+    const route = __lfmcPlaceRoutes.get(z.place), dimension = p.dimension;
+    if (!route || z.type !== route[0] || z.d !== dimension?.id) return null;
+    const key = route[1].find(([name]) => name === z.name)?.[1];
+    if (!key || ![z.x, z.y, z.z].every(Number.isFinite)) return null;
+    const x = Math.floor(z.x), y = Math.floor(z.y), atZ = Math.floor(z.z);
+    if (z.block !== dimension.id + "|" + x + "|" + y + "|" + atZ) return null;
+    try {
+        return dimension.getBlock({ x, y, z: atZ })?.typeId === "bta:place_" + z.place ? key : null;
+    } catch { return null; }
+}
+export function __lfmcPlaceLabel(p, z) {
+    const source = z[__lfmcPlaceSource];
+    const key = source && source.name === z.name ? __lfmcPlaceMatch(p, source) : null;
+    return key ? { translate: key } : { text: String(z.name) };
+}
+export function __lfmcPlaceMapLabel(p, z, fallback) {
+    const source = z[__lfmcPlaceSource];
+    if (!source || (!__lfmcPlaceRoutes.has(source.place) && !__lfmcPlaceDefaultNames.has(z.name))) {
+        return fallback(z.name);
+    }
+    return __lfmcPlaceLabel(p, z);
+}
+export function __lfmcPlaceRow(p, text, prio, z, template) {
+    const row = { text, prio };
+    if (!(__lfmcPlaceSource in z)) return row;
+    const parts = template.split("{0}");
+    if (parts.length === 2 && parts[0] + z.name + parts[1] === text) {
+        row[__lfmcPlaceLine] = [{ text: parts[0] }, __lfmcPlaceLabel(p, z), { text: parts[1] }];
+    }
+    return row;
+}
+`;
+        return {
+            dictionary: dictionary + source,
+            phone: 'import { __lfmcPlaceSource, __lfmcPlaceMapLabel } from "./i18n.js";\n' + newPhone,
+            hud: 'import { __lfmcPlaceLine, __lfmcPlaceRow } from "./i18n.js";\n' + hudDisplay,
+            missions: 'import { __lfmcPlaceSource, __lfmcPlaceRow, __lfmcPlaceLabel } from "./i18n.js";\n' + missionDisplay,
+        };
+    }
+
+    NS.patchBtaPlaces = patchBtaPlaces;
+
+    // Keep the original external action-bar string and expiration. Compose only
+    // the two observed combat messages at the BTA HUD's final display boundary.
+    const btaCombatLabels = [
+        ['script.lang.str_76', 'Ammo: %1', 'Munición: %1'],
+        ['script.lang.str_74', '§c✖ HEADSHOT', '§c✖ TIRO A LA CABEZA'],
+        ['script.lang.str_75', '§6☠ Kill confirmed', '§6☠ Baja confirmada'],
+    ];
+    const btaCombatMarker = 'const __lfmcBtaCombatKeys = /* LFMC combat labels */ null;';
+
+    function patchBtaCombatHud(hud, authorDictionary) {
+        if (typeof hud !== 'string' || typeof authorDictionary !== 'string' ||
+            !authorDictionary.includes('"feed.headshot": "§c✖ HEADSHOT"') ||
+            !authorDictionary.includes('"feed.kill": "§6☠ Kill confirmed"') ||
+            !authorDictionary.includes('"ammo": "Ammo: %1"') ||
+            !authorDictionary.includes('"ammo": "Munición: %1"') ||
+            !btaCombatLabels.every(([key, ...originals]) => originals.every(value =>
+                authorDictionary.includes(JSON.stringify([value, key]))))) return null;
+        const bar = /function barText\(p, (\w+_barCapture)\) \{/.exec(hud);
+        const anchor = 'if (ex && ex.until > now() && ex.text.trim()) lines.push(ex.text);';
+        if (!bar || hud.indexOf(anchor) < 0 || hud.indexOf(anchor) !== hud.lastIndexOf(anchor) ||
+            hud.includes('__lfmcBtaCombatLine')) return null;
+        const [, capture] = bar, rt = capture.slice(0, -'_barCapture'.length);
+        const append = `if (ex && ex.until > now() && ex.text.trim()) {
+    if (${capture}) {
+      const combat = __lfmcBtaCombatLine(ex.text);
+      if (combat) ${capture}.push([lines.length, combat]);
+    }
+    lines.push(ex.text);
+  }`;
+        const helper = `
+${btaCombatMarker}
+function __lfmcBtaCombatLine(text) {
+    if (!__lfmcBtaCombatKeys) return null;
+    const match = /^(Ammo:|Munición:) (\\d+ \\/ \\d+)( {3})(.+)$/u.exec(text);
+    if (!match) return null;
+    const [, prefix, ratio, gap, feed] = match;
+    const parts = feed.split(/ (?=§[c6])/u);
+    const known = ${JSON.stringify(btaCombatLabels.slice(1).map(([, ...originals]) => originals))};
+    const labels = parts.map(part => {
+        const group = known.findIndex(values => values.includes(part));
+        return group < 0 ? null : __lfmcBtaCombatKeys[group + 1][known[group].indexOf(part)];
+    });
+    if (labels.some(key => !key)) return null;
+    const ammo = __lfmcBtaCombatKeys[0][prefix === "Ammo:" ? 0 : 1];
+    return [{ translate: ammo, with: [ratio] }, { text: gap },
+        ...labels.flatMap((key, index) => [...(index ? [{ text: " " }] : []), { translate: key }])];
+}
+`;
+        return hud.replace(anchor, () => append) + helper;
+    }
+
+    function patchBtaLockedLabel(missions, dictionary, alloc) {
+        if (typeof missions !== 'string' || typeof dictionary !== 'string' ||
+            !dictionary.includes('"mis.locked": "locked"') || !dictionary.includes('"mis.locked": "bloqueada"')) return null;
+        const match = /\b(\w+)\.T\(av === true \? "" : "  §4\(" \+ t\(p, "mis\.locked"\) \+ "\)"\)/g;
+        if ([...missions.matchAll(match)].length !== 1) return null;
+        const keys = JSON.stringify({ en: alloc('en', 'locked'), es: alloc('es', 'bloqueada') });
+        return 'import { getLang as __lfmcBtaMissionLang } from "./i18n.js";\n' + missions.replace(match, () =>
+            '(av === true ? { text: "" } : { rawtext: [{ text: "  §4(" }, ' +
+            `{ translate: ${keys}[__lfmcBtaMissionLang(p)] }, { text: ")" }] })`);
+    }
+
+    const btaMapWelcomeSources = [
+        ['en', 'script.i18n.str_1061', 'Welcome to...'],
+        ['es', 'script.i18n.str_1949', 'Bienvenido a...'],
+    ];
+    const btaMapWelcomeAnchor = [
+        'const w = t(p, "intro.welcome");',
+        '    for (let i = 1; i <= w.length; i++) at_(92 + Math.round((i - 1) * 30 / w.length), () => title(p, "§e§o" + w.slice(0, i) + (i < w.length ? "§7_" : ""), "", 40, 0, 0));',
+        '    at_(126, () => title(p, "§e§o" + w, "", 10, 0, 6));',
+    ].join('\n');
+
+    function patchBtaMapWelcome(intro, authorDictionary, routes) {
+        if (!intro?.includes('export function playMapIntro(p)') || !intro.includes('const isEs = es(p);') ||
+            !intro.includes(btaMapWelcomeAnchor) ||
+            intro.indexOf(btaMapWelcomeAnchor) !== intro.lastIndexOf(btaMapWelcomeAnchor) ||
+            !btaMapWelcomeSources.every(([, key, text]) => authorDictionary.includes(`"intro.welcome": ${JSON.stringify(text)}`) &&
+                authorDictionary.includes(JSON.stringify([text, key])))) return null;
+        return intro.replace(btaMapWelcomeAnchor, () => `const w = t(p, "intro.welcome");
+    const __lfmcWelcome = (${JSON.stringify(routes)})[isEs ? "es" : "en"];
+    for (let i = 1; i <= w.length; i++) at_(92 + Math.round((i - 1) * 30 / w.length), () => {
+      const key = w === __lfmcWelcome.source && __lfmcWelcome.frames[i - 1];
+      if (!key) { title(p, "§e§o" + w.slice(0, i) + (i < w.length ? "§7_" : ""), "", 40, 0, 0); return; }
+      try {
+        p.onScreenDisplay.setTitle({ rawtext: [{ text: MARK + "§e§o" }, { translate: key }] },
+          { subtitle: "", fadeInDuration: 0, stayDuration: 40, fadeOutDuration: 0 });
+      } catch { }
+    });
+    at_(126, () => title(p, "§e§o" + w, "", 10, 0, 6));`);
+    }
+
+    const btaEscortProvider = [
+        '  let s = "§6► §f" + m.def.obj(p, m);',
+        '  if (m.marker) s += `  §b${arrowFor(p, m.marker)} §7${Math.round(hdist(p.location, m.marker))}m`;',
+        '  if (m.limit < 20000) s += `  §e${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;',
+        '  return { text: s, prio: 3 };',
+    ].join('\n');
+    const btaEscortTag = 'Symbol.for("lfmc.bta.mis.escort")';
+    const btaMissionObjective = btaEscortProvider.split('\n', 1)[0];
+    const btaMissionRow = '  const row = { text: s, prio: 3 };';
+    const btaProtectSeconds = 'Math.max(0, Math.ceil((1800 - (now() - m.start)) / 20))';
+    const btaGuardSeconds = 'Math.max(0, Math.ceil((3500 - (now() - m.start)) / 20))';
+    const btaCountdownLang = '__lfmcBtaCountdownLang';
+    const btaSingleSlotSites = [
+        {
+            file: 'index.js', entry: 'on("playerRespawned", (p) => {', field: 'death.fee', amount: 'fmt(paid)',
+            title: 'title(p, "§4§lWASTED", paid ? t(p, "death.fee", fmt(paid)) : keep ? "" : t(p, "death.dropped"), 60);',
+            keys: [
+                ['en', 'script.i18n.str_821', 'Hospital bill: {0}'],
+                ['es', 'script.i18n.str_1715', 'Factura del hospital: {0}'],
+            ],
+        },
+        {
+            file: 'achievements.js', entry: 'export function unlock(p, id) {', field: 'ach.unlocked', amount: 'fmt(ACH[id])',
+            langImport: '__lfmcBtaAwardLang',
+            title: 'title(p, "§6★ " + t(p, "ach." + id), t(p, "ach.unlocked", fmt(ACH[id])), 60);',
+            keys: [
+                ['en', 'script.i18n.str_771', 'Achievement · +{0}'],
+                ['es', 'script.i18n.str_1686', 'Logro · +{0}'],
+            ],
+        },
+        {
+            file: 'bank.js', entry: 'export async function walletMenu(p) {', field: 'wallet.packed',
+            langImport: '__lfmcBtaPackedLang',
+            chat: 'if (o === "pack") { const v = packAll(p); sound(p, "sando.coin"); send(p, t(p, "wallet.packed", fmt(v))); }',
+            keys: [
+                ['en', 'script.i18n.str_508', '§aPacked {0}.'],
+                ['es', 'script.i18n.str_1430', '§aAgrupaste {0}.'],
+            ],
+        },
+        {
+            file: 'bank.js', entry: 'export async function bankMenu(p) {', field: 'bank.deposited_bta',
+            langImport: '__lfmcBtaBankReceiptLang',
+            chat: 'if (bankDeposit(p, v)) { sound(p, "sando.coin"); send(p, t(p, "bank.deposited_bta", fmt(v))); }',
+            keys: [
+                ['en', 'script.i18n.str_499', '§aDeposited {0}.'],
+                ['es', 'script.i18n.str_1421', '§aDepositaste {0}.'],
+            ],
+        },
+        {
+            file: 'bank.js', entry: 'export async function bankMenu(p) {', field: 'bank.withdrew_bta',
+            langImport: '__lfmcBtaBankReceiptLang',
+            chat: 'if (res === "ok") { sound(p, "sando.coin"); send(p, t(p, "bank.withdrew_bta", fmt(v))); }',
+            keys: [
+                ['en', 'script.i18n.str_500', '§aWithdrew {0}.'],
+                ['es', 'script.i18n.str_1422', '§aRetiraste {0}.'],
+            ],
+        },
+        {
+            file: 'bank.js', entry: 'async function transferMenu(p) {', field: 'bank.sent',
+            langImport: '__lfmcBtaTransferLang', numbered: 'bta-daily', chatName: 'to.name',
+            chat: 'if (res === "ok") { sound(p, "sando.coin"); send(p, t(p, "bank.sent", fmt(v), to.name));',
+            keys: [
+                ['en', 'script.i18n.str_501', '§aSent {0} to {1}.'],
+                ['es', 'script.i18n.str_1423', '§aEnviaste {0} a {1}.'],
+            ],
+        },
+        {
+            file: 'bank.js', entry: 'async function transferMenu(p) {', field: 'bank.received',
+            langImport: '__lfmcBtaTransferLang', numbered: 'bta-daily', chatName: 'p.name', chatPlayer: 'to',
+            chat: 'send(to, t(to, "bank.received", fmt(v), p.name)); sound(to, "sando.coin"); }',
+            keys: [
+                ['en', 'script.i18n.str_502', '§aYou received {0} from {1}.'],
+                ['es', 'script.i18n.str_1424', '§aRecibiste {0} de {1}.'],
+            ],
+        },
+        {
+            file: 'bank.js', entry: 'async function askAmount(p, title, max) {', field: 'all_amount',
+            langImport: '__lfmcBtaBankAmountLang', sharedDictionary: 'scripts/casino/lang.js',
+            dropdown: /(\[)[\w$]+\.M\(t\(p, "all_amount", fmt\(max\)\)\)(?=, \.\.\.presets\.map\(fmt\)\], \{ defaultValueIndex: 0 \}\))/g,
+            keys: [
+                ['en', 'script.i18n.str_318', 'All ({0})'],
+                ['es', 'script.i18n.str_1243', 'Todo ({0})'],
+            ],
+        },
+        {
+            file: 'missions.js', entry: 'obj: (p, m) => t(p, "mis.escort", m.data.dest.name)',
+            field: 'mis.escort', langImport: '__lfmcBtaEscortLang', escort: true,
+            keys: [
+                ['en', 'script.i18n.str_640', 'Escort the VIP to {0}'],
+                ['es', 'script.i18n.str_1560', 'Escolta al VIP a {0}'],
+            ],
+        },
+        {
+            file: 'missions.js', entry: `obj: (p, m) => t(p, "mis.protect", ${btaProtectSeconds})`,
+            field: 'mis.protect', countdown: 'protect', seconds: btaProtectSeconds,
+            keys: [
+                ['en', 'script.i18n.str_632', 'Protect the VIP ({0}s)'],
+                ['es', 'script.i18n.str_1553', 'Protege al VIP ({0}s)'],
+            ],
+        },
+        {
+            file: 'jobs.js', entry: `obj: (p, m) => t(p, "job.guard", ${btaGuardSeconds})`,
+            field: 'job.guard', countdown: 'security', seconds: btaGuardSeconds,
+            keys: [
+                ['en', 'script.i18n.str_570', 'Guard the post ({0}s)'],
+                ['es', 'script.i18n.str_1492', 'Vigila el puesto ({0}s)'],
+            ],
+        },
+    ];
+
+    function btaSingleSlotNodes(ast, site, shared = false) {
+        const tables = ast.body.flatMap(node => node.type === 'VariableDeclaration' ? node.declarations : []);
+        return site.keys.flatMap(([lang, , source]) => {
+            const table = tables.find(node => node.id.name === (shared ? lang : lang.toUpperCase()))?.init;
+            if (table?.type !== 'ObjectExpression') return [];
+            const fields = table.properties.filter(prop => propKey(prop) === site.field);
+            return fields.length === 1 && fields[0].value.value === source ? [fields[0].value] : [];
+        });
+    }
+
+    function btaSingleSlotDictionary(dict, ast, site, shared = false) {
+        return !!dict && !!ast && btaSingleSlotNodes(ast, site, shared).length === site.keys.length &&
+            site.keys.every(([, key, source]) => dict.includes(JSON.stringify([source, key])));
+    }
+
+    const btaEscortRouteMarker = '/* LFMC escort routes */ {}';
+
+    function btaSingleSlotSite(script, dictionary, ast, site, hud, missions) {
+        if (!script?.includes(site.entry) || (!site.chatName && !btaSingleSlotDictionary(dictionary, ast, site))) return false;
+        if (site.dropdown) return !script.includes(site.langImport) && [...script.matchAll(site.dropdown)].length === 1;
+        if (site.escort && script.includes(btaEscortRouteMarker)) return true;
+        if (site.countdown) {
+            const unique = (text, anchor) => text.includes(anchor) && text.indexOf(anchor) === text.lastIndexOf(anchor);
+            return missions && !missions.includes(btaCountdownLang) && unique(script, site.entry) &&
+                (site.countdown !== 'security' || script.includes('MISSIONS.security = {')) && unique(missions, btaMissionObjective) &&
+                ((unique(missions, btaMissionRow) && hud?.includes(btaEscortTag)) ||
+                    (unique(missions, btaEscortProvider) && btaEscortCapture.test(hud || '')));
+        }
+        const anchor = site.escort ? btaEscortProvider : site.chat ?? site.title;
+        return script.includes(anchor) && script.indexOf(anchor) === script.lastIndexOf(anchor) &&
+            (!site.langImport || !script.includes(site.langImport)) && (!site.escort || btaEscortCapture.test(hud || ''));
+    }
+
+    const btaEscortCapture = /if \((\w+_barCapture) && r\[(\w+_dutyLine)\]\) \1\.push\(\[lines\.length, r\[\2\]\]\);(?=\n    lines\.push\(r\.text\);)/;
+
+    const btaReadLocale = `        let locale = "";
+        try { locale = String(p.clientSystemInfo?.locale || "").toLowerCase().replace(/-/g, "_"); } catch { }`;
+
+    function patchBtaEscort(script, hud, site, routes, places = false) {
+        if (routes && script.includes(btaEscortRouteMarker)) {
+            return [script.replace(btaEscortRouteMarker, () => JSON.stringify(routes)), hud];
+        }
+        const destinationLabel = places ? '__lfmcPlaceLabel(p, m.data.dest)' : '{ text: m.data.dest.name }';
+        const placeFallback = places ? `
+        if (__lfmcPlaceSource in m.data.dest) {
+          const template = "§6► §f" + t(p, "mis.escort") + s.slice(objectiveEnd);
+          return __lfmcPlaceRow(p, s, 3, m.data.dest, template);
+        }` : '';
+        const placeCapture = places ? ' ?? r[__lfmcPlaceLine]' : '';
+        const lines = btaEscortProvider.split('\n');
+        const provider = `${lines[0]}
+  const objectiveEnd = s.length;
+${lines.slice(1, -1).join('\n')}
+  const row = { text: s, prio: 3 };
+  if (m.def === MISSIONS.escort && typeof m.data.dest?.name === "string") {
+        const route = (${routes ? JSON.stringify(routes) : btaEscortRouteMarker})[${site.langImport}(p)];
+${btaReadLocale}
+        if (route && (locale ? route.locales.includes(locale) : route.legacy)) {
+          row[${btaEscortTag}] = [
+            { text: "§6► §f" },
+            { translate: route.key, with: { rawtext: [${destinationLabel}] } },
+            { text: s.slice(objectiveEnd) },
+          ];
+          return row;
+        }${placeFallback}
+  }
+  return row;`;
+        const patchedHud = hud.replace(btaEscortCapture, (_, capture, duty) => `if (${capture}) {
+      const display = r[${duty}] ?? r[${btaEscortTag}]${placeCapture};
+      if (display) ${capture}.push([lines.length, display]);
+    }`);
+        return [`import { getLang as ${site.langImport} } from "./i18n.js";\n` +
+            script.replace(btaEscortProvider, () => provider), patchedHud];
+    }
+
+    function patchBtaCountdownObjective(script, site) {
+        const objective = `obj: (p, m, capture) => {
+      const seconds = ${site.seconds};
+      capture?.(seconds);
+      return t(p, ${JSON.stringify(site.field)}, seconds);
+    }`;
+        return script.replace(site.entry, () => objective);
+    }
+
+    function patchBtaCountdowns(script, hud, countdowns) {
+        if (script.includes(btaEscortProvider)) {
+            const escort = btaSingleSlotSites.find(item => item.escort);
+            [script, hud] = patchBtaEscort(script, hud, escort, {});
+        }
+        const routes = countdowns.map(([site, route]) =>
+            `m.def === MISSIONS.${site.countdown} ? ${JSON.stringify(route)}`).join(' : ');
+        const collect = `  const countdown = ${routes} : null;
+  let seconds;
+  let s = "§6► §f" + (countdown
+    ? m.def.obj(p, m, value => { seconds = value; }) : m.def.obj(p, m));`;
+        // The existing mission display slot is shared by mutually exclusive objectives.
+        const display = `${btaMissionRow}
+  if (seconds !== undefined) {
+        const route = countdown[${btaCountdownLang}(p)];
+${btaReadLocale}
+        if (route && (locale ? route.locales.includes(locale) : route.legacy)) {
+          row[${btaEscortTag}] = [
+            { text: "§6► §f" },
+            { translate: route.key, with: [String(seconds)] },
+            { text: s.slice(objectiveEnd) },
+          ];
+        }
+        return row;
+  }`;
+        return [
+            `import { getLang as ${btaCountdownLang} } from "./i18n.js";\n` +
+                script.replace(btaMissionObjective, () => collect)
+                    .replace(btaMissionRow, () => display),
+            hud,
+        ];
+    }
+
+    function patchBtaAmountSubtitle(script, site, routes) {
+        const field = JSON.stringify(site.field);
+        const getLang = site.langImport || 'getLang';
+        const subtitle = `(() => {
+        const amount = ${site.amount};
+        const route = (${JSON.stringify(routes)})[${getLang}(p)];
+${btaReadLocale}
+        if (route && (locale ? route.locales.includes(locale) : route.legacy))
+          return { translate: route.key, with: [amount] };
+        return t(p, ${field}, amount);
+      })()`;
+        const langImport = site.langImport ? `import { getLang as ${getLang} } from "./i18n.js";\n` : '';
+        return langImport + script.replace(site.title, () => site.title.replace(`t(p, ${field}, ${site.amount})`, () => subtitle));
+    }
+
+    function patchBtaAmountNotice(script, site, routes) {
+        const field = JSON.stringify(site.field);
+        const player = site.chatPlayer || 'p';
+        const name = site.chatName ? ', ' + site.chatName : '';
+        const sendSite = `send(${player}, t(${player}, ${field}, fmt(v)${name}));`;
+        const prefix = site.langImport.replace(/Lang$/, 'Prefix');
+        const parameters = site.chatName ? `{ rawtext: [{ text: amount }, { text: ${site.chatName} }] }` : '[amount]';
+        const notice = `const amount = fmt(v);
+        const route = (${JSON.stringify(routes)})[${site.langImport}(${player})];
+${btaReadLocale.replace('p.clientSystemInfo', player + '.clientSystemInfo')}
+        if (route && (locale ? route.locales.includes(locale) : route.legacy)) {
+          try { if (valid(${player})) ${player}.sendMessage({ rawtext: [
+            { text: ${prefix} },
+            { translate: route.key, with: ${parameters} },
+          ] }); } catch { }
+        } else send(${player}, t(${player}, ${field}, amount${name}));`;
+        const imports = `import { getLang as ${site.langImport} } from "./i18n.js";\n` +
+            `import { PREFIX as ${prefix} } from "./core.js";\n`;
+        return (script.startsWith(imports) ? '' : imports) + script.replace(site.chat, () =>
+            site.chat.replace(sendSite, () => site.chatName ? `{ ${notice} }` : notice));
+    }
+
+    function patchBtaBankAmount(script, site, routes) {
+        return `import { getLang as ${site.langImport} } from "./i18n.js";\n` +
+            script.replace(site.dropdown, (original, bracket) => {
+                const fallback = original.slice(bracket.length).replace('fmt(max)', 'amount');
+                return `${bracket}(() => {
+        const amount = fmt(max);
+        const route = (${JSON.stringify(routes)})[${site.langImport}(p)];
+${btaReadLocale}
+        if (route && (locale ? route.locales.includes(locale) : route.legacy))
+          return { translate: route.key, with: [amount] };
+        return ${fallback};
+      })()`;
+            });
+    }
+
+    const btaHistoryLine = '  const lines = h.slice(0, 20).map(([day, kind, amt, note]) => `§7D${day} §f${t(p, "hist." + kind)} §e${fmt(amt)} §8${note}`);';
+    const btaHistoryBody = /\.body\(([\w$]+)\.M\(lines\.join\("\\n"\) \|\| t\(p, "hist\.empty"\)\)\)/g;
+
+    function btaBankHistoryLabels(script, dictionary, ast) {
+        if (!script?.includes('async function historyMenu(p) {\n  const h = pget(p, "hist", []);\n' + btaHistoryLine) ||
+            script.indexOf(btaHistoryLine) !== script.lastIndexOf(btaHistoryLine) ||
+            [...script.matchAll(btaHistoryBody)].length !== 1 || !dictionary || !ast) return [];
+        const labels = [
+            ['en', 'dep', 494, 'Deposit', 'bank.deposit'],
+            ['en', 'wd', 495, 'Withdraw', 'bank.withdraw'],
+            ['en', 'out', 512, 'Out'],
+            ['en', 'buy', 513, 'Purchase'],
+            ['en', 'fee', 514, 'Fee'],
+            ['en', 'earn', 515, 'Earned'],
+            ['es', 'dep', 1434, 'Depósito'],
+            ['es', 'wd', 1435, 'Retiro'],
+            ['es', 'in', 1436, 'Entrada'],
+            ['es', 'out', 1437, 'Salida'],
+            ['es', 'buy', 1438, 'Compra'],
+            ['es', 'fee', 1439, 'Cargo'],
+            ['es', 'earn', 1440, 'Ganado'],
+        ];
+        return labels.flatMap(([lang, kind, id, source, sharedField]) => {
+            const key = 'script.i18n.str_' + id;
+            const ownsField = field => btaSingleSlotNodes(ast, { field, keys: [[lang, key, source]] }).length === 1;
+            return ownsField('hist.' + kind) && (!sharedField || ownsField(sharedField)) &&
+                dictionary.includes(JSON.stringify([source, key])) ? [{ lang, kind, key, source }] : [];
+        });
+    }
+
+    function patchBtaBankHistory(script, routes) {
+        const lines = `  const routes = new Map((${JSON.stringify(routes)})[__lfmcBtaHistoryLang(p)]);
+${btaReadLocale}
+  const lines = h.slice(0, 20).map(([day, kind, amt, note]) => {
+    const prefix = \`§7D\${day} §f\`;
+    const label = t(p, "hist." + kind);
+    const suffix = \` §e\${fmt(amt)} §8\${note}\`;
+    const route = routes.get(kind);
+    if (route && (locale ? route.locales.includes(locale) : route.legacy)) {
+      return [{ text: prefix }, { translate: route.key }, { text: suffix }];
+    }
+    return [{ text: prefix + label + suffix }];
+  });`;
+        return 'import { getLang as __lfmcBtaHistoryLang } from "./i18n.js";\n' +
+            script.replace(btaHistoryLine, () => lines).replace(btaHistoryBody, (_, runtime) =>
+                `.body(lines.some(line => line.length > 1)
+    ? { rawtext: lines.flatMap((line, index) => index ? [{ text: "\\n" }, ...line] : line) }
+    : ${runtime}.M(lines.map(([part]) => part.text).join("\\n") || t(p, "hist.empty")))`);
+    }
+
+    NS.btaSingleSlotSites = btaSingleSlotSites;
+    NS.btaTransferFields = (bank, dictionary) => {
+        const sites = btaSingleSlotSites.filter(site => site.chatName);
+        if (!dictionary || !sites.every(site => bank.includes(site.entry) &&
+            bank.includes(site.chat) && bank.indexOf(site.chat) === bank.lastIndexOf(site.chat) &&
+            btaSingleSlotNodes(dictionary, site).length === site.keys.length)) return [];
+        return sites.flatMap(site => site.keys.map(([, key, source]) => [key, source]));
+    };
+    NS.btaSingleSlotSite = btaSingleSlotSite;
+    NS.btaSingleSlotDictionary = btaSingleSlotDictionary;
+    NS.btaSharedSlotDictionaries = (dictionary, shared, site) =>
+        !!dictionary && !!shared && btaSingleSlotNodes(dictionary, site).length === 2 && btaSingleSlotNodes(shared, site, true).length === 2;
+    NS.patchBtaEscort = patchBtaEscort;
+    NS.patchBtaCountdownObjective = patchBtaCountdownObjective;
+    NS.patchBtaCountdowns = patchBtaCountdowns;
+    NS.patchBtaAmountSubtitle = patchBtaAmountSubtitle;
+    NS.patchBtaAmountNotice = patchBtaAmountNotice;
+    NS.patchBtaBankAmount = patchBtaBankAmount;
+    NS.btaBankHistoryLabels = btaBankHistoryLabels;
+    NS.patchBtaBankHistory = patchBtaBankHistory;
+    NS.btaMapWelcomeSources = btaMapWelcomeSources;
+    NS.patchBtaMapWelcome = patchBtaMapWelcome;
+    NS.patchBtaLockedLabel = patchBtaLockedLabel;
+    NS.sandoNoCommanderSource = sandoNoCommanderSource;
+    NS.patchBtaCombatHud = patchBtaCombatHud;
+    NS.btaCombatLabels = btaCombatLabels;
+    NS.btaCombatMarker = btaCombatMarker;
+    NS.btaWantedHud = btaWantedHud;
+    NS.btaReputationSite = btaReputationSite;
+    NS.collectAchvTitles = collectAchvTitles;
     NS.guessLang = guessLang;
     NS.regexPhrases = regexPhrases;
     NS.langHintFromFile = langHintFromFile;

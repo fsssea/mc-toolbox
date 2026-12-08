@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Magyar
+============================================================
+
+Ez a verzió három dolgot hoz: a kiadási jegyzeteket az alkalmazás szintetizálja, a bővítmények 33 nyelvet támogatnak, és a standard mandarin nyelvet nem értőknek kínai nyelvjárásokban is felolvas.
+[Nincs több hangfájl]
+Korábban minden nyelvhez tartozott egy ogg: nagy volt, és csak rögzített mondatokat tudtunk. Ezek a fájlok eltűntek; a hang helyben, JavaScriptben számolódik. Ez szintetikus hang, nem emberi felvétel.
+
+[Mind a 33 nyelv olvas]
+Korábban csak néhány nyelvhez volt felvétel, a többi holt gombot mutatott. Most minden támogatott nyelv olvas, az arab, thai és hindi is.
+
+[Teljesen offline]
+Nincs hálózat, nincs rendszerhang, nincs szövegfeltöltés: offline is működik. Az első használatkor létrejön egy hang-ID, és minden későbbi verzió ugyanazt a hangot használja.
+
+[A kiegészítők 33 nyelven szólnak]
+Minden Lua / JS kiegészítőnek most lang/ mappa kell: egy langs.json és legalább egy nyelvi fájl, legfeljebb 33. A név, leírás és eszközcímek a rendszer nyelvét követik; ha nincs, a kiegészítő azonosítója alapján egy nyelv rögzül, és többé nem változik.
+
+[Kínai nyelvjárások (alapból kikapcsolva)]
+Hozzáadva a kantoni, valamint a szecsuáni, henan-i, északkelet-kínai és shaanxi mandarin, mindezt az alkalmazás szintetizálja, hálózat és rendszerhang nélkül. Az alapértelmezés a standard mandarin marad; nyelvjárás csak akkor kapcsol be, ha a kiadási ablakban kiválasztod, és a választ megjegyzi. A wu, min és hakka még hiányzik: nyílt, karakterenkénti kiejtési táblázat nélkül túl sok szó lenne hibás.
+

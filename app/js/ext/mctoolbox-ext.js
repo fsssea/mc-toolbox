@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION="1.2.9.2";
+  var APP_VERSION="1.2.9.4";
   var DB_NAME = 'mctbox-ext-v1';
   var DB_STORE = 'packages';
   var KV_PREFIX = 'mctbox.kv.';
@@ -150,6 +150,340 @@
     return '';
   }
 
+  /* ---------------- 2.5 扩展语言包：lang/ 目录 + 33 语言（1.2.9.4 起强制） ----------------
+   * 包内必须有一个 lang/ 目录，至少 1 个语言文件（如 lang/zh_CN.json），最多 33 个。
+   * lang/langs.json 负责「哪个语言用哪个文件」，并声明默认语言。
+   * 运行时的语言选择顺序：手动指定 → 跟随系统（含同语族） → 首次随机锁定，之后永不变。
+   */
+
+  var LANGS33 = [
+    'zh_CN', 'zh_TW', 'en_US', 'en_GB', 'ja_JP', 'ko_KR', 'fr_FR', 'de_DE', 'es_ES', 'es_MX',
+    'pt_BR', 'pt_PT', 'ru_RU', 'it_IT', 'pl_PL', 'tr_TR', 'nl_NL', 'sv_SE', 'da_DK', 'nb_NO',
+    'fi_FI', 'cs_CZ', 'hu_HU', 'ro_RO', 'bg_BG', 'el_GR', 'uk_UA', 'id_ID', 'vi_VN', 'th_TH',
+    'ar_SA', 'he_IL', 'hi_IN'
+  ];
+
+  var LANG_LABEL = {
+    zh_CN: '简体中文', zh_TW: '繁體中文', en_US: 'English (US)', en_GB: 'English (UK)',
+    ja_JP: '日本語', ko_KR: '한국어', fr_FR: 'Français', de_DE: 'Deutsch',
+    es_ES: 'Español (ES)', es_MX: 'Español (MX)', pt_BR: 'Português (BR)', pt_PT: 'Português (PT)',
+    ru_RU: 'Русский', it_IT: 'Italiano', pl_PL: 'Polski', tr_TR: 'Türkçe',
+    nl_NL: 'Nederlands', sv_SE: 'Svenska', da_DK: 'Dansk', nb_NO: 'Norsk bokmål',
+    fi_FI: 'Suomi', cs_CZ: 'Čeština', hu_HU: 'Magyar', ro_RO: 'Română',
+    bg_BG: 'Български', el_GR: 'Ελληνικά', uk_UA: 'Українська', id_ID: 'Bahasa Indonesia',
+    vi_VN: 'Tiếng Việt', th_TH: 'ไทย', ar_SA: 'العربية', he_IL: 'עברית', hi_IN: 'हिन्दी'
+  };
+
+  var LANG_DIR = 'lang/';
+  var LANG_INDEX = LANG_DIR + 'langs.json';
+  var LANG_FILE_BYTES = 128 * 1024;
+
+  // 同语族邻居：系统语言在包里没有时，先试这一层，避免中文用户看到英文
+  var LANG_FAMILY = {
+    zh_TW: ['zh_TW', 'zh_CN'], zh_CN: ['zh_CN', 'zh_TW'],
+    en_GB: ['en_GB', 'en_US'], en_US: ['en_US', 'en_GB'],
+    es_MX: ['es_MX', 'es_ES'], es_ES: ['es_ES', 'es_MX'],
+    pt_PT: ['pt_PT', 'pt_BR'], pt_BR: ['pt_BR', 'pt_PT'],
+    nb_NO: ['nb_NO', 'da_DK'], da_DK: ['da_DK', 'nb_NO']
+  };
+
+  var LANG_BASE = {
+    zh: 'zh_CN', en: 'en_US', ja: 'ja_JP', ko: 'ko_KR', fr: 'fr_FR', de: 'de_DE', es: 'es_ES',
+    pt: 'pt_BR', ru: 'ru_RU', it: 'it_IT', pl: 'pl_PL', tr: 'tr_TR', nl: 'nl_NL', sv: 'sv_SE',
+    da: 'da_DK', nb: 'nb_NO', no: 'nb_NO', fi: 'fi_FI', cs: 'cs_CZ', hu: 'hu_HU', ro: 'ro_RO',
+    bg: 'bg_BG', el: 'el_GR', uk: 'uk_UA', id: 'id_ID', in: 'id_ID', vi: 'vi_VN', th: 'th_TH',
+    ar: 'ar_SA', he: 'he_IL', iw: 'he_IL', hi: 'hi_IN'
+  };
+
+  var LANG_ALIAS = {
+    'zh': 'zh_CN', 'zh_cn': 'zh_CN', 'zhcn': 'zh_CN', 'zh_hans': 'zh_CN', 'zh_hans_cn': 'zh_CN', 'zh_sg': 'zh_CN',
+    'zh_tw': 'zh_TW', 'zhtw': 'zh_TW', 'zh_hant': 'zh_TW', 'zh_hk': 'zh_TW', 'zh_mo': 'zh_TW',
+    'en': 'en_US', 'en_us': 'en_US', 'en_gb': 'en_GB', 'ja': 'ja_JP', 'ko': 'ko_KR',
+    'fr': 'fr_FR', 'de': 'de_DE', 'es': 'es_ES', 'pt': 'pt_BR', 'ru': 'ru_RU', 'it': 'it_IT',
+    'pl': 'pl_PL', 'tr': 'tr_TR', 'nl': 'nl_NL', 'sv': 'sv_SE', 'da': 'da_DK', 'nb': 'nb_NO',
+    'no': 'nb_NO', 'fi': 'fi_FI', 'cs': 'cs_CZ', 'hu': 'hu_HU', 'ro': 'ro_RO', 'bg': 'bg_BG',
+    'el': 'el_GR', 'uk': 'uk_UA', 'id': 'id_ID', 'in': 'id_ID', 'vi': 'vi_VN', 'th': 'th_TH',
+    'ar': 'ar_SA', 'he': 'he_IL', 'iw': 'he_IL', 'hi': 'hi_IN'
+  };
+
+  function normLangCode(x) {
+    var s = String(x == null ? '' : x).trim().replace(/-/g, '_').toLowerCase();
+    if (!s) return '';
+    if (LANG_ALIAS[s]) return LANG_ALIAS[s];
+    for (var i = 0; i < LANGS33.length; i++) {
+      if (LANGS33[i].toLowerCase() === s) return LANGS33[i];
+    }
+    var base = s.split('_')[0];
+    return LANG_BASE[base] || '';
+  }
+
+  function systemLang() {
+    // 统一语言解析：设置里的 'auto' 会先被解析成真实语言，避免落到英文
+    try {
+      if (window.MCT_LANG && window.MCT_LANG.resolved) {
+        var u = window.MCT_LANG.resolved();
+        if (u) return u;
+      }
+    } catch (e) { }
+    var cands = [];
+    try { cands.push(localStorage.getItem('mcbeLang')); } catch (e) { }
+    try { if (window.MCBE_LANG && window.MCBE_LANG.current) cands.push(window.MCBE_LANG.current); } catch (e) { }
+    try { cands.push(document.documentElement.getAttribute('lang')); } catch (e) { }
+    try { cands.push(navigator.language); } catch (e) { }
+    // 系统语言没被应用翻译覆盖时，再退一步看浏览器语言列表
+    try { (navigator.languages || []).forEach(function (l) { cands.push(l); }); } catch (e) { }
+    for (var i = 0; i < cands.length; i++) {
+      var c = normLangCode(cands[i]);
+      if (c) return c;
+    }
+    return 'zh_CN';
+  }
+
+  function fnv1a(str) {
+    var h = 0x811c9dc5;
+    str = String(str);
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  // 校验 lang/langs.json；返回 { ok, errors, index }
+  function validateLangIndex(raw, fileList, manifestId) {
+    var errors = [], files = {};
+    (fileList || []).forEach(function (p) { files[p] = true; });
+    var o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
+    if (!o) return { ok: false, errors: ['lang/langs.json 不是 JSON 对象'], index: null };
+    if (o.schemaVersion !== 1) errors.push('lang/langs.json 的 schemaVersion 必须是 1');
+
+    var map = {};
+    if (o.files != null) {
+      if (typeof o.files !== 'object' || Array.isArray(o.files)) errors.push('lang/langs.json 的 files 必须是对象（语言码 → 文件路径）');
+      else {
+        var keys = Object.keys(o.files);
+        if (keys.length > LANGS33.length) errors.push('语言文件最多 ' + LANGS33.length + ' 个');
+        keys.forEach(function (k) {
+          var code = normLangCode(k);
+          if (!code) { errors.push('不支持的语言码：' + esc(k)); return; }
+          if (map[code]) { errors.push('语言重复：' + esc(code)); return; }
+          var p = String(o.files[k] || '').trim();
+          if (!p) { errors.push('语言 ' + esc(code) + ' 的文件路径是空的'); return; }
+          var perr = safeEntryPath(p);
+          if (perr) { errors.push('语言文件路径不合法（' + p + '）：' + perr); return; }
+          if (fileList && !files[p]) { errors.push('语言文件不存在：' + p); return; }
+          if (!/^lang\/.+\.json$/i.test(p)) errors.push('语言文件必须放在 lang/ 目录下且以 .json 结尾：' + p);
+          map[code] = p;
+        });
+      }
+    }
+
+    // 没写 files 时按 lang/<code>.json 自动发现
+    if (!Object.keys(map).length && fileList) {
+      LANGS33.forEach(function (code) {
+        var p = LANG_DIR + code + '.json';
+        if (files[p]) map[code] = p;
+      });
+    }
+
+    var codes = Object.keys(map);
+    if (!codes.length) errors.push('lang/ 目录里至少要有一个语言文件（例：lang/zh_CN.json），并在 langs.json 的 files 里登记');
+
+    var def = o.default == null ? '' : normLangCode(o.default);
+    if (o.default != null && !def) errors.push('default 不是支持的语言码');
+    if (!def && codes.length) def = codes.indexOf('zh_CN') >= 0 ? 'zh_CN' : codes[0];
+    if (def && codes.length && codes.indexOf(def) < 0) errors.push('default 指向的语言没有对应文件：' + esc(def));
+
+    if (o.id != null && manifestId && String(o.id) !== manifestId) errors.push('langs.json 的 id 与清单不一致');
+
+    return {
+      ok: errors.length === 0,
+      errors: errors,
+      index: errors.length ? null : { schemaVersion: 1, default: def, files: map, codes: codes }
+    };
+  }
+
+  // 校验单个语言文件；返回 { ok, errors, text }
+  function validateLangFile(raw, code, manifestId) {
+    var errors = [];
+    var o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
+    if (!o) return { ok: false, errors: [code + '：不是 JSON 对象'], text: null };
+    if (typeof o.name !== 'string' || !o.name.trim()) errors.push(code + '：缺少 name（扩展显示名）');
+    else if (o.name.length > 48) errors.push(code + '：name 超过 48 字');
+    if (o.description != null && typeof o.description !== 'string') errors.push(code + '：description 必须是字符串');
+    if (o.description && o.description.length > 600) errors.push(code + '：description 超过 600 字');
+    if (o.author != null && typeof o.author !== 'string') errors.push(code + '：author 必须是字符串');
+    if (manifestId && o.id != null && String(o.id) !== manifestId) errors.push(code + '：id 与清单不一致');
+    if (o.tools != null) {
+      if (typeof o.tools !== 'object' || Array.isArray(o.tools)) errors.push(code + '：tools 必须是对象');
+      else Object.keys(o.tools).forEach(function (k) {
+        if (typeof o.tools[k] !== 'string') errors.push(code + '：tools.' + k + ' 必须是字符串');
+      });
+    }
+    if (o.toolDesc != null) {
+      if (typeof o.toolDesc !== 'object' || Array.isArray(o.toolDesc)) errors.push(code + '：toolDesc 必须是对象');
+      else Object.keys(o.toolDesc).forEach(function (k) {
+        if (typeof o.toolDesc[k] !== 'string') errors.push(code + '：toolDesc.' + k + ' 必须是字符串');
+      });
+    }
+    var text = {};
+    if (!errors.length) {
+      ['name', 'description', 'author'].forEach(function (k) { if (o[k] != null) text[k] = String(o[k]); });
+      if (o.tools) {
+        Object.keys(o.tools).forEach(function (k) { text['tool.' + k] = String(o.tools[k]); });
+      }
+      if (o.toolDesc) {
+        Object.keys(o.toolDesc).forEach(function (k) { text['toolDesc.' + k] = String(o.toolDesc[k]); });
+      }
+    }
+    return { ok: errors.length === 0, errors: errors, text: text };
+  }
+
+  // 读包内 lang/langs.json + 各语言文件
+  function readLangPack(zip, files, manifestId) {
+    var idxFile = zip.file(LANG_INDEX);
+    if (!idxFile) return Promise.reject(new Error('缺少 lang/langs.json：1.2.9.4 起扩展包必须带 lang/ 目录和语言索引'));
+
+    return idxFile.async('string').then(function (txt) {
+      var raw;
+      try { raw = JSON.parse(txt.replace(/^\uFEFF/, '')); }
+      catch (e) { throw new Error('lang/langs.json 不是合法 JSON：' + e.message); }
+      if (idxFile._data && idxFile._data.uncompressedSize > LANG_FILE_BYTES) throw new Error('lang/langs.json 超过 ' + fmtSize(LANG_FILE_BYTES));
+
+      var vr = validateLangIndex(raw, files, manifestId);
+      if (!vr.ok) {
+        var e1 = new Error('语言索引校验未通过：' + vr.errors.join('；'));
+        e1.detail = { errors: vr.errors };
+        throw e1;
+      }
+      var index = vr.index;
+      var texts = {}, seq = Promise.resolve(), allErrors = [];
+
+      index.codes.forEach(function (code) {
+        seq = seq.then(function () {
+          var f = zip.file(index.files[code]);
+          if (!f) throw new Error('语言文件不存在：' + index.files[code]);
+          if (f._data && f._data.uncompressedSize > LANG_FILE_BYTES) throw new Error(code + '：语言文件超过 ' + fmtSize(LANG_FILE_BYTES));
+          return f.async('string').then(function (t) {
+            var obj;
+            try { obj = JSON.parse(t.replace(/^\uFEFF/, '')); }
+            catch (e) { allErrors.push(code + '：不是合法 JSON（' + e.message + '）'); return; }
+            var fr = validateLangFile(obj, code, manifestId);
+            if (!fr.ok) { allErrors = allErrors.concat(fr.errors); return; }
+            texts[code] = fr.text;
+          });
+        });
+      });
+
+      return seq.then(function () {
+        if (allErrors.length) {
+          var e2 = new Error('语言文件校验未通过：' + allErrors.slice(0, 6).join('；'));
+          e2.detail = { errors: allErrors };
+          throw e2;
+        }
+        return { index: index, codes: index.codes.slice(), texts: texts, default: index.default };
+      });
+    });
+  }
+
+  function langPref(extId) {
+    try { return localStorage.getItem('mctbox.lang.' + extId) || ''; } catch (e) { return ''; }
+  }
+
+  function setLangPref(extId, code) {
+    try {
+      if (code) localStorage.setItem('mctbox.lang.' + extId, code);
+      else localStorage.removeItem('mctbox.lang.' + extId);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // 决定这个扩展当前用哪种语言：manual → system → family → 首次随机锁定
+  function pickExtLang(rec, want) {
+    var pack = rec && rec.lang;
+    if (!pack || !pack.codes || !pack.codes.length) return null;
+    var codes = pack.codes;
+
+    var pref = langPref(rec.id);
+    if (pref && pref !== 'system') {
+      var pc = normLangCode(pref);
+      if (pc && codes.indexOf(pc) >= 0) return { code: pc, src: 'manual' };
+    }
+
+    var sys = normLangCode(want) || systemLang();
+    if (codes.indexOf(sys) >= 0) return { code: sys, src: 'system' };
+    var fam = LANG_FAMILY[sys] || [];
+    for (var i = 0; i < fam.length; i++) {
+      if (codes.indexOf(fam[i]) >= 0) return { code: fam[i], src: 'family' };
+    }
+
+    var lock = '';
+    try { lock = localStorage.getItem('mctbox.langlock.' + rec.id) || ''; } catch (e) { }
+    if (lock && codes.indexOf(lock) >= 0) return { code: lock, src: 'locked' };
+
+    // 固定种子的「随机」：同一 id 永远落在同一个语言上，跨版本跨设备一致
+    var key = rec.id + '|' + codes.slice().sort().join(',');
+    var pick = codes[fnv1a(key) % codes.length];
+    try { localStorage.setItem('mctbox.langlock.' + rec.id, pick); } catch (e) { }
+    return { code: pick, src: 'locked' };
+  }
+
+  function extText(rec, field, fallback) {
+    var pk = pickExtLang(rec);
+    var base = fallback != null ? fallback : ((rec.manifest && rec.manifest[field]) || '');
+    if (!pk || !rec.lang || !rec.lang.texts) return base;
+    var t = rec.lang.texts[pk.code] || {};
+    var v = t[field];
+    return (v == null || v === '') ? base : String(v);
+  }
+
+  function extToolTitle(rec, tool) {
+    var pk = pickExtLang(rec);
+    if (pk && rec.lang && rec.lang.texts) {
+      var t = rec.lang.texts[pk.code] || {};
+      var v = t['tool.' + tool.id];
+      if (v) return v;
+    }
+    return tool.title;
+  }
+
+  // 扩展脚本注册的界面文案：按语言码存，取的时候和扩展语言保持一致（33 语言）
+  function addI18nTable(store, obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return;
+    var aliases = { zh: 'zh_CN', tw: 'zh_TW', en: 'en_US' };
+    Object.keys(obj).forEach(function (k) {
+      var code = aliases[k] || normLangCode(k);
+      var tbl = obj[k];
+      if (!code || !tbl || typeof tbl !== 'object' || Array.isArray(tbl)) return;
+      var dst = store[code] || (store[code] = {});
+      Object.keys(tbl).forEach(function (key) { dst[key] = String(tbl[key]); });
+    });
+  }
+
+  function i18nLookup(rec, store, key, def) {
+    if (!key) return def != null ? def : '';
+    var codes = [];
+    var pk = pickExtLang(rec);
+    if (pk) codes.push(pk.code);
+    if (rec && rec.lang && rec.lang.default) codes.push(rec.lang.default);
+    codes.push('zh_CN', 'en_US');
+    for (var i = 0; i < codes.length; i++) {
+      var t = store[codes[i]];
+      if (t && t[key] !== undefined && t[key] !== null) return t[key];
+    }
+    return def != null ? def : key;
+  }
+
+  function extToolDesc(rec, tool) {
+    var pk = pickExtLang(rec);
+    if (pk && rec.lang && rec.lang.texts) {
+      var t = rec.lang.texts[pk.code] || {};
+      var v = t['toolDesc.' + tool.id];
+      if (v) return v;
+    }
+    return tool.desc || '';
+  }
+
   function validateManifest(raw, fileList) {
     var errors = [], warnings = [], files = {};
     (fileList || []).forEach(function (p) { files[p] = true; });
@@ -290,6 +624,22 @@
       }
     }
 
+    // 1.2.9.4 起强制：lang/ 目录 + langs.json + 至少一个语言文件（最多 33 个）
+    if (fileList) {
+      if (!files[LANG_INDEX]) errors.push('缺少 ' + LANG_INDEX + '：扩展包必须带 lang/ 目录，用它登记每种语言对应哪个文件');
+      var langFiles = fileList.filter(function (p) {
+        return /^lang\/[^\/]+\.json$/i.test(p) && p.toLowerCase() !== LANG_INDEX.toLowerCase();
+      });
+      if (!langFiles.length) errors.push('缺少语言文件：lang/ 里至少要有一个 lang/<语言码>.json（例：lang/zh_CN.json），最多 ' + LANGS33.length + ' 个');
+      if (langFiles.length > LANGS33.length) errors.push('语言文件最多 ' + LANGS33.length + ' 个（当前 ' + langFiles.length + ' 个）');
+      langFiles.forEach(function (p) {
+        var code = p.slice(LANG_DIR.length, -5);
+        if (!normLangCode(code) || normLangCode(code) !== code) {
+          errors.push('语言文件名不是受支持的语言码：' + p);
+        }
+      });
+    }
+
     if (fileList) {
       if (!files['README.md']) warnings.push('缺少 README.md：建议写明用途与用法');
       if (!files['LICENSE'] && !m.license) warnings.push('缺少许可说明（LICENSE 或 license 字段）');
@@ -424,6 +774,11 @@
           });
         }
 
+        var langPack = null;
+        chain = chain.then(function () {
+          return readLangPack(zip, files, manifest.id).then(function (lp) { langPack = lp; });
+        });
+
         return chain.then(function () {
           return {
             manifest: manifest,
@@ -433,7 +788,8 @@
             unpacked: unpacked,
             bytes: bytes,
             zip: zip,
-            checksums: checksums
+            checksums: checksums,
+            lang: langPack
           };
         });
       });
@@ -596,7 +952,7 @@
     this.interop = F.interop;
     this.S = F.to_luastring;
     this.tools = [];
-    this.i18n = { zh: {}, en: {} };
+    this.i18n = {};
     this.archive = null;
     this.closed = false;
     this.deadline = 0;
@@ -910,20 +1266,14 @@
     var i18nIdx = lua.lua_gettop(L);
     this.setFn(i18nIdx, 'add', function () {
       if (self.need('i18n')) return 0;
-      var zh = self.luaValueToJs(1) || {}, en = self.luaValueToJs(2) || {};
-      if (typeof zh === 'object') Object.keys(zh).forEach(function (k) { self.i18n.zh[k] = String(zh[k]); });
-      if (typeof en === 'object') Object.keys(en).forEach(function (k) { self.i18n.en[k] = String(en[k]); });
+      addI18nTable(self.i18n, self.luaValueToJs(1));
+      addI18nTable(self.i18n, self.luaValueToJs(2));
       return 0;
     });
     this.setFn(i18nIdx, 't', function () {
       var key = self.str(1);
-      var lang = 'zh';
-      try { lang = localStorage.getItem('mcbeLang') || (document && document.documentElement.lang) || 'zh'; } catch (e) { }
-      var en = /^en/i.test(String(lang));
-      var tbl = en ? self.i18n.en : self.i18n.zh;
-      var v = key && (tbl[key] !== undefined ? tbl[key] : self.i18n.zh[key]);
-      if (v === undefined || v === null) v = self.str(2) || key || '';
-      lua.lua_pushstring(L, self.S(v));
+      var v = i18nLookup(self.rec, self.i18n, key, self.str(2));
+      lua.lua_pushstring(L, self.S(v || key || ''));
       return 1;
     });
     lua.lua_setfield(L, mc, this.S('i18n'));
@@ -1405,6 +1755,25 @@
   /* ---------------- 6.5 界面多语言（8 语言，跟随应用语言切换） ---------------- */
 
   var L10N = {
+    '界面语言': { tw: '介面語言', en: 'Interface language', ja: '表示言語', ko: '인터페이스 언어', fr: "Langue de l'interface", de: 'Anzeigesprache' },
+    '包内语言': { tw: '包內語言', en: 'Languages in package', ja: 'パッケージ内の言語', ko: '패키지 내 언어', fr: 'Langues du paquet', de: 'Sprachen im Paket' },
+    '当前语言': { tw: '目前語言', en: 'Current language', ja: '現在の言語', ko: '현재 언어', fr: 'Langue actuelle', de: 'Aktuelle Sprache' },
+    '切换语言': { tw: '切換語言', en: 'Switch language', ja: '言語を切り替え', ko: '언어 전환', fr: 'Changer de langue', de: 'Sprache wechseln' },
+    '跟随系统（自动）': { tw: '跟隨系統（自動）', en: 'Follow system (auto)', ja: 'システムに従う（自動）', ko: '시스템 따르기(자동)', fr: 'Suivre le système (auto)', de: 'System folgen (auto)' },
+    '语言已切换': { tw: '語言已切換', en: 'Language switched', ja: '言語を切り替えました', ko: '언어를 전환했습니다', fr: 'Langue changée', de: 'Sprache gewechselt' },
+    '跟随系统': { tw: '跟隨系統', en: 'follows system', ja: 'システム連動', ko: '시스템 따름', fr: 'suit le système', de: 'folgt System' },
+    '同语族': { tw: '同語族', en: 'same family', ja: '同系統', ko: '동일 계열', fr: 'même famille', de: 'gleiche Familie' },
+    '手动指定': { tw: '手動指定', en: 'manual', ja: '手動指定', ko: '수동 지정', fr: 'manuel', de: 'manuell' },
+    '已锁定': { tw: '已鎖定', en: 'locked', ja: '固定', ko: '고정됨', fr: 'verrouillé', de: 'gesperrt' },
+    '标识': { tw: '識別碼', en: 'ID', ja: '識別子', ko: '식별자', fr: 'Identifiant', de: 'Kennung' },
+    '作者': { tw: '作者', en: 'Author', ja: '作者', ko: '제작자', fr: 'Auteur', de: 'Autor' },
+    '入口': { tw: '入口', en: 'Entry', ja: 'エントリー', ko: '진입점', fr: 'Entrée', de: 'Einstieg' },
+    '安装时间': { tw: '安裝時間', en: 'Installed', ja: 'インストール日時', ko: '설치 시각', fr: "Date d'installation", de: 'Installiert' },
+    '体积': { tw: '體積', en: 'Size', ja: 'サイズ', ko: '용량', fr: 'Taille', de: 'Größe' },
+    '完整性': { tw: '完整性', en: 'Integrity', ja: '整合性', ko: '무결성', fr: 'Intégrité', de: 'Integrität' },
+    '主页': { tw: '首頁', en: 'Homepage', ja: 'ホームページ', ko: '홈페이지', fr: "Page d'accueil", de: 'Startseite' },
+    'checksums.json 校验通过': { tw: 'checksums.json 校驗通過', en: 'checksums.json verified', ja: 'checksums.json 検証済み', ko: 'checksums.json 검증됨', fr: 'checksums.json vérifié', de: 'checksums.json geprüft' },
+    '未提供 checksums.json': { tw: '未提供 checksums.json', en: 'no checksums.json', ja: 'checksums.json なし', ko: 'checksums.json 없음', fr: 'checksums.json absent', de: 'kein checksums.json' },
     '扩展中心': { tw: '擴展中心', en: 'Extension Center', ja: '拡張センター', ko: '확장 센터', fr: "Centre d'extensions", de: 'Erweiterungszentrum' },
     '.mctoolbox · 无需改源码': { tw: '.mctoolbox · 免改原始碼', en: '.mctoolbox · no source edits', ja: '.mctoolbox · 本体改変なし', ko: '.mctoolbox · 소스 수정 불필요', fr: '.mctoolbox · sans modifier le code', de: '.mctoolbox · ohne Quellcode-Änderung' },
     '关闭': { tw: '關閉', en: 'Close', ja: '閉じる', ko: '닫기', fr: 'Fermer', de: 'Schließen' },
@@ -1458,10 +1827,10 @@
     '访问扩展声明过的外部 HTTPS 接口（AI / 翻译 / 网页）': { tw: '存取擴展宣告過的外部 HTTPS 介面（AI / 翻譯 / 網頁）', en: 'Call declared external HTTPS APIs (AI / translation / web)', ja: '宣言済みの外部 HTTPS API を呼び出す（AI / 翻訳 / Web）', ko: '선언된 외부 HTTPS API 호출(AI/번역/웹)', fr: 'Appeler les API HTTPS déclarées (IA / traduction / web)', de: 'Deklarierte HTTPS-APIs aufrufen (KI / Übersetzung / Web)' }
   };
 
-  var LANG_KEY = { 'zh-tw': 'tw', 'en-us': 'en', 'en-gb': 'en', 'ja-jp': 'ja', 'ko-kr': 'ko', 'fr-fr': 'fr', 'de-de': 'de' };
+  var LANG_KEY = { 'zh-cn': 'zh', 'zh-tw': 'tw', 'en-us': 'en', 'en-gb': 'en', 'ja-jp': 'ja', 'ko-kr': 'ko', 'fr-fr': 'fr', 'de-de': 'de' };
 
   function currentLangKey() {
-    var l = (document.documentElement.getAttribute('lang') || 'zh-CN').toLowerCase();
+    var l = (document.documentElement.getAttribute('lang') || 'zh-CN').toLowerCase().replace(/_/g, '-');
     return LANG_KEY[l] || 'zh';
   }
 
@@ -1507,6 +1876,8 @@
     if (typeof MutationObserver === 'undefined') return;
     new MutationObserver(function () {
       localizeNode(document.getElementById('extOverlay'));
+      // 系统语言变了，扩展卡片上的名字 / 描述要跟着换
+      try { render(); } catch (e) { }
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   }
 
@@ -1611,7 +1982,7 @@
         if (!p.enabled || !h) return;
         h.tools.forEach(function (t) {
           items.push('<button class="exttool" data-id="' + esc(id) + '" data-tool="' + esc(t.id) + '">' +
-            '<b>' + esc(t.title) + '</b><span>' + esc(p.name) + (t.desc ? ' · ' + esc(t.desc) : '') + '</span></button>');
+            '<b>' + esc(extToolTitle(p, t)) + '</b><span>' + esc(extText(p, 'name')) + (extToolDesc(p, t) ? ' · ' + esc(extToolDesc(p, t)) : '') + '</span></button>');
         });
       });
       toolsBox.innerHTML = items.length ? items.join('') :
@@ -1621,8 +1992,19 @@
     localizeNode(document.getElementById('extOverlay'));
   }
 
+  var LANG_SRC_LABEL = { system: '跟随系统', family: '同语族', manual: '手动指定', locked: '已锁定' };
+
   function cardHtml(p) {
     var st = state.hosts[p.id];
+    var dispName = extText(p, 'name');
+    var dispAuthor = extText(p, 'author');
+    var dispDesc = extText(p, 'description');
+    var pk = pickExtLang(p);
+    var langTag = '';
+    if (pk) {
+      langTag = '<span class="extlang" title="' + esc((LANG_LABEL[pk.code] || pk.code) + ' · ' + (T(LANG_SRC_LABEL[pk.src] || ''))) + '">' +
+        esc(pk.code) + ' · ' + esc(T(LANG_SRC_LABEL[pk.src] || '')) + '</span>';
+    }
     var status = '';
     if (p.enabled) {
       if (p.error) status = '<span class="exttag bad">加载失败</span>';
@@ -1636,11 +2018,11 @@
 
     return '<div class="extcard" data-id="' + esc(p.id) + '">' +
       '<div class="exttop">' +
-      (p.icon ? '<img class="exticon" src="' + p.icon + '" alt="">' : '<div class="exticon ph">' + esc(p.name.slice(0, 1)) + '</div>') +
-      '<div class="extmain"><div class="extname">' + esc(p.name) +
-      ' <span class="extver">v' + esc(p.version) + '</span>' + status + '</div>' +
-      '<div class="extmeta">' + esc(p.id) + ' · ' + esc(p.author) + '</div>' +
-      '<div class="extdesc">' + esc(p.description) + '</div>' +
+      (p.icon ? '<img class="exticon" src="' + p.icon + '" alt="">' : '<div class="exticon ph">' + esc(dispName.slice(0, 1)) + '</div>') +
+      '<div class="extmain"><div class="extname">' + esc(dispName) +
+      ' <span class="extver">v' + esc(p.version) + '</span>' + status + langTag + '</div>' +
+      '<div class="extmeta">' + esc(p.id) + ' · ' + esc(dispAuthor) + '</div>' +
+      '<div class="extdesc">' + esc(dispDesc) + '</div>' +
       '<div class="extmeta">权限 ' + perms + '</div></div></div>' +
       (p.error ? '<p class="exterr">' + esc(p.error) + '</p>' : '') +
       '<div class="extacts">' +
@@ -1748,7 +2130,7 @@
     this.hooks = hooks || {};
     this.zip = zip || null;
     this.tools = [];
-    this.i18n = { zh: {}, en: {} };
+    this.i18n = {};
     this.modules = {};
     this.closed = false;
     this.lang = 'js';
@@ -2006,16 +2388,13 @@
     };
 
     mc.i18n = {
-      add: function (zh, en) {
+      add: function (a, b) {
         self.need('i18n');
-        if (zh && typeof zh === 'object') Object.keys(zh).forEach(function (k) { self.i18n.zh[k] = String(zh[k]); });
-        if (en && typeof en === 'object') Object.keys(en).forEach(function (k) { self.i18n.en[k] = String(en[k]); });
+        addI18nTable(self.i18n, a);
+        addI18nTable(self.i18n, b);
       },
       t: function (key, def) {
-        var tbl = self.langCode() === 'en' ? self.i18n.en : self.i18n.zh;
-        var v = key && (tbl[key] !== undefined ? tbl[key] : self.i18n.zh[key]);
-        if (v === undefined || v === null) v = def != null ? def : (key || '');
-        return v;
+        return i18nLookup(self.rec, self.i18n, key, def);
       }
     };
 
@@ -2305,7 +2684,7 @@
   }
 
   function removePlugin(id) {
-    showDialog({ title: '卸载扩展', text: '确定卸载「' + state.plugins[id].name + '」？扩展保存的设置会一起清除。', fields: [], okText: '卸载' })
+    showDialog({ title: '卸载扩展', text: '确定卸载「' + extText(state.plugins[id], 'name') + '」？扩展保存的设置会一起清除。', fields: [], okText: '卸载' })
       .then(function (ok) {
         if (!ok) return;
         unloadPlugin(id);
@@ -2318,6 +2697,10 @@
             if (k && k.indexOf(prefix) === 0) keys.push(k);
           }
           keys.forEach(function (k) { localStorage.removeItem(k); });
+        } catch (e) { }
+        try {
+          localStorage.removeItem('mctbox.lang.' + id);
+          localStorage.removeItem('mctbox.langlock.' + id);
         } catch (e) { }
         dbDel(id).then(function () { render(); toast('已卸载'); });
       });
@@ -2356,10 +2739,15 @@
     }).then(function (pkg) {
       var m = pkg.manifest;
       var existing = state.plugins[m.id];
+      var dft = pkg.lang && pkg.lang.default ? pkg.lang.texts[pkg.lang.default] || {} : {};
+      var langInfo = pkg.lang
+        ? (pkg.lang.codes.length + ' 种语言（' + pkg.lang.codes.join('、') + '），默认 ' + pkg.lang.default)
+        : '—';
       var lines = [
-        '名称：' + m.name + '（v' + m.version + '）',
+        '名称：' + (dft.name || m.name) + '（v' + m.version + '）',
         '标识：' + m.id,
-        '作者：' + m.author,
+        '作者：' + (dft.author || m.author),
+        '语言：' + langInfo,
         '文件：' + pkg.files.length + ' 个，解压后 ' + fmtSize(pkg.unpacked),
         '权限：' + ((m.permissions || []).length ? m.permissions.join('、') : '无'),
         pkg.checksums ? '完整性：checksums.json 校验通过' : '完整性：未提供 checksums.json',
@@ -2385,7 +2773,8 @@
           hasChecksums: !!pkg.checksums,
           fileCount: pkg.files.length,
           size: pkg.bytes.length,
-          entry: m.entry
+          entry: m.entry,
+          lang: pkg.lang
         };
         return dbPut(rec).then(function () {
           state.plugins[m.id] = rec;
@@ -2418,26 +2807,47 @@
     return '<h4 class="extsec">API Key（只存在本机，不上传）</h4><ul class="extkeylist">' + rows + '</ul>';
   }
 
+  function langSection(p) {
+    if (!p.lang || !p.lang.codes || !p.lang.codes.length) return '';
+    var pk = pickExtLang(p);
+    var cur = langPref(p.id);
+    var opts = '<option value="system"' + (cur && cur !== 'system' ? '' : ' selected') + '>' + esc(T('跟随系统（自动）')) + '</option>';
+    p.lang.codes.forEach(function (c) {
+      opts += '<option value="' + esc(c) + '"' + (cur === c ? ' selected' : '') + '>' + esc(c + ' · ' + (LANG_LABEL[c] || c)) + '</option>';
+    });
+    var avail = p.lang.codes.map(function (c) { return '<code class="extperm">' + esc(c) + '</code>'; }).join(' ');
+    return '<h4 class="extsec">' + esc(T('界面语言')) + '</h4>' +
+      '<p class="extlangline">' + esc(T('包内语言')) + '：' + avail + '</p>' +
+      '<p class="extlangline">' + esc(T('当前语言')) + '：<code>' + esc(pk ? pk.code : '—') + '</code> · ' +
+      esc(pk ? T(LANG_SRC_LABEL[pk.src] || '') : '') + '（' + esc(pk ? (LANG_LABEL[pk.code] || '') : '') + '）</p>' +
+      '<label class="extfield">' + esc(T('切换语言')) +
+      '<select data-extlang>' + opts + '</select></label>';
+  }
+
   function showDetail(p) {
     var m = p.manifest;
+    var dispName = extText(p, 'name');
+    var dispDesc = extText(p, 'description');
+    var dispAuthor = extText(p, 'author');
     var perms = (m.permissions || []).map(function (k) {
-      return '<li><code>' + esc(k) + '</code> — ' + esc(PERMISSIONS[k]) + '</li>';
+      return '<li><code>' + esc(k) + '</code> — <span>' + esc(PERMISSIONS[k]) + '</span></li>';
     }).join('') || '<li class="extmuted">未声明任何权限</li>';
     var box = document.getElementById('extDialog');
     box.hidden = false;
     box.innerHTML =
       '<div class="extdlgbox extdetail">' +
-      '<h3>' + esc(m.name) + ' <span class="extver">v' + esc(m.version) + '</span></h3>' +
-      '<p class="extdlgtext">' + esc(m.description) + '</p>' +
+      '<h3>' + esc(dispName) + ' <span class="extver">v' + esc(m.version) + '</span></h3>' +
+      '<p class="extdlgtext">' + esc(dispDesc) + '</p>' +
       '<table class="exttable">' +
       '<tr><th>标识</th><td>' + esc(m.id) + '</td></tr>' +
-      '<tr><th>作者</th><td>' + esc(m.author) + '</td></tr>' +
+      '<tr><th>作者</th><td>' + esc(dispAuthor) + '</td></tr>' +
       '<tr><th>入口</th><td>' + ((m.engines && m.engines.length) ? m.engines.map(function (e) { return '<code>' + esc(e.lang + ' · ' + e.main) + '</code>'; }).join('<br>') : '<code>' + esc(m.entry) + '</code>') + '</td></tr>' +
       '<tr><th>安装时间</th><td>' + esc(p.installedAt) + '</td></tr>' +
       '<tr><th>体积</th><td>' + fmtSize(p.size) + ' / ' + (p.fileCount || 0) + ' 个文件</td></tr>' +
       '<tr><th>完整性</th><td>' + (p.hasChecksums ? 'checksums.json 校验通过' : '未提供 checksums.json') + '</td></tr>' +
       (m.homepage ? '<tr><th>主页</th><td>' + esc(m.homepage) + '</td></tr>' : '') +
       '</table>' +
+      langSection(p) +
       keyBox(m) +
       '<h4 class="extsec">权限</h4><ul class="extpermlist">' + perms + '</ul>' +
       (p.warnings && p.warnings.length ? '<h4 class="extsec">提示</h4><ul class="extpermlist">' + p.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' : '') +
@@ -2455,6 +2865,17 @@
         toast('已保存 ' + name);
       };
     });
+    localizeNode(box);
+    var langSel = box.querySelector('[data-extlang]');
+    if (langSel) {
+      langSel.onchange = function () {
+        var v = langSel.value;
+        setLangPref(p.id, v === 'system' ? '' : v);
+        render();
+        toast(T('语言已切换') + '：' + (v === 'system' ? T('跟随系统（自动）') : v));
+        showDetail(p);
+      };
+    }
     box.querySelector('[data-x="close"]').onclick = function () { box.hidden = true; box.innerHTML = ''; };
   }
 
@@ -2511,6 +2932,16 @@
     validateManifest: validateManifest,
     safeEntryPath: safeEntryPath,
     readPackage: readPackage,
+    readLangPack: readLangPack,
+    validateLangIndex: validateLangIndex,
+    validateLangFile: validateLangFile,
+    LANGS33: LANGS33,
+    LANG_LABEL: LANG_LABEL,
+    normLangCode: normLangCode,
+    systemLang: systemLang,
+    pickExtLang: pickExtLang,
+    extText: extText,
+    setLangPref: setLangPref,
     detectType: detectType,
     LuaHost: LuaHost,
     JSHost: JSHost,

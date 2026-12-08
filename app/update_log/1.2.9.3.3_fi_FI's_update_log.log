@@ -1,0 +1,22 @@
+MC工具箱 1.2.9.3.3 更新日志 · Suomi
+============================================================
+
+Tämä versio on paljon kevyempi ja korjaa kolme käyttöä haitanneita virheitä.
+
+[Chunk-näkymä toimii taas]
+Avattaessa tuli virhe "DecompressionStream ei tue deflate-raw". Chunk-ruudukko latautuu ja muokkautuu nyt normaalisti.
+
+[Skriptistudio ei ole enää tyhjä]
+Kankaalla näkyi vain "Aloita"-kortti eikä raahaus tehnyt mitään. Paletin napautus lisää solmun, jota voi siirtää, yhdistää ja muuttaa koodiksi.
+
+[Kelluvat painikkeet eivät peitä sisältöä]
+Oikean alakulman kolme painiketta peittivät listojen ja asetusten viimeiset rivit. Sisällölle on nyt turva-alue.
+
+[Täysi NBT-muokkaus]
+level.datia voi selata, muokata, poistaa ja laajentaa avain kerrallaan, tallentaa maailmaan ja viedä .nbt- tai JSON-muotoon.
+
+[Paljon pienempi lataus]
+Kymmeniä megatavuja aloitusanimaatiota poistettu: Android 142,5 MB → 105,3 MB, web 46,9 MB → 9,6 MB.
+
+[Käynnistyksessä vain tiedot]
+Jokainen käynnistys näyttää version muutokset. Piilota valinnoilla "Älä näytä tänään" tai "Älä näytä tässä versiossa" ja paina OK.

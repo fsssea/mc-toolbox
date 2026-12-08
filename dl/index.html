@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>MC工具箱 1.2.9.3.1 · 下载</title>
-<meta name="description" content="MC工具箱 1.2.9.3.1（经典版 BUILD 15）四端安装包下载：Android APK、Windows ZIP、Linux TAR.GZ / DEB、网页版 ZIP。内置汉化、文字索引、可视化编程与内置 Python。">
+<title>MC工具箱 1.2.9.4 · 下载</title>
+<meta name="description" content="MC工具箱 1.2.9.4（经典版 BUILD 20 · 公测 r4）四端安装包下载：Android APK、Windows ZIP、Linux TAR.GZ / DEB、网页版 ZIP。更新日志朗读改为软件内实时合成，33 种语言可读；扩展包语言包机制；新增粤语、四川话、河南话、东北话、陕西话方言朗读（默认关闭）。">
 <style>
 :root{--bg:#08090b;--panel:#0f1114;--line:#20242b;--txt:#e8eaed;--dim:#9aa2ad;--acc:#7ee787;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
 *{box-sizing:border-box}
@@ -40,8 +40,8 @@ footer a{color:var(--dim)}
 </style>
 </head>
 <body>
-<div class="warn" style="margin:18px 0"><b>1.2.1 已停用</b>：该版本缺少 API Key 校验，可绕过限制免费调用收费接口。请使用 1.2.4 及以上；旧版客户端不会自动更新，需手动覆盖安装。</div>
-<div class="warn" style="margin:18px 0;border-color:#7ad07b"><b>1.2.9.3.1 更新</b>：修掉可视化编程「点按钮没反应」；新增区块编辑器——看区块外观、逐格改方块、查 33 种语言官方名（改动只写进新存档）。</div>
+<div class="warn" style="margin:18px 0"><b>1.2.1 已停用</b>：该版本缺少 API Key 校验，可绕过限制免费调用收费接口。请使用 1.2.9.4；旧版客户端不会自动更新，需手动覆盖安装。</div>
+<div class="warn" style="margin:18px 0;border-color:#7ad07b"><b>1.2.9.4 更新</b>：更新日志的朗读改成软件内部实时合成，不再内置任何音频，33 种语言都能读；扩展包开始强制带语言包；新增粤语、四川话、河南话、东北话、陕西话方言朗读，<b>默认关闭</b>，给听不懂普通话的人用。</div>
 
 <div class="wrap">
   <div class="top">
@@ -54,78 +54,79 @@ footer a{color:var(--dim)}
     </nav>
   </div>
 
-  <p class="kicker">CLASSIC / BUILD 15</p>
-  <h1>MC工具箱 <em>1.2.9.3.1</em><br>区块能看了，也能改了。</h1>
-  <p class="lead">右下角新增「脚本工坊」：可视化页把开始、打印、变量、条件、循环、读写文件做成节点，拖拽连线就能运行；普通编程页内置代码编辑器，支持 JavaScript、Lua 5.3 和 Python 3.12。Python 解释器直接放进安装包，断网也能执行。</p>
+  <p class="kicker">CLASSIC / BUILD 20 · 公测 r4</p>
+  <h1>MC工具箱 <em>1.2.9.4</em><br>朗读在现场合成，方言也能读。</h1>
+  <p class="lead">更新日志的朗读不再打包录音，声音由 JS 在本机实时算出来：33 种语言全都能读，不联网、不调用系统语音、不上传文字。另外给听不懂普通话的人加了粤语、四川话、河南话、东北话、陕西话五种方言，默认不启用，在日志里手动选一次即可。扩展包这一版开始必须带 <span style="font-family:var(--mono)">lang/</span> 语言包。</p>
   <div class="meta">
-    <span class="chip">2026-12-05</span>
-    <span class="chip">1.2.9.3.1 · BUILD 15</span>
-    <span class="chip">Android versionCode 94</span>
+    <span class="chip">2026-12-09</span>
+    <span class="chip">1.2.9.4 · BUILD 20</span>
+    <span class="chip">Android versionCode 99</span>
     <span class="chip">Android · Windows · Linux</span>
   </div>
 
   <div class="card" id="android">
     <div>
       <h3>Android · APK</h3>
-      <div class="fn">MC-Toolbox-Classic-1.2.9.3.1-android.apk</div>
-      <div class="sz">com.doubao.mctoolbox · versionCode 94 · 含 33 种语言的启动动画（44 MB） · 142.5 MB · 单文件超过 GitHub 100 MiB 上限，改走分卷</div>
+      <div class="fn">MC-Toolbox-Classic-1.2.9.4-android.apk</div>
+      <div class="sz">com.doubao.mctoolbox · versionCode 99 · 99.2 MB · 单文件超过 GitHub 100 MiB 上限，改走分卷</div>
     </div>
-    <a class="btn" href="https://fsssea.github.io/mc-toolbox/dl/1.2.9.3/MC-Toolbox-Classic-1.2.9.3-android.apk" download>下载 APK</a>
+    <a class="btn" href="https://fsssea.github.io/mc-toolbox/dl/1.2.9.4/MC-Toolbox-Classic-1.2.9.4-android.apk" download>下载 APK</a>
   </div>
 
   <div class="card" id="windows">
     <div>
       <h3>Windows x64 · ZIP</h3>
-      <div class="fn">MC-Toolbox-Windows-1.2.9.3.1.zip</div>
-      <div class="sz">解压即用，无需安装 · 214.1 MB · 镜像分卷 ×3</div>
+      <div class="fn">MC-Toolbox-Windows-1.2.9.4.zip</div>
+      <div class="sz">解压即用，无需安装 · 171.3 MB · 镜像分卷 ×2</div>
     </div>
-    <a class="btn" href="https://fsssea.github.io/mc-toolbox/dl/1.2.9.3/">去镜像页（分卷）</a>
+    <a class="btn" href="https://fsssea.github.io/mc-toolbox/dl/1.2.9.4/">去镜像页（分卷）</a>
   </div>
 
   <div class="card" id="linux">
     <div>
       <h3>Linux x64 · TAR.GZ</h3>
-      <div class="fn">MC-Toolbox-Linux-1.2.9.3.1.tar.gz</div>
-      <div class="sz">解压后运行 ./MC工具箱 · 215.0 MB · 镜像分卷 ×3</div>
+      <div class="fn">MC-Toolbox-Linux-1.2.9.4.tar.gz</div>
+      <div class="sz">解压后运行 ./MC工具箱 · 171.5 MB · 镜像分卷 ×2</div>
     </div>
-    <a class="btn" href="https://fsssea.github.io/mc-toolbox/dl/1.2.9.3/">去镜像页（分卷）</a>
+    <a class="btn" href="https://fsssea.github.io/mc-toolbox/dl/1.2.9.4/">去镜像页（分卷）</a>
   </div>
 
   <div class="card" id="deb">
     <div>
       <h3>Linux x64 · DEB</h3>
-      <div class="fn">MC-Toolbox-Linux-1.2.9.3.1.deb</div>
-      <div class="sz">Debian / Ubuntu · dpkg -i 安装 · 178.0 MB · 镜像分卷 ×2</div>
+      <div class="fn">MC-Toolbox-Linux-1.2.9.4.deb</div>
+      <div class="sz">Debian / Ubuntu · dpkg -i 安装 · 74.1 MB（本版改用 zstd 压缩） · 单文件，无需分卷</div>
     </div>
-    <a class="btn sec" href="https://fsssea.github.io/mc-toolbox/dl/1.2.9.3/">去镜像页（分卷）</a>
+    <a class="btn sec" href="https://fsssea.github.io/mc-toolbox/dl/1.2.9.4/MC-Toolbox-Linux-1.2.9.4.deb" download>下载 DEB</a>
   </div>
 
   <div class="card" id="web">
     <div>
       <h3>网页版 · Web / PWA</h3>
-      <div class="fn">MC-Toolbox-Web-1.2.9.3.1.zip</div>
-      <div class="sz">解压双击 index.html，或在线打开 /app/ · 46.8 MB · 可安装为 PWA（含 33 支启动动画）</div>
+      <div class="fn">MC-Toolbox-Web-1.2.9.4.zip</div>
+      <div class="sz">解压双击 index.html，或在线打开 /app/ · 3.6 MB · 可安装为 PWA，离线可用</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn" href="./app/">在线打开</a>
-      <a class="btn sec" href="https://fsssea.github.io/mc-toolbox/dl/1.2.9.3/MC-Toolbox-Web-1.2.9.3.zip" download>下载 ZIP</a>
+      <a class="btn" href="../app/">在线打开</a>
+      <a class="btn sec" href="https://fsssea.github.io/mc-toolbox/dl/1.2.9.4/MC-Toolbox-Web-1.2.9.4.zip" download>下载 ZIP</a>
     </div>
   </div>
 
   <h2>SHA-256</h2>
-  <div class="sums">53f3de61fb12228eb4d96460cbde2e2a7902ccfa5c0ea7717e721d2775275b19  MC-Toolbox-Classic-1.2.9.3.1-android.apk
-5fdc9ed501318de6efd4aa5de22db9b193d73b4ea6314a613b0f6d400051b8fd  MC-Toolbox-Linux-1.2.9.3.1.deb
-680650148410bb7d972b9ca9fcf38888156f50ab4729959a16add4b0ce71599c  MC-Toolbox-Linux-1.2.9.3.1.tar.gz
-99c487b240e5d1f798f5bbeb87dfb243c0107e1669e98101b7113cb9f219af22  MC-Toolbox-Web-1.2.9.3.1.zip
-6661d1d1c46df65f117516c16f872d02ec21a057c398fb1ba0cd462762a750d5  MC-Toolbox-Windows-1.2.9.3.1.zip</div>
+  <div class="sums">aac8cd5cacdf1cd5b2c5ec24303e803e3033120e7c696fe098e8fab0e0381de2  MC-Toolbox-Classic-1.2.9.4-android.apk
+73960d1180d608bf43a6d66861d71dc792d5c850af8342321c53bf11bce76277  MC-Toolbox-Linux-1.2.9.4.deb
+87185c0f8523a3ca4a6266075523338f32f485794601d11e976e288bdb652e40  MC-Toolbox-Linux-1.2.9.4.tar.gz
+43a8d6f569e95296312a3e712aa75f0002ade83e8f04ce88571f15447811b6ca  MC-Toolbox-Web-1.2.9.4.zip
+d6abd686993d3681dd8945467a475fbc95ed8e7da4d512062687315ded4cd90c  MC-Toolbox-Windows-1.2.9.4.zip</div>
 
   <h2>安装提示</h2>
   <div class="note">
-    <b>Android</b>：最低 Android 8.0；完整存档转换首次运行会把运行时解压到应用私有目录，预留约 100 MB。<br>
+    <b>Android</b>：最低 Android 8.0；签名与 1.2.9.3.3 相同，可直接覆盖安装，versionCode 99 高于 97。<br>
     <b>Windows</b>：解压到任意目录，双击 <span style="font-family:var(--mono)">MC工具箱.exe</span>；数据在 <span style="font-family:var(--mono)">%APPDATA%\mcbe-toolbox</span>。<br>
     <b>Linux</b>：TAR.GZ 解压即用；DEB 用系统包管理器安装。需要 GTK3、NSS、libasound2 等常见依赖。<br>
-    <b>网页版</b>：直接开 <a href="./app/">/app/</a>，不下载也能用；需要离线可下 ZIP 或安装 PWA。<br>
-    <b>扩展</b>：右上角「扩展」→ 导入 <span style="font-family:var(--mono)">.mctoolbox</span>；包内必须有 <span style="font-family:var(--mono)">mctoolbox.json</span> 与入口 <span style="font-family:var(--mono)">.lua</span>。要接 AI / 翻译 / 网页接口，清单里加 <span style="font-family:var(--mono)">"permissions":["net.http"]</span> 与 <span style="font-family:var(--mono)">allowHosts</span>。 收费接口（AI / 翻译 / 私有站点）必须在 <span style="font-family:var(--mono)">apiKeys</span> 里绑定域名，由用户在「详情」里填自己的 Key；没填请求直接拒绝。
+    <b>网页版</b>：直接开 <a href="../app/">/app/</a>，不下载也能用；Service Worker 缓存名已改为 <span style="font-family:var(--mono)">mctoolbox-1.2.9.4r4</span>，首次打开会清旧缓存，若仍是旧版请强刷一次。<br>
+    <b>扩展</b>：1.2.9.4 起包内必须有 <span style="font-family:var(--mono)">lang/langs.json</span> 与至少一个语言文件，否则拒绝安装；补包方法见 <a href="../docs/">扩展开发文档</a> 第四章。<br>
+    <b>方言</b>：默认普通话。日志弹层底部选「粤语 / 四川话 / 河南话 / 东北话 / 陕西话」即生效，选择会记住；英文等非中文界面下不显示这一项。
   </div>
 
   <footer>

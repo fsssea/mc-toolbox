@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Suomi
+============================================================
+
+Tämä versio tuo kolme asiaa: julkaisutiedot syntetisoidaan sovelluksessa, laajennukset tukevat 33 kieltä ja kiinan murteilla lukeminen on lisätty niille, jotka eivät ymmärrä standardimandariinia.
+[Ei enää äänitiedostoja]
+Aiemmin jokaisella kielellä oli ogg: raskas ja rajoittui kiinteisiin lauseisiin. Tiedostot on poistettu; ääni lasketaan paikallisesti JavaScriptillä. Tämä on synteettinen ääni, ei tallenne.
+
+[Kaikki 33 kieltä lukevat]
+Aiemmin vain osalla kielistä oli tallenne, muilla oli kuollut nappi. Nyt kaikki tuetut kielet lukevat, myös arabia, thai ja hindi.
+
+[Täysin offline]
+Ei verkkoa, ei järjestelmän ääntä, ei tekstin lähetystä: toimii offline. Ensimmäisellä käynnillä luodaan ääni-ID, ja kaikki myöhemmät versiot käyttävät samaa ääntä.
+
+[Laajennukset puhuvat 33 kieltä]
+Jokaisessa Lua-/JS-laajennuksessa on nyt oltava lang/-kansio: langs.json ja vähintään yksi kielitiedosto, enintään 33. Nimi, kuvaus ja työkalujen otsikot seuraavat järjestelmän kieltä; jos sitä ei ole, paketista valitaan yksi laajennuksen ID:n perusteella ja se pysyy samana.
+
+[Kiinan murteet (oletuksena pois)]
+Lisätty kantoninkiina sekä Sichuanin, Henanin, koillis-Kiinan ja Shaanxin mandariini, kaikki sovelluksessa syntetisoituna, ilman verkkoa ja järjestelmän puhetta. Standardimandariini on edelleen oletus; murre kytkeytyy päälle vain, kun valitset sen julkaisuikkunasta, ja valinta muistetaan. Wu, min ja hakka puuttuvat vielä: ilman avointa merkki­kohtaista ääntämistaulukkoa liian moni sana luettaisiin väärin.
+

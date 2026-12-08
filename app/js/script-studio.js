@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.2.9.2';
+  var VERSION = '1.2.9.4';
   function t(x) { return window.MCBE_T ? window.MCBE_T(x) : x; }
   var BRIDGE = window.MCStudio || {};
   var GRAPH_KEY = 'mctoolbox.studio.graph.v2';
@@ -36,7 +36,7 @@
   var graph = { nodes: [], wires: [], seq: 1 };
   var view = {
     tab: 'visual', lang: 'js', pyReady: false, pyLoading: false,
-    nodes: {}, modal: null, world: null, svg: null, tempPath: null,
+    nodes: {}, modal: null, world: null, svg: null, canvas: null, tempPath: null,
     drag: null, wireStart: null, raf: 0
   };
   var codeStore = { js: '', lua: '', python: '' };
@@ -99,6 +99,7 @@
   }
   function consoleSys(text) { consolePrint(text, 'sys'); }
   function consoleErr(text) { consolePrint(text, 'err'); }
+  function consoleNotice(text) { consoleSys(text); }
 
   /* ---------------- 图数据 ---------------- */
   function newGraph() {
@@ -302,7 +303,7 @@
   }
 
   function startDrag(n, e) {
-    var el = nodeEl(n.id);
+    var el = nodeEl(n);
     if (!el) return;
     var r = el.getBoundingClientRect();
     view.drag = { n: n, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
@@ -312,7 +313,7 @@
   }
   function onDragMove(e) {
     if (!view.drag) return;
-    var d = view.drag, el = nodeEl(d.n.id), w = view.world.getBoundingClientRect();
+    var d = view.drag, el = nodeEl(d.n), w = view.world.getBoundingClientRect();
     d.n.x = Math.max(0, e.clientX - w.left - d.dx);
     d.n.y = Math.max(0, e.clientY - w.top - d.dy);
     el.style.left = d.n.x + 'px';
@@ -635,7 +636,7 @@
     root.id = 'msRoot';
     root.innerHTML = '<div class="ms-shell" role="dialog" aria-label="脚本工坊">' +
       '<div class="ms-head">' +
-        '<div class="ms-title">' + '脚本工坊' + ' <small>' + '1.2.9.2 · 可视化 + 内置 Python' + '</small></div>' +
+        '<div class="ms-title">' + '脚本工坊' + ' <small>' + '1.2.9.4 · 可视化 + 内置 Python' + '</small></div>' +
         '<div class="ms-tabs">' +
           '<button class="ms-tab on" data-tab="visual">可视化编程</button>' +
           '<button class="ms-tab" data-tab="code">普通编程</button>' +
@@ -646,7 +647,7 @@
         '<div class="ms-visual" data-pane="visual">' +
           '<div class="ms-visual-main">' +
           '<div class="ms-palette"><h4>添加节点</h4></div>' +
-          '<div style="flex:1;display:flex;flex-direction:column;min-width:0">' +
+          '<div class="ms-vis-col" style="flex:1;display:flex;flex-direction:column;min-width:0;min-height:0">' +
             '<div class="ms-vis-toolbar">' +
               '<select id="msVisLang"><option value="js">JavaScript</option><option value="lua">Lua</option></select>' +
               '<button id="msVisRun" class="primary">运行</button>' +
@@ -680,6 +681,7 @@
 
     view.modal = root;
     view.world = $('#msWorld', root);
+    view.canvas = document.getElementById('msCanvas');
     view.svg = $('#msWires', root);
     try {
       var savedLang = localStorage.getItem(LS_LANG);
@@ -692,11 +694,22 @@
       b.className = 'ms-block';
       b.innerHTML = esc(DEFS[type].title) + '<span>' + esc(DEFS[type].desc) + '</span>';
       b.addEventListener('click', function () {
-        var cr = $('#msCanvas').getBoundingClientRect();
-        var wr = view.world.getBoundingClientRect();
-        var x = Math.max(20, cr.left - wr.left + cr.width / 2 - 95 + (Math.random() * 60 - 30));
-        var y = Math.max(20, cr.top - wr.top + 80 + (Math.random() * 60 - 30));
+        var cv = document.getElementById('msCanvas');
+        var x = 16, y = 16;
+        if (cv) {
+          var vw = Math.max(cv.clientWidth, 220);
+          var vh = Math.max(cv.clientHeight, 220);
+          x = cv.scrollLeft + Math.max(12, vw / 2 - 95) + (Math.random() * 40 - 20);
+          y = cv.scrollTop + Math.max(20, Math.min(vh * 0.22, vh - 150)) + (Math.random() * 40 - 20);
+        } else {
+          x = 240 + (Math.random() * 40 - 20);
+          y = 90 + (Math.random() * 40 - 20);
+        }
+        x = Math.max(12, Math.min(x, 1400));
+        y = Math.max(12, Math.min(y, 860));
         addNode(type, x, y);
+        if (view.canvas) view.canvas.scrollLeft = Math.max(0, x - 60);
+        consoleNotice('已添加节点「' + DEFS[type].title + '」，双击节点可编辑内容。');
       });
       $('.ms-palette', root).appendChild(b);
     });

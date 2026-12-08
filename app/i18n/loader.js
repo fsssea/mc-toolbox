@@ -4,7 +4,7 @@
    上游新增/删除 src 文件时，同步维护下面的 FILES 列表。 */
 (function () {
   'use strict';
-  var V = '2026.11.21-90';
+  var V = '2026.12.03-116';
   var FILES = [
     'vendor/jszip.min.js',
     'vendor/json5.min.js',

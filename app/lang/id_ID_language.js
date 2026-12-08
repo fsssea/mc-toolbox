@@ -113,6 +113,8 @@
     "搜索 ID 或名称": "Cari ID atau nama",
     "只显示前 300 条，输入关键字可缩小范围": "Hanya 300 pertama; ketik untuk menyaring",
     "官方译名 · 跟随界面语言": "Nama resmi · mengikuti bahasa antarmuka",
-    "没有匹配的条目": "Tidak ada hasil"
+    "没有匹配的条目": "Tidak ada hasil",
+    "区块编辑": "Edit chunk",
+    "区块编辑器": "Editor chunk"
   };
 })();

@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Română
+============================================================
+
+Această versiune aduce trei lucruri: notele de versiune sunt sintetizate în aplicație, extensiile acceptă 33 de limbi și a fost adăugată citirea în dialecte chinezești pentru cei care nu înțeleg mandarina standard.
+[Fără fișiere audio]
+Înainte fiecare limbă avea un ogg: mare și limitat la fraze fixe. Acum acele fișiere au dispărut; sunetul este calculat local în JavaScript. Este o voce sintetică, nu o înregistrare.
+
+[Toate cele 33 de limbi citesc]
+Înainte doar unele limbi aveau înregistrare, iar restul afișau un buton inactiv. Acum citesc toate limbile acceptate, inclusiv arabă, thai și hindi.
+
+[Complet offline]
+Fără rețea, fără voce de sistem, fără trimitere de text: funcționează offline. La prima utilizare se creează un ID de voce, iar toate versiunile următoare păstrează aceeași voce.
+
+[Extensiile vorbesc 33 de limbi]
+Fiecare extensie Lua / JS trebuie să aibă acum un folder lang/: un langs.json și cel puțin un fișier de limbă, maximum 33. Numele, descrierea și titlurile instrumentelor urmează limba sistemului; dacă lipsește, se alege una din pachet după ID-ul extensiei și nu se mai schimbă.
+
+[Dialecte chinezești (oprite implicit)]
+Au fost adăugate cantoneza și mandarina din Sichuan, Henan, nord-est și Shaanxi, toate sintetizate în aplicație, fără rețea și fără vocea sistemului. Mandarina standard rămâne implicită; un dialect se activează doar dacă îl alegi în fereastra notelor, iar alegerea este reținută. Wu, min și hakka lipsesc încă: fără un tabel deschis de pronunție pe caracter, prea multe cuvinte ar fi citite greșit.
+

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>区块编辑器 · MC工具箱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-l">
+    <b>区块编辑器</b>
+    <small>1.2.9.4 · 基岩存档 db 里的区块</small>
+  </div>
+  <div class="bar-r">
+    <span id="state" class="state">未打开存档</span>
+    <button id="close" class="ghost" type="button">关闭</button>
+  </div>
+</header>
+
+<div id="warn" class="warn">
+  <b>改之前先备份。</b>这里直接改写存档 db 里的区块数据，一次保存就往日志里追加一条记录。
+  改错坐标、把基岩挖成空气、让方块悬空，都可能让这个存档进不去或大面积崩坏 —— <b>随意修改可能导致整个存档报废</b>。
+  保存永远生成一个新文件（<code>*-edited.mcworld</code>），原档不会被覆盖；确认没问题再替换进游戏。
+</div>
+
+<section id="openZone" class="open">
+  <div id="drop" class="drop">
+    <p><b>选择一个世界存档</b></p>
+    <p class="muted">.mcworld / .mctemplate / 含 db 文件夹的 .zip，全部本地解析，不上传。</p>
+    <p><button id="pick" class="primary" type="button">选择存档</button></p>
+    <input id="file" type="file" accept=".mcworld,.mctemplate,.zip,application/zip,*/*" hidden>
+  </div>
+  <div id="progress" class="progress" hidden>
+    <div class="pbar"><i id="pfill"></i></div>
+    <p id="plabel" class="muted">读取中…</p>
+    <p><button id="cancel" class="ghost" type="button">取消</button></p>
+  </div>
+</section>
+
+<section id="workspace" class="wrap" hidden>
+  <div class="col left">
+    <div class="pane-head">
+      <b>区块</b><span id="chunkCount" class="muted"></span>
+    </div>
+    <input id="q" class="search" type="search" placeholder="按坐标筛选，如 0,15 或 15">
+    <div id="chunkList" class="chunk-list"></div>
+  </div>
+
+  <div class="col right">
+    <div class="pane-head">
+      <b id="viewTitle">选一个区块</b>
+      <span class="spacer"></span>
+      <label class="field">模式
+        <select id="mode">
+          <option value="top">地表俯视</option>
+          <option value="layer">按 Y 切层</option>
+        </select>
+      </label>
+      <label class="field" id="yField" hidden>Y <input id="y" type="range" min="-64" max="319" value="64"><output id="yOut">64</output></label>
+      <label class="field">译名
+        <select id="locale"></select>
+      </label>
+    </div>
+
+    <div class="viewer">
+      <div class="canvas-wrap">
+        <canvas id="map" width="512" height="512"></canvas>
+        <div id="tip" class="tip"></div>
+      </div>
+      <div class="side">
+        <div id="hover" class="hover">把指针放到格子上，看这一格的方块。</div>
+        <div id="legend" class="legend"></div>
+      </div>
+    </div>
+
+    <div class="edit">
+      <div class="edit-row">
+        <span class="muted">放置方块</span>
+        <button id="pickBlock" class="primary" type="button">选方块</button>
+        <span id="pickedName" class="picked">未选</span>
+        <span class="spacer"></span>
+        <span id="editCount" class="muted">改动 0 格</span>
+        <button id="undo" class="ghost" type="button">撤销</button>
+        <button id="save" class="danger" type="button">保存为新存档</button>
+      </div>
+      <p id="editHint" class="muted">在「按 Y 切层」模式下点格子，就把选中的方块放到那一格。地表俯视只用来查看。</p>
+      <p id="saveState" class="save-state" hidden></p>
+    </div>
+  </div>
+</section>
+
+<dialog id="picker" class="picker">
+  <div class="picker-head">
+    <b>选一个方块</b>
+    <input id="blockQ" type="search" placeholder="搜 ID 或译名，如 stone / 石头">
+    <button id="pickerClose" class="ghost" type="button">关闭</button>
+  </div>
+  <div id="blockList" class="block-list"></div>
+</dialog>
+
+<script src="../../js/ext/fflate.min.js"></script>
+<script src="../worldtext/src/inflate.js"></script>
+<script src="../worldtext/src/nbt.js"></script>
+<script src="../worldtext/src/leveldb.js"></script>
+<script src="../worldtext/src/zip.js"></script>
+<script src="../worldtext/src/overview.js"></script>
+<script src="../worldtext/src/subchunk.js"></script>
+<script src="../worldtext/src/block-names.js"></script>
+<script src="../worldtext/src/text-index.js"></script>
+<script src="../worldtext/src/save.js"></script>
+<script src="../worldtext/src/open.js"></script>
+<script src="../../js/i18n-fallback.js"></script>
+<script src="src/chunk-edit.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

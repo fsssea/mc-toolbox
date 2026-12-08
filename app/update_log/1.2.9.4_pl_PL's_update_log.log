@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Polski
+============================================================
+
+Ta wersja zmienia trzy rzeczy: czytanie dziennika jest syntezowane w aplikacji, rozszerzenia obsługują 33 języki, a dla osób, które nie rozumieją standardowego mandaryńskiego, dodano czytanie w dialektach chińskich.
+[Koniec z plikami audio]
+Wcześniej każdy język miał plik ogg: duży i ograniczony do stałych zdań. Teraz te pliki zniknęły, dźwięk jest liczony lokalnie w JavaScripcie. To głos syntetyczny, nie nagranie.
+
+[Wszystkie 33 języki czytają]
+Wcześniej tylko część języków miała nagranie, reszta pokazywała martwy przycisk. Teraz czytają wszystkie obsługiwane języki, w tym arabski, tajski i hindi.
+
+[Całkowicie offline]
+Bez sieci, bez głosu systemowego i bez wysyłania tekstu: działa offline. Przed pierwszym użyciem powstaje identyfikator głosu i wszystkie wersje zachowują ten sam głos.
+
+[Rozszerzenia mówią w 33 językach]
+Każde rozszerzenie Lua / JS musi teraz mieć katalog lang/: plik langs.json i co najmniej jeden plik języka, maksymalnie 33. Nazwa, opis i tytuły narzędzi idą za językiem systemu; jeśli go brak, jeden jest wybierany z pakietu na podstawie ID i już się nie zmienia.
+
+[Dialekty chińskie (domyślnie wyłączone)]
+Dodano kantoński oraz mandaryński z Syczuanu, Henanu, północnego wschodu i Shaanxi — wszystko syntezowane w aplikacji, bez sieci i bez mowy systemowej. Domyślnie pozostaje standardowy mandaryński; dialekt włącza się tylko po wybraniu go w oknie dziennika, a wybór jest zapamiętywany. Wu, min i hakka jeszcze nie ma: bez otwartej tabeli wymowy dla każdego znaku zbyt wiele słów byłoby czytanych błędnie.
+

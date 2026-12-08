@@ -113,6 +113,8 @@
     "搜索 ID 或名称": "ID veya ad ara",
     "只显示前 300 条，输入关键字可缩小范围": "Yalnızca ilk 300; yazarak daraltın",
     "官方译名 · 跟随界面语言": "Resmî adlar · arayüz dilini izler",
-    "没有匹配的条目": "Eşleşen kayıt yok"
+    "没有匹配的条目": "Eşleşen kayıt yok",
+    "区块编辑": "Chunk düzenle",
+    "区块编辑器": "Chunk düzenleyici"
   };
 })();

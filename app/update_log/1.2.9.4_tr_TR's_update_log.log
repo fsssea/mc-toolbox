@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Türkçe
+============================================================
+
+Bu sürüm üç şey getiriyor: sürüm notları artık uygulama içinde sentezleniyor, eklentiler 33 dili destekliyor ve standart Mandarin'i anlamayanlar için Çince lehçelerinde okuma eklendi.
+[Artık ses dosyası yok]
+Önceki sürümler her dil için bir ogg taşıyordu: büyük ve sabit satırlarla sınırlıydı. O dosyalar kaldırıldı; ses yerelde JavaScript ile hesaplanıyor. Bu sentetik bir ses, kayıt değil.
+
+[33 dilin tamamı okuyor]
+Önceden yalnızca bazı dillerde kayıt vardı, gerisi ölü bir düğme gösteriyordu. Şimdi desteklenen tüm diller okuyor: Arapça, Tayca ve Hintçe dahil.
+
+[Tamamen çevrimdışı]
+Ağ yok, sistem sesi yok, metin yükleme yok: çevrimdışı çalışır. İlk açılışta bir ses kimliği oluşur ve sonraki sürümler aynı sesi kullanır.
+
+[Uzantılar 33 dil konuşuyor]
+Her Lua / JS uzantısı artık bir lang/ klasörü içermeli: bir langs.json ve en az bir dil dosyası, en fazla 33. Ad, açıklama ve araç başlıkları sistem dilini izler; dil yoksa uzantı kimliğine göre paketten biri sabit seçilir ve bir daha değişmez.
+
+[Çince lehçeleri (varsayılan olarak kapalı)]
+Kantonca ile Sichuan, Henan, Kuzeydoğu ve Shaanxi Mandarin'i eklendi; hepsi uygulama içinde, ağ ve sistem sesi olmadan sentezleniyor. Varsayılan standart Mandarin olarak kalıyor; bir lehçe yalnızca sürüm notları panelinden seçildiğinde devreye giriyor ve seçim hatırlanıyor. Wu, Min ve Hakka henüz yok: karakter bazında açık bir okunuş tablosu olmadan çok fazla kelime yanlış okunurdu.
+

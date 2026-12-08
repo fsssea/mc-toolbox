@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <title>MC工具箱</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="studio.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0f15">
 </head>
@@ -13,6 +14,7 @@
   <div class="hdrtop">
     <h1>MC工具箱</h1>
     <div class="hdrctl">
+      <button id="btnExt" class="ghost extbtn" title="扩展中心：.mctoolbox + Lua 扩展">扩展</button>
       <button id="btnSfx" class="ghost sfxbtn" title="按钮音效开关">音效开</button>
       <button id="btnFull" class="ghost fullbtn" title="投屏 / 大屏全屏">全屏</button>
       <select id="themeSel" class="themesel" aria-label="Theme"></select>
@@ -29,6 +31,7 @@
   <section class="picker">
     <button id="pickBtn">选择文件</button>
     <button id="btnAppStore" class="ghost">应用存储</button>
+    <button id="btnToolHub" class="ghost" title="工具中心：23 个离线工具，含文字索引">工具中心</button>
     <input type="file" id="fileInput" multiple accept=".mcpack,.mcaddon,.mcworld,.mctemplate,.brarchive,.mcstructure,.zip,*/*">
   </section>
   <p class="fname"><span id="fileName">未选择文件</span> <span id="typeBadge" class="badge"></span></p>
@@ -66,11 +69,33 @@
 </main>
 
 <div id="modal" class="modal"><div id="modalBody" class="modalbox"></div></div>
-<script src="assets_app.js?v=1.1.0a"></script>
+<script src="js/lang-resolve.js?v=1.2.9.4"></script>
+<script src="js/tts/tts-core.js?v=1.2.9.4"></script>
+<script src="js/tts/tts-langs-a.js?v=1.2.9.4"></script>
+<script src="js/tts/tts-langs-b.js?v=1.2.9.4r4"></script>
+<script src="js/tts/tts-dialects.js?v=1.2.9.4r4"></script>
+<script src="js/tts/tts-data.js?v=1.2.9.4"></script>
+<script src="js/tts/tts.js?v=1.2.9.4"></script>
+<script src="js/update-log-data.js?v=1.2.9.4"></script>
+<script src="js/update-log.js?v=1.2.9.4r4"></script>
+<script src="js/version-gate.js"></script>
+<!-- 语言包：lang/ 目录，每种语言一个文件，由 loader.js 同步加载 -->
+<script src="lang/loader.js"></script>
+<script src="js/i18n-extra.js"></script>
+<script src="assets_app.js?v=1.2.9.4"></script>
+<script src="js/i18n-fallback.js?v=1.2.9.4"></script>
 <script src="js/api-docs.js"></script>
 <script src="js/script-inspector.js"></script>
+<script src="js/tools-worldtext.js"></script>
+<script src="js/tools-chunkedit.js"></script>
+<script src="js/nbt-inline.js?v=1.2.9.4"></script>
+<script src="js/vanilla-table.js"></script>
 <script src="js/addon-i18n.js"></script>
 <script src="editor-wrap.js"></script>
 <script src="js/pwa.js"></script>
+<script src="js/ext/fengari-web.js"></script>
+<script src="js/ext/jszip.min.js"></script>
+<script src="js/ext/mctoolbox-ext.js"></script>
+<script src="js/script-studio.js"></script>
 </body>
 </html>

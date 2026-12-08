@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Tiếng Việt
+============================================================
+
+Bản này mang ba điều: ghi chú cập nhật được tổng hợp ngay trong ứng dụng, tiện ích hỗ trợ 33 ngôn ngữ, và có thêm phần đọc bằng tiếng địa phương Trung Quốc cho người không nghe được tiếng Phổ thông chuẩn.
+[Không còn tệp âm thanh]
+Trước đây mỗi ngôn ngữ đều kèm một tệp ogg: nặng và chỉ đọc được câu cố định. Giờ các tệp đó đã bỏ hết; âm thanh được tính cục bộ bằng JavaScript. Đây là giọng tổng hợp, không phải bản thu.
+
+[Cả 33 ngôn ngữ đều đọc]
+Trước chỉ một số ngôn ngữ có bản thu, còn lại nút bị mờ. Nay mọi ngôn ngữ được hỗ trợ đều đọc, gồm tiếng Ả Rập, Thái và Hindi.
+
+[Hoàn toàn ngoại tuyến]
+Không mạng, không giọng hệ thống, không tải văn bản lên: vẫn chạy khi mất mạng. Lần đầu dùng sẽ tạo một mã giọng và mọi bản sau giữ nguyên giọng đó.
+
+[Tiện ích nói 33 ngôn ngữ]
+Mỗi tiện ích Lua / JS nay phải có thư mục lang/: một tệp langs.json và ít nhất một tệp ngôn ngữ, tối đa 33. Tên, mô tả và tiêu đề công cụ đi theo ngôn ngữ hệ thống; nếu thiếu, một ngôn ngữ được chọn cố định theo ID tiện ích và không đổi nữa.
+
+[Tiếng địa phương Trung Quốc (mặc định tắt)]
+Đã thêm tiếng Quảng Đông cùng tiếng Phổ thông Tứ Xuyên, Hà Nam, Đông Bắc và Thiểm Tây, tất cả tổng hợp trong ứng dụng, không mạng và không dùng giọng hệ thống. Tiếng Phổ thông chuẩn vẫn là mặc định; tiếng địa phương chỉ bật khi bạn chọn trong bảng ghi chú, và lựa chọn được ghi nhớ. Tiếng Ngô, Mân và Khách Gia chưa có: thiếu bảng phiên âm mở theo từng chữ nên sẽ đọc sai quá nhiều từ.
+

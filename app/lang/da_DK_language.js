@@ -113,6 +113,8 @@
     "搜索 ID 或名称": "Søg ID eller navn",
     "只显示前 300 条，输入关键字可缩小范围": "Kun de første 300; skriv for at filtrere",
     "官方译名 · 跟随界面语言": "Officielle navne · følger grænsefladesproget",
-    "没有匹配的条目": "Ingen resultater"
+    "没有匹配的条目": "Ingen resultater",
+    "区块编辑": "Rediger chunk",
+    "区块编辑器": "Chunk-editor"
   };
 })();

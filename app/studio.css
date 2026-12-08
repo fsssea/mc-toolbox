@@ -37,8 +37,8 @@
 .ms-body { flex: 1 1 auto; min-height: 0; display: flex; }
 
 /* ---------- 可视化 ---------- */
-.ms-visual { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.ms-visual-main { flex: 1 1 auto; display: flex; min-height: 0; }
+.ms-visual { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.ms-visual-main { flex: 1 1 auto; display: flex; min-height: 0; min-width: 0; }
 .ms-palette {
   width: 172px; flex: 0 0 172px; border-right: 1px solid var(--line,#2a2f38);
   padding: 10px 8px; overflow: auto; background: var(--panel,#14171c);
@@ -51,7 +51,7 @@
 }
 .ms-block span { display: block; color: var(--sub,#8b93a1); font-size: 10.5px; margin-top: 2px; }
 .ms-canvas {
-  flex: 1 1 auto; position: relative; overflow: auto; min-width: 0;
+  flex: 1 1 auto; position: relative; overflow: auto; min-width: 0; min-height: 0; width: 100%;
   background:
     linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px),
@@ -141,4 +141,26 @@
   .ms-title small { display: none; }
   .ms-fab { bottom: calc(76px + env(safe-area-inset-bottom)); right: 12px; }
 }
+
+/* 手机竖屏：节点面板改成顶部横向条，画布独占剩下的高度。
+   以前面板 128px + 画布 1600px 会把画布撑到屏幕外，节点落在看不见的地方，
+   看起来就像“点按钮没反应”。 */
+@media (max-width: 560px) {
+  .ms-visual-main { flex-direction: column; }
+  .ms-vis-col { min-height: 0; }
+  .ms-palette {
+    width: 100%; flex: 0 0 auto; display: flex; gap: 6px; align-items: center;
+    overflow-x: auto; overflow-y: hidden; padding: 7px 8px;
+    border-right: 0; border-bottom: 1px solid var(--line,#2a2f38); -webkit-overflow-scrolling: touch;
+  }
+  .ms-palette h4 { display: none; }
+  .ms-block { width: auto; flex: 0 0 auto; margin: 0; white-space: nowrap; padding: 7px 10px; }
+  .ms-block span { display: none; }
+  .ms-hint { font-size: 10.5px; }
+  .ms-console { height: 84px; flex-basis: 84px; }
+}
 .ms-tip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--sub,#8b93a1); }
+/* 触摸拖动：节点本身必须吃掉手势，否则 Android 上会先滚动画布再 pointercancel */
+.ms-node { touch-action: none; }
+.ms-node-body input, .ms-node-body textarea, .ms-node-body select { touch-action: auto; }
+.ms-canvas { overscroll-behavior: contain; }

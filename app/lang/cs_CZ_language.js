@@ -113,6 +113,8 @@
     "搜索 ID 或名称": "Hledat ID nebo název",
     "只显示前 300 条，输入关键字可缩小范围": "Jen prvních 300; psaním zúžíte",
     "官方译名 · 跟随界面语言": "Oficiální názvy · podle jazyka rozhraní",
-    "没有匹配的条目": "Žádné výsledky"
+    "没有匹配的条目": "Žádné výsledky",
+    "区块编辑": "Upravit chunk",
+    "区块编辑器": "Editor chunků"
   };
 })();

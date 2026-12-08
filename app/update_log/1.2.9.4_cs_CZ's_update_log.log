@@ -1,0 +1,19 @@
+MC工具箱 1.2.9.4 更新日志 · Čeština
+============================================================
+
+Tato verze přináší tři věci: poznámky k verzi se syntetizují v aplikaci, rozšíření podporují 33 jazyků a pro ty, kdo nerozumí standardní mandarínštině, přibylo čtení v čínských dialektech.
+[Už žádné zvukové soubory]
+Dříve měl každý jazyk ogg: velký a omezený na pevné věty. Ty soubory jsou pryč; zvuk se počítá lokálně v JavaScriptu. Je to syntetický hlas, ne nahrávka.
+
+[Čte všech 33 jazyků]
+Dříve mělo nahrávku jen několik jazyků, ostatní ukazovaly mrtvé tlačítko. Nyní čtou všechny podporované jazyky, včetně arabštiny, thajštiny a hindštiny.
+
+[Plně offline]
+Žádná síť, žádný systémový hlas, žádné odesílání textu: funguje offline. Při prvním spuštění vznikne ID hlasu a všechny další verze používají stejný hlas.
+
+[Rozšíření mluví 33 jazyky]
+Každé rozšíření Lua / JS teď musí mít složku lang/: soubor langs.json a alespoň jeden jazykový soubor, nejvýše 33. Název, popis a názvy nástrojů sledují jazyk systému; pokud chybí, vybere se z balíčku jeden podle ID rozšíření a už se nemění.
+
+[Čínské dialekty (ve výchozím stavu vypnuto)]
+Přidána kantonština a mandarínština ze S'-čchuanu, Che-nanu, severovýchodu a Šen-si, vše syntetizované v aplikaci, bez sítě a bez systémového hlasu. Výchozí zůstává standardní mandarínština; dialekt se zapne jen po výběru v okně poznámek a volba se pamatuje. Wu, min a hakka zatím chybí: bez otevřené tabulky výslovnosti pro každý znak by se příliš mnoho slov četlo špatně.
+

@@ -1,0 +1,22 @@
+MC工具箱 1.2.9.3.3 更新日志 · Türkçe
+============================================================
+
+Bu sürüm çok daha küçük ve kullanımı zorlaştıran üç sorunu gideriyor.
+
+[Chunk görünümü yeniden çalışıyor]
+Açılırken "DecompressionStream deflate-raw desteklemiyor" hatası veriyordu. Chunk ızgarası artık normal yükleniyor ve düzenleniyor.
+
+[Betik stüdyosu artık boş değil]
+Tuval yalnızca bir «Başlat» kartı gösteriyordu, sürükleme işe yaramıyordu. Palete dokunmak taşınabilen, bağlanabilen ve koda dönüşen bir düğüm ekler.
+
+[Yüzen düğmeler artık içeriği kapatmıyor]
+Sağ alttaki üç düğme listelerin ve ayarların son satırlarını gizliyordu. İçerik artık güvenli alan bırakıyor.
+
+[Tam NBT düzenleme]
+level.dat anahtar anahtar gezilebilir, değiştirilebilir, silinebilir ve genişletilebilir; dünyaya geri yazılır, .nbt veya JSON olarak dışa aktarılır.
+
+[Çok daha küçük indirme]
+Onlarca MB açılış animasyonu kaldırıldı: Android 142,5 MB → 105,3 MB, web 46,9 MB → 9,6 MB.
+
+[Açılışta yalnızca sürüm notları]
+Her açılışta sürümdeki değişiklikler gösterilir. «Bugün gösterme» veya «Bu sürüm için gösterme» ile gizleyip Tamam’a dokunun.

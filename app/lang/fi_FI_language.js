@@ -113,6 +113,8 @@
     "搜索 ID 或名称": "Hae ID tai nimi",
     "只显示前 300 条，输入关键字可缩小范围": "Vain ensimmäiset 300; kirjoita rajataaksesi",
     "官方译名 · 跟随界面语言": "Viralliset nimet · seuraa käyttöliittymän kieltä",
-    "没有匹配的条目": "Ei osumia"
+    "没有匹配的条目": "Ei osumia",
+    "区块编辑": "Muokkaa chunkia",
+    "区块编辑器": "Chunk-editori"
   };
 })();

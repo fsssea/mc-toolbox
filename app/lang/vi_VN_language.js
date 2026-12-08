@@ -113,6 +113,8 @@
     "搜索 ID 或名称": "Tìm ID hoặc tên",
     "只显示前 300 条，输入关键字可缩小范围": "Chỉ 300 mục đầu; nhập để lọc",
     "官方译名 · 跟随界面语言": "Tên chính thức · theo ngôn ngữ giao diện",
-    "没有匹配的条目": "Không có kết quả"
+    "没有匹配的条目": "Không có kết quả",
+    "区块编辑": "Sửa chunk",
+    "区块编辑器": "Trình sửa chunk"
   };
 })();

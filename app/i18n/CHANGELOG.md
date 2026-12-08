@@ -4,6 +4,132 @@
 
 [English](CHANGELOG_en.md)
 
+## 2026.12.03-116（2026-12-03）
+
+### 修复
+
+- BTA6 保镖目标的秒数倒计时使用已有译文，通用任务时限按原规则显示。
+- BTA6 守卫岗位目标使用已有译文显示剩余秒数，保留原任务时限和奖酬规则。
+- BTA6 钱包打包完成通知复用已有译文，保留总打包金额。
+- BTA6 银行存取款的「全部」金额选项使用已有译文，保留金额和选项顺序。
+- BTA6 银行交易记录复用已有交易类型译文，保留日期、金额和备注。
+- BTA6 银行存取款成功通知复用已有译文，保留申请金额和通知顺序。
+- BTA6 银行转账成功通知按收件人复用已有译文，保留金额和对方玩家名。
+
+## 2026.12.02-109（2026-12-02）
+
+### 修复
+
+- BTA6 士兵状态表单的「无指挥官」字段复用已有译文，缺译时沿用作者语言。
+- BTA6 地图开场的欢迎打字动画逐帧显示已有译文，保留原时序和光标。
+- BTA6 重生的医疗账单副标题复用已有译文，显示实际扣款金额。
+- BTA6 解锁成就时，奖励副标题会使用已有译文并保留金额格式。
+- BTA6 VIP 护送动作栏使用已有句式译文，保留地点原名、方向、距离和倒计时。
+- BTA6 手机地图、GPS 与护送动作栏会翻译身份已核实的银行和警局，保留玩家自定义地名。
+
+## 2026.12.01-103（2026-12-01）
+
+### 修复
+
+- BTA6 2.7.0 转换后的队伍按钮不再生成非法 JavaScript。备用标题、聊天和 HUD 五行面板保留原有显示行为与排版。
+- BTA6 动态文案复用已有译文，包括工资、当前职业、HUD 日期、每日奖励、声望、录用通知、钱包拆钞、值班动作栏和升星通知。升星原因在确认原键归属时复用译文，无法确认时保留作者原文。
+- BTA6 士兵表单保留翻译参数和作者语言回退。商店商品名称与价格一同显示时可使用已有译文，覆盖同 ID 物品和家具方块。
+- 载具工坊 Ore UI 中确认用于只读显示的文本可进入本地化。可写字段和逻辑值保留原行为。
+- 五号化合物的成就路由标记保留在译文之外，分号前的任务短语可复用译文。
+
+## 2026.11.23-102（2026-11-23）
+
+### 修复
+
+- 五号化合物奖励说明的箭头或颜色变化后，先查找整句译文，再尝试拆分冒号标签。没有整句译文的动态数值标签仍按原规则翻译。
+
+## 2026.11.23-101（2026-11-23）
+
+### 修复
+
+- 五号化合物的数值标签可单独翻译说明模板中的后缀，包括 `Depth`、`Distance`、`Ticks`、`Rings` 和 `Rise`。只登记实际参与占位符替换的说明表，沿用已有语言键。
+
+## 2026.11.23-100（2026-11-23）
+
+### 修复
+
+- 五号化合物打开精通手册时，每个按钮的分段匹配会反复扫描整个脚本词库，触发 Watchdog 中断。运行时按片段开头筛选词库，顺序匹配句式，并且只翻译最终采用的参数。
+
+## 2026.11.23-99（2026-11-23）
+
+### 修复
+
+- 升级说明中的冒号主题可单独翻译。跨脚本共用的主题沿用已有语言键，并在当前脚本登记，避免先打开升级界面时回退到英文。 ([#163](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/163))
+
+## 2026.11.23-98（2026-11-23）
+
+### 修复
+
+- 只放回译文后再转换时，几千条纯文字的对齐会在每个格子上做词关联，浏览器主线程连续算几分钟，页面显示没有响应。长系列只按占位符和长度对齐，扫描中途把控制权交回页面 ([#162](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/162))
+
+## 2026.11.23-97（2026-11-23）
+
+### 修复
+
+- 只放回译文后再转换时，每一条新句子都会把同一系列的旧键全部重算一遍。系列有几千条时，扫描会停在界面和脚本文件上。现在按序号就近认领，特征对不上的仍不认 ([#161](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/161))
+
+## 2026.11.23-96（2026-11-23）
+
+### 修复
+
+- 适应者学习监控里，`% learned` 在换行被收成空格后把整行吞掉，`已学会` 跑到说明前面，进度条也不再单独一行。每一行自己能译完时保留原来的换行 ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+- 挑战目标前面有颜色码时，`with … selected` 会把 `- Goal:` 吞进参数，译成“选中深潜时，- Goal: …”。去掉颜色码后再对，目标句和 `blocks swum underwater` 分开翻译 ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+- 能力档案折页把连续空格收成一个，`DOSSIER 01 / ALL POWERS` 和 `Scroll to browse powers` 对不上，只剩末尾的 powers。句式再记一份收过空格的 ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+- 档案一页从句子中间开始时，以句号分开的句子单独登记。同一行里已经写完的句子先翻译，跨到下一页的半句仍留在原文 ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+- 动作栏状态 `ready`、学习监控的 `LOCKED` / `RETAINED` 会登记。进度条后面没有别的单词时，这个状态词也能对上 ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+- 动作栏按技能名切掉消息开头时，`Blink` 会切进 `Blinked`，玩家看到 `ed 5 blocks!`。技能名后面必须是词边界 ([#160](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/160))
+
+## 2026.11.23-95（2026-11-23）
+
+### 修复
+
+- 手册续页在标题后面加上 ` (continued)` 后，原来的标题对不上。括号里的词会登记，标题先按原文对上 ([#159](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/159))
+- 能力档案按 62 列把空格换成换行，长说明被从句子中间切开。连续的非空行会用空格拼回去再对 ([#159](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/159))
+- 适应者学习进度 `0% learned` 在百分号收进参数后，剩下的 `learned` 被当成不是句子。现在会登记 ([#159](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/159))
+- 授权按钮前面的 `+ ` 让 `GRANT … to …` 对不上。前缀留下，后面的句子照常翻译 ([#159](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/159))
+
+## 2026.11.23-94（2026-11-23）
+
+### 修复
+
+- 创造栏里隐藏、但名字带颜色码的物品（浩克技能物品 `Hulk · Calm Down` 等）会拿在手里给玩家看。这些名字现在照常提取，没有颜色码的技术物品仍然跳过 ([#158](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/158))
+- 奖品说明后面拼的 ` · 300s` 让整句对不上。先翻译前面的说明 ([#158](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/158))
+- 奖励行里的 `Lucky Shot - Luck 1` 在外层句式的参数里对不上。参数再翻译时不再被外层匹配挡住 ([#158](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/158))
+- 带参数的句子里其余的 `%`（如 `train 20% → 80%`）不再写成 `%%`，自定义表单里不会画出两个百分号 ([#158](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/158))
+
+## 2026.11.22-93（2026-11-22）
+
+### 修复
+
+- `prefix + "_seconds"`、`kind + "Push"` 这类贴在编号上的碎片被登记成句式（`%1$s_seconds`、`%1$sPush`）。没有空格的编号碎片不再登记 ([#157](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/157))
+- 招式说明表的键名（如 `pull`、`push`）在数值行上显示成 `Pull`、`Push`。这些标签现在会登记，`Pull: 0.3` 能对上 ([#157](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/157))
+
+## 2026.11.22-92（2026-11-22）
+
+### 修复
+
+- 挑战目标再被一条以句号结尾的 `- Goal:` 从句号处切开，后面的整句目标对不上自己的句式，留在原文里。句号改算进参数后再对一次 ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+- `%1$s power`、`%1$s unlocked from this power` 这类短句式会从词中间切开按钮和说明（`About your power`、`Not unlocked from this power`）。整句已经登记时按整句对上 ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+- 招式数值后面的 `health`、`blocks`、`seconds` 留在原文里。这些单位会登记，`3 health` 这种数值加单位能对上 ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+- `How long {x} lasts before ending.` 要等运行时把 `{x}` 换掉才显示，带花括号的原文对不上。换成具体词之后按句式对上，换进去的词也登记 ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+- 升级说明用 `I → II` 而不是阿拉伯数字时，冒号前的名称也会登记 ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+- `${n}%` 写进带参数的译文后变成 `%%`，自定义表单里两个百分号都会画出来。这一个百分号留在参数里 ([#156](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/156))
+
+## 2026.11.22-91（2026-11-22）
+
+### 修复
+
+- 自定义表单先把正文存起来、再交给真正的表单时，整段说明只登记成一条句式，短按钮名会把后面的句子吞掉。现在每一行说明单独登记，浅色背景把 `§8` 换成 `§7` 之后也能对上 ([#155](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/155))
+- 技能动作栏把名字、技能名和 `§a [READY]`（或 `§7 [3s]`）拼成一行时对不上。状态文字会登记，整行按段翻译 ([#155](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/155))
+- 挑战目标前面的 `- Goal:` 会把整句目标吞进参数；现在改用更具体的句式，目标说明不再留在原文里 ([#155](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/155))
+- 人格按钮（如 `§aManiac challenges`）去掉颜色码后只剩一个小写词，以前不登记 ([#155](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/155))
+- 升级说明用 `2 to 3` 或 `25 resource` 而不是箭头时，冒号前的名称也会登记，`Applies to:` 后面的名称能对上 ([#155](https://github.com/zanesu154-rgb/tianji-turn-addon/pull/155))
+
 ## 2026.11.21-90（2026-11-21）
 
 ### 改进

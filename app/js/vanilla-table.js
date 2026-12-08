@@ -1,5 +1,5 @@
 /*!
- * MC工具箱 1.2.9.2 · 原版物品表
+ * MC工具箱 1.2.9.4 · 原版物品表
  * 数据：assets/lang/vanilla/（ids.js + 33 份 <locale>_items.js）
  * 名称全部来自官方语言文件（Mojang/bedrock-samples；6 种基岩版未提供的语言用官方 Java 语言文件），
  * 不使用任何在线翻译。

@@ -113,6 +113,8 @@
     "搜索 ID 或名称": "Keresés ID vagy név szerint",
     "只显示前 300 条，输入关键字可缩小范围": "Csak az első 300; írjon a szűkítéshez",
     "官方译名 · 跟随界面语言": "Hivatalos nevek · a felület nyelvét követi",
-    "没有匹配的条目": "Nincs találat"
+    "没有匹配的条目": "Nincs találat",
+    "区块编辑": "Chunk szerkesztése",
+    "区块编辑器": "Chunk szerkesztő"
   };
 })();

@@ -1,0 +1,22 @@
+MC工具箱 1.2.9.3.3 更新日志 · Svenska
+============================================================
+
+Den här versionen är mycket mindre och rättar tre fel som störde användningen.
+
+[Chunkvyn fungerar igen]
+Vid öppning kom "DecompressionStream stöder inte deflate-raw". Chunkrutnätet läses och redigeras nu normalt.
+
+[Skriptstudion är inte längre tom]
+Duken visade bara ett "Start"-kort och dragning gjorde inget. Tryck på paletten lägger till en nod som kan flyttas, kopplas och göras om till kod.
+
+[Flytande knappar täcker inte längre innehåll]
+De tre knapparna nere till höger dolde sista raderna i listor och inställningar. Innehållet har nu en säker yta.
+
+[Full NBT-redigering]
+level.dat kan bläddras, ändras, tas bort och byggas ut nyckel för nyckel, sparas tillbaka och exporteras som .nbt eller JSON.
+
+[Mycket mindre nedladdning]
+Tiotals MB startanimation är borta: Android 142,5 MB till 105,3 MB, webb 46,9 MB till 9,6 MB.
+
+[Bara versionsinfo vid start]
+Varje start visar vad som ändrats. Dölj med "Visa inte idag" eller "Visa inte för den här versionen" och tryck OK.

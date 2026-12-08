@@ -1,0 +1,22 @@
+MC工具箱 1.2.9.3.3 更新日志 · English (UK)
+============================================================
+
+This build is much smaller, and three issues that got in the way are fixed.
+
+[Chunk view works again]
+Opening the chunk view used to fail with "DecompressionStream does not support deflate-raw". The chunk grid now loads and edits normally.
+
+[Script studio is no longer blank]
+The canvas used to show a single "Start" card and dragging did nothing. Tapping a palette item now adds a node you can move, wire and compile.
+
+[Floating buttons no longer cover content]
+The three floating buttons at the bottom right hid the last lines of lists and settings. Content now keeps a safe area.
+
+[Full NBT editing]
+level.dat can be browsed, edited, deleted and extended key by key, saved back to the world, and exported as .nbt or JSON.
+
+[Much smaller download]
+Tens of megabytes of intro animation are gone: Android 142.5 MB to 105.3 MB, web build 46.9 MB to 9.6 MB.
+
+[Only release notes at launch]
+Each launch shows what changed in this version. Hide it with "Don't show today" or "Don't show for this version", then tap OK.

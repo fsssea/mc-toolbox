@@ -113,6 +113,8 @@
     "搜索 ID 或名称": "ID oder Namen suchen",
     "只显示前 300 条，输入关键字可缩小范围": "Nur die ersten 300; Eingabe grenzt ein",
     "官方译名 · 跟随界面语言": "Offizielle Namen · folgt der Oberflächensprache",
-    "没有匹配的条目": "Keine Treffer"
+    "没有匹配的条目": "Keine Treffer",
+    "区块编辑": "Chunk bearbeiten",
+    "区块编辑器": "Chunk-Editor"
   };
 })();
