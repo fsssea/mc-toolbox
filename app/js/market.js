@@ -10,9 +10,12 @@
 
   var VER = '1.2.9.4';
   var TIMEOUT = 8000;
+  // 三个源顺序尝试：主站 → GitHub Pages 镜像 → raw 上的 main 分支。
+  // 目录里的 file/cover/shots 都是相对路径，会跟着命中的源一起解析。
   var SOURCES = [
     'https://mctoolbox.pages.dev/market/catalog.json',
-    'https://fsssea.github.io/mc-toolbox/market/catalog.json'
+    'https://fsssea.github.io/mc-toolbox/market/catalog.json',
+    'https://raw.githubusercontent.com/fsssea/mc-toolbox/main/market/catalog.json'
   ];
   var K_RATE = 'mctMktRateV1', K_DL = 'mctMktDlV1';
   // 调试：?mkt=<catalog 地址> 可指定单源，用于验证各种失败分支
