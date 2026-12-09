@@ -10,14 +10,25 @@
 
   var VER = '1.2.9.4';
   var TIMEOUT = 8000;
-  // 三个源顺序尝试：主站 → GitHub Pages 镜像 → raw 上的 main 分支。
-  // 目录里的 file/cover/shots 都是相对路径，会跟着命中的源一起解析。
+  // 四个源依次尝试。第一个是 jsDelivr（走 GitHub 的 main 分支，国内相对可达，
+  // 带 CORS）；第二个是主站，同源时最快；第三个是 GitHub Pages 镜像；最后是 raw。
+  // 目录里的 file/cover/shots 都是相对路径，跟着命中的源一起解析。
   var SOURCES = [
+    'https://cdn.jsdelivr.net/gh/fsssea/mc-toolbox@main/market/catalog.json',
     'https://mctoolbox.pages.dev/market/catalog.json',
     'https://fsssea.github.io/mc-toolbox/market/catalog.json',
     'https://raw.githubusercontent.com/fsssea/mc-toolbox/main/market/catalog.json'
   ];
-  var K_RATE = 'mctMktRateV1', K_DL = 'mctMktDlV1';
+  var K_RATE = 'mctMktRateV1', K_DL = 'mctMktDlV1', K_SRC = 'mctMktSrcV1';
+  // 上次成功的源放最前，避免每次都先撞一鼻子灰
+  try {
+    var lastOk = localStorage.getItem(K_SRC);
+    if (lastOk) {
+      var i0 = SOURCES.indexOf(lastOk);
+      if (i0 > 0) { SOURCES.splice(i0, 1); SOURCES.unshift(lastOk); }
+    }
+  } catch (e) { }
+
   // 调试：?mkt=<catalog 地址> 可指定单源，用于验证各种失败分支
   var dbg = (location.search.match(/[?&]mkt=([^&]+)/) || [])[1];
   if (dbg) SOURCES = [decodeURIComponent(dbg)];
@@ -206,6 +217,7 @@
         var ok = all.filter(compatible);
         state.items = ok;
         state.url = url;
+        try { localStorage.setItem(K_SRC, url); } catch (e) { }
         state.updated = data.updated || '';
         if (!all.length) { state.status = 'error'; state.code = 'empty'; state.err = errText('empty'); }
         else if (!ok.length) { state.status = 'error'; state.code = 'nocompat'; state.err = errText('nocompat'); }
