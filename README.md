@@ -1,4 +1,9 @@
 
+## 市场
+
+右上角「市场」联网读 `market/catalog.json`，条目全部免费，规则与上架流程见
+[docs/MARKET.md](docs/MARKET.md)。
+
 ## 官网与下载
 
 - 官网：https://mctoolbox.pages.dev/
