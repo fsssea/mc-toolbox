@@ -12,3 +12,6 @@ windows/assets/
 tests/test-results/
 tests/playwright-report/
 tests/blob-report/
+
+# 市场的免费包里有 zip，按目录放行
+!market/packages/*.zip
