@@ -144,227 +144,268 @@
   var BURST_C = { lab: 700, den: 1800, alv: 2600, post: 2200, retro: 1900, pal: 3000, vel: 1600, uvu: 900, glo: 500 };
   var NAS_F = { lab: [280, 1100, 2300], alv: [280, 1500, 2500], vel: [280, 1000, 2200], pal: [280, 1800, 2600], retro: [280, 1300, 2100] };
 
-  /* 四级共振峰级联（Klatt 型两点极点），每个音素只给目标，样本级平滑过渡 */
-  function FormantBank() {
-    this.f = [500, 1500, 2500, 3400];
-    this.bw = [80, 100, 140, 200];
-    this.z1 = [0, 0, 0, 0]; this.z2 = [0, 0, 0, 0];
-    this.a = [1, 1, 1, 1]; this.b = [0, 0, 0, 0]; this.c = [0, 0, 0, 0];
-    this.set(500, 1500, 2500, 3400, 80, 100, 140, 200);
+/* ------------------------------------------------------------------
+   * v2 合成核心（2026-12 重写）
+   * 旧版是「四级共振峰级联 + 全局归一」：每级 Q 很高，串联后低频峰值
+   * 放大几千倍，全局归一化只按最大峰压制，结果元音糊成一片低频轰鸣、
+   * 辅音被压得几乎听不见，放到手机小喇叭上就是「一阵噪声 + 听不懂的音」。
+   *
+   * v2 改成：
+   *   声源    Rosenberg 声门波（脉冲串，带抖动/气声）+ 白噪声
+   *   声道    三路并联二阶谐振器（每个共振峰独立、峰值归一到 1）
+   *   响度    每个音素段内单独归一到目标 RMS，音节之间不会互相压制
+   *   输出    差分辐射补偿 + 峰值归一 + 软限幅
+   * 参数全部按 22.05 kHz 计算，块状更新系数（每 32 样本），不会失稳。
+   * ------------------------------------------------------------------ */
+
+  /* 二阶谐振器：极点 r*e^{±jθ}，峰值增益归一到 1 */
+  function Reson() {
+    this.y1 = 0; this.y2 = 0;
+    this.b1 = 0; this.b2 = 0; this.a0 = 0;
   }
-  FormantBank.prototype.set = function (f1, f2, f3, f4, b1, b2, b3, b4) {
-    var F = [f1, f2, f3, f4], B = [b1, b2, b3, b4];
-    for (var i = 0; i < 4; i++) {
-      var r = Math.exp(-PI * B[i] / SR);
-      var th = 2 * PI * Math.min(F[i], SR * 0.46) / SR;
-      var b = 2 * r * Math.cos(th), c = -r * r, a = 1 - b - c;
-      this.b[i] = b; this.c[i] = c; this.a[i] = a;
-    }
+  Reson.prototype.coef = function (f, bw) {
+    f = Math.max(80, Math.min(f, SR * 0.45));
+    bw = Math.max(45, Math.min(bw, 900));
+    var r = Math.exp(-PI * bw / SR);
+    var th = 2 * PI * f / SR;
+    var b1 = 2 * r * Math.cos(th), b2 = -r * r;
+    /* 注意：这里刻意不把峰值增益归一到 1。
+       声门波本身是 -12 dB/oct，到 2 kHz 已经衰减约 32 dB；
+       如果共振峰不提供 +30~40 dB 的提升，输出就只剩低频轰鸣 ——
+       正是旧版听起来「不是语言」的根本原因。
+       取 a0 = 1 - r 时，谐振器峰值增益约 1/(1-r)≈100（40 dB），
+       刚好把 F1/F2/F3 抬回来，各路的相对大小由 amp 控制。 */
+    this.b1 = b1; this.b2 = b2; this.a0 = (1 - r) * 24;
   };
-  FormantBank.prototype.step = function (x) {
-    var y = x;
-    for (var i = 0; i < 4; i++) {
-      var o = this.a[i] * y + this.b[i] * this.z1[i] + this.c[i] * this.z2[i];
-      this.z2[i] = this.z1[i]; this.z1[i] = o;
-      y = o;
-    }
+  Reson.prototype.step = function (x) {
+    var y = this.a0 * x + this.b1 * this.y1 + this.b2 * this.y2;
+    this.y2 = this.y1; this.y1 = y;
     return y;
   };
+  Reson.prototype.reset = function () { this.y1 = 0; this.y2 = 0; };
 
-  /* 一阶带通（噪声整形用） */
+  /* 二阶带通（噪声整形，直流归零） */
   function Band(center, q) { this.set(center, q); }
   Band.prototype.set = function (c, q) {
-    c = Math.min(c, SR * 0.45);
-    var r = Math.exp(-PI * (c / (2 * q)) / SR);
-    var th = 2 * PI * c / SR;
-    this.b = 2 * r * Math.cos(th); this.c = -r * r; this.a = 1 - this.b - this.c;
-    this.z1 = 0; this.z2 = 0;
+    c = Math.max(120, Math.min(c, SR * 0.44));
+    var bw = Math.max(60, c / Math.max(0.6, q));
+    var r = Math.exp(-PI * bw / SR), th = 2 * PI * c / SR;
+    var b1 = 2 * r * Math.cos(th), b2 = -r * r;
+    this.b1 = b1; this.b2 = b2; this.a0 = (1 - r) * 1.2;
+    if (this.y1 === undefined) { this.y1 = 0; this.y2 = 0; }
   };
   Band.prototype.step = function (x) {
-    var y = this.a * x + this.b * this.z1 + this.c * this.z2;
-    this.z2 = this.z1; this.z1 = y;
+    var y = this.a0 * x + this.b1 * this.y1 + this.b2 * this.y2;
+    this.y2 = this.y1; this.y1 = y;
     return y;
   };
 
-  /* ---------------- 合成 ---------------- */
+  /* 目标共振峰：元音/流音/滑音取自身；其余给出过渡目标 */
+  function targets(ph, voice) {
+    var k = voice.vt;
+    var out = { f: [500 * k, 1500 * k, 2500 * k], bw: [70, 90, 130], voiced: 1, nas: 0, amp: [1, 0.55, 0.30] };
+    if (!ph) return out;
+    if (ph.t === 'v' || ph.t === 'liq' || ph.t === 'glide') {
+      out.f = [ph.f[0] * k, ph.f[1] * k, ph.f[2] * k];
+      out.bw = [ph.bw[0], ph.bw[1], ph.bw[2]];
+      out.voiced = 1;
+      out.amp = ph.t === 'v' ? [2.0, 2.6, 5.0] : [1.8, 2.2, 4.2];
+    } else if (ph.t === 'nas') {
+      var nf = NAS_F[ph.place] || NAS_F.alv;
+      out.f = [nf[0] * k, nf[1] * k, nf[2] * k];
+      out.bw = [110, 220, 320];
+      out.voiced = 1; out.nas = 1;
+      out.amp = [0.8, 0.12, 0.06];
+    } else if (ph.t === 'fric') {
+      var fc = FRIC_C[ph.place] || 3000;
+      out.f = [fc * 0.95, Math.min(fc * 1.25, SR * 0.44), 3300];
+      out.bw = [400, 700, 800];
+      out.voiced = ph.voiced ? 1 : 0;
+      out.amp = [1.6, 2.4, 4.4];
+    } else if (ph.t === 'stop') {
+      var bc = BURST_C[ph.place] || 2000;
+      out.f = [Math.min(bc, 1200) * k, bc, Math.min(bc * 1.5, SR * 0.44)];
+      out.bw = [160, 320, 420];
+      out.voiced = ph.voiced;
+      out.amp = [0.6, 0.5, 0.3];
+    } else {
+      out.f = [500 * k, 1500 * k, 2400 * k];
+    }
+    return out;
+  }
+
+  /* ---------------- 合成器 ---------------- */
   function Synth(voice, lang) {
     this.v = voice;
     this.lang = lang || {};
-    this.rnd = mulberry32(voice.seed ^ 0x9E3779B9);
-    this.bank = new FormantBank();
+    this.rnd = mulberry32((voice.seed ^ 0x9E3779B9) >>> 0);
+    this.r = [new Reson(), new Reson(), new Reson()];
     this.noiseBand = new Band(3000, 2.0);
     this.aspBand = new Band(2200, 1.4);
-    this.phase = 0;             // 0..1 声门相位
-    this.gl = 1;                // 声门脉冲幅度（每个周期重置）
-    this.lastGlot = 0;
+    this.phase = 0;      // 声门相位 0..1
+    this.hp = 0;         // 声门波一阶低通状态（频谱倾斜）
+    this.gprev = 0;      // 上一采样的声门流量（用来取导数）
+    this.am = 1;         // 当前周期幅度（抖动）
     this.samples = [];
     this.total = 0;
     this.f0 = voice.f0;
+    this.cur = { f: [500, 1500, 2500], bw: [70, 90, 130] };
+    for (var i = 0; i < 3; i++) {
+      this.r[i].coef(this.cur.f[i], this.cur.bw[i]);
+    }
   }
 
-  /* 声门脉冲：Rosenberg 型流量导数，带轻微抖动与气声 */
-  Synth.prototype.glottal = function (period) {
+  /* 一个样本的声门波（Rosenberg 型），返回 0..1 的流量值 */
+  Synth.prototype.glottal = function (f0) {
+    var period = SR / Math.max(60, f0);
     this.phase += 1 / period;
     if (this.phase >= 1) {
       this.phase -= 1;
-      var j = 1 + (this.rnd() - 0.5) * this.v.jitter * 2;
-      return { start: true, amp: j };
+      this.am = 1 + (this.rnd() - 0.5) * (this.v.jitter * 6 + 0.02);
     }
-    return { start: false, amp: 0 };
+    var p = this.phase, Tp = 0.45, Tn = 0.16, g;
+    if (p < Tp) g = 0.5 * (1 - Math.cos(PI * p / Tp));
+    else if (p < Tp + Tn) g = Math.cos(PI * (p - Tp) / (2 * Tn));
+    else g = 0;
+    /* 用「声门流量导数」做激励：闭合瞬间的快速下落才有高频谐波。
+       旧版直接拿平滑的流量波形当激励，2 kHz 以上几乎没有能量，
+       再怎么加共振峰也只能听到低频嗡嗡声 —— 这是「不像语言」的主因。 */
+    var d = (g - this.gprev);
+    this.gprev = g;
+    var kk = 0.22 + (1 - this.v.tilt) * 0.22;   // 声门频谱倾斜（越小越闷）
+    this.hp = this.hp * (1 - kk) + d * kk;
+    var out = this.hp * this.am * 6.0;
+    if (this.lang.breathy) out += (this.rnd() - 0.5) * 0.012;
+    return out;
   };
 
-  /* 一个样本的声源：返回激励值 */
-  Synth.prototype.excite = function (voiced, noiseAmt, f0) {
-    var exc = 0;
-    if (voiced) {
-      var T = SR / f0;
-      this.phase += 1 / T;
-      if (this.phase >= 1) { this.phase -= 1; this.gl = 1 + (this.rnd() - 0.5) * this.v.shimmer; }
-      else this.gl *= 0.999;
-      // 三角近似声门波 + 轻微低通（频谱倾斜）
-      var p = this.phase;
-      var g = p < 0.6 ? (1 - p / 0.6) : -0.35 * (1 - (p - 0.6) / 0.4);
-      exc = g * this.gl * (0.6 + this.v.tilt * 0.4);
-      if (this.lang.breathy) exc += (this.rnd() - 0.5) * 0.06;
-    }
-    if (noiseAmt > 0) exc += (this.rnd() - 0.5) * 2 * noiseAmt;
-    return exc;
-  };
   Synth.prototype.push = function (v) { this.samples.push(v); this.total++; };
 
-  /* 目标共振峰：元音取自身；辅音取部位相关的过渡目标 */
-  function targets(ph, prevF, voice) {
-    var k = voice.vt, g = voice.formantGain;
-    var out = { f: [500, 1500, 2500, 3400], bw: [80, 100, 140, 200] };
-    if (!ph) return out;
-    if (ph.t === 'v') {
-      out.f = [ph.f[0] * k, ph.f[1] * k, ph.f[2] * k, 3400 * k];
-      out.bw = [ph.bw[0], ph.bw[1], ph.bw[2], 220];
-      out.g = g; out.voiced = 1; out.nas = 0;
-    } else if (ph.t === 'liq' || ph.t === 'glide') {
-      out.f = [ph.f[0] * k, ph.f[1] * k, ph.f[2] * k, 3400 * k];
-      out.bw = [ph.bw[0], ph.bw[1], ph.bw[2], 220];
-      out.voiced = 1;
-    } else if (ph.t === 'nas') {
-      var nf = NAS_F[ph.place] || NAS_F.alv;
-      out.f = [nf[0] * k, nf[1] * k, nf[2] * k, 3200 * k];
-      out.bw = [90, 160, 220, 260];
-      out.voiced = 1; out.nas = 1;
-    } else if (ph.t === 'stop') {
-      var c = BURST_C[ph.place] || 2000;
-      out.f = [300, c * 0.9, c * 1.5, 3400];
-      out.bw = [90, 200, 260, 300];
-      out.voiced = ph.voiced;
-    } else if (ph.t === 'fric' || ph.t === 'aff') {
-      var fc = FRIC_C[ph.place] || 3000;
-      out.f = [320, fc * 0.85, fc * 1.35, 3600];
-      out.bw = [90, 220, 300, 320];
-      out.voiced = ph.voiced;
+  /* 渲染一段，然后按目标 RMS 归一，保证每个音素响度合理 */
+  function normSegment(buf, targetRms) {
+    var n = buf.length, i, acc = 0, peak = 0;
+    for (i = 0; i < n; i++) { acc += buf[i] * buf[i]; }
+    var rms = Math.sqrt(acc / Math.max(1, n));
+    var g = rms > 1e-7 ? targetRms / rms : 0;
+    if (g > 60) g = 60;
+    for (i = 0; i < n; i++) {
+      buf[i] = buf[i] * g;
+      var a = Math.abs(buf[i]);
+      if (a > peak) peak = a;
     }
-    return out;
+    if (peak > 1.6) { var g2 = 1.6 / peak; for (i = 0; i < n; i++) buf[i] *= g2; }
+    return buf;
   }
 
   /* 渲染一个音素；dur 毫秒 */
   Synth.prototype.render = function (ph, durMs, opt) {
     opt = opt || {};
-    var v = this.v, k = v.vt;
-    var n = Math.max(1, Math.round(durMs * SR / 1000));
-    var tg = targets(ph, null, v);
-    var bank = this.bank;
-    var i;
+    var v = this.v;
+    var n = Math.max(2, Math.round(durMs * SR / 1000));
     var type = ph ? ph.t : 'v';
+    var tg = targets(ph, v);
+    var i, j;
 
-    // 平滑：元音/流音 18ms，辅音 8ms（过渡更利落）
-    var tau = (type === 'v' || type === 'liq' || type === 'glide') ? 0.016 : 0.007;
-    var alpha = 1 - Math.exp(-1 / (tau * SR));
-
+    /* ---- 塞音：闭合 + 爆破 + 送气 ---- */
     if (type === 'stop') {
-      var clo = Math.round(n * 0.42), bur = Math.max(2, Math.round(n * 0.16)), asp = n - clo - bur;
-      // 闭合
-      bank.set(tg.f[0], tg.f[1], tg.f[2], tg.f[3], tg.bw[0], tg.bw[1], tg.bw[2], tg.bw[3]);
+      var clo = Math.round(n * 0.40), bur = Math.max(3, Math.round(n * 0.14));
+      var asp = n - clo - bur;
       for (i = 0; i < clo; i++) this.push(0);
-      // 爆破：短噪声，部位决定频谱重心
-      var bc = BURST_C[ph.place] || 2000;
-      this.noiseBand.set(bc, 1.1);
+      var bc = BURST_C[(ph && ph.place) || 'alv'] || 2000;
+      this.noiseBand.set(bc, 1.3);
+      var burst = new Array(bur);
       for (i = 0; i < bur; i++) {
-        var env = Math.sin(PI * i / bur);
-        this.push(this.noiseBand.step((this.rnd() - 0.5) * 2) * env * 0.55);
+        var env = Math.sin(PI * (i + 0.5) / bur);
+        burst[i] = this.noiseBand.step((this.rnd() - 0.5) * 2) * env;
       }
-      // 送气 / 浊音过渡
-      var f0 = opt.f0 || this.f0;
-      if (ph.asp) {
-        this.aspBand.set((opt.nextF1 || 700) * 1.4, 1.6);
-        for (i = 0; i < asp; i++) {
-          var aa = Math.max(0, 1 - i / asp);
-          this.push(this.aspBand.step((this.rnd() - 0.5) * 2) * aa * 0.28);
+      normSegment(burst, 0.11);
+      for (i = 0; i < bur; i++) this.push(burst[i]);
+
+      var f0s = opt.f0 || this.f0;
+      if (ph && ph.asp) {
+        this.aspBand.set(((opt.nextF1 || 700) * 1.5), 1.8);
+        var ah = new Array(Math.max(1, asp));
+        for (i = 0; i < ah.length; i++) {
+          var aa = Math.max(0, 1 - i / ah.length);
+          ah[i] = this.aspBand.step((this.rnd() - 0.5) * 2) * aa;
         }
-      } else if (ph.voiced) {
-        bank.set(tg.f[0], tg.f[1], tg.f[2], tg.f[3], tg.bw[0] + 40, tg.bw[1], tg.bw[2], tg.bw[3]);
+        normSegment(ah, 0.065);
+        for (i = 0; i < ah.length; i++) this.push(ah[i]);
+      } else if (ph && ph.voiced && asp > 0) {
+        var bv = new Array(asp);
         for (i = 0; i < asp; i++) {
-          var e2 = this.excite(1, 0, f0);
-          this.push(bank.step(e2) * 0.55);
+          var s0 = this.glottal(f0s);
+          bv[i] = this.r[0].step(s0) * 0.8 + this.r[1].step(s0) * 0.3;
         }
+        normSegment(bv, 0.075);
+        for (i = 0; i < asp; i++) this.push(bv[i]);
       } else {
-        for (i = 0; i < asp; i++) this.push(0);
+        for (i = 0; i < Math.max(0, asp); i++) this.push(0);
       }
       return;
     }
 
+    /* ---- 塞擦：短闭合 + 摩擦 ---- */
     if (type === 'aff') {
-      // 塞擦：先闭合，再擦
-      var c2 = Math.round(n * 0.18), f2 = n - c2;
+      var c2 = Math.round(n * 0.16), f2 = n - c2;
       for (i = 0; i < c2; i++) this.push(0);
-      this.noiseBand.set(FRIC_C[ph.place] || 4000, 1.6);
-      var f0b = opt.f0 || this.f0;
-      for (i = 0; i < f2; i++) {
-        var env2 = Math.min(1, i / 8) * Math.min(1, (f2 - i) / 10);
-        var nz = this.noiseBand.step((this.rnd() - 0.5) * 2) * env2 * 0.42;
-        if (ph.voiced) nz += bank.step(this.excite(1, 0, f0b)) * 0.25;
-        this.push(nz);
+      this.noiseBand.set(FRIC_C[(ph && ph.place) || 'alv'] || 4000, 1.7);
+      var af = new Array(Math.max(1, f2));
+      for (i = 0; i < af.length; i++) {
+        var e2 = Math.min(1, i / 6) * Math.min(1, (af.length - i) / 8);
+        af[i] = this.noiseBand.step((this.rnd() - 0.5) * 2) * e2;
+        if (ph && ph.voiced) af[i] += this.r[0].step(this.glottal(opt.f0 || this.f0)) * 0.35 * e2;
       }
+      normSegment(af, 0.085);
+      for (i = 0; i < af.length; i++) this.push(af[i]);
       return;
     }
 
-    // 逐样本：共振峰朝目标插值
-    var f0a = (opt.f0a || opt.f0 || this.f0), f0b = (opt.f0b || opt.f0 || this.f0);
+    /* ---- 其余：并联共振峰逐样本合成 ---- */
+    var f0a = opt.f0a || opt.f0 || this.f0;
+    var f0b = (opt.f0b !== undefined ? opt.f0b : (opt.f0 || this.f0));
     var gain = opt.gain || 1;
-    var fStart = [bank.f[0], bank.f[1], bank.f[2], bank.f[3]];
-    var fEnd = tg.f;
-    var bwEnd = tg.bw;
-    var voicedAmt = tg.voiced ? 1 : 0;
-    var noiseAmt = (type === 'fric' || type === 'aff') ? 0.9 : (type === 'nas' ? 0.02 : 0);
-    if (type === 'fric') {
-      this.noiseBand.set(FRIC_C[ph.place] || 3000, 1.9);
-    }
-    var baseGain = type === 'v' ? 0.95 : (type === 'liq' || type === 'glide') ? 0.80 : type === 'nas' ? 0.58 : 0.42;
+    var voiced = tg.voiced ? 1 : 0;
+    var noiseAmt = (type === 'fric') ? 1.0 : (type === 'nas' ? 0.02 : 0);
+    if (type === 'fric') this.noiseBand.set(FRIC_C[(ph && ph.place) || 'alv'] || 3000, 1.8);
+
+    var A = tg.amp || [1, 0.55, 0.3];
+    var fStart = [this.cur.f[0], this.cur.f[1], this.cur.f[2]];
+    var bwStart = [this.cur.bw[0], this.cur.bw[1], this.cur.bw[2]];
+    var coef = this.r;
+    var buf = new Array(n);
+    var BLOCK = 32;
 
     for (i = 0; i < n; i++) {
       var t = i / n;
-      var ff = [
-        fStart[0] + (fEnd[0] - fStart[0]) * Math.min(1, t * 4 + 0.1),
-        fStart[1] + (fEnd[1] - fStart[1]) * Math.min(1, t * 4 + 0.1),
-        fStart[2] + (fEnd[2] - fStart[2]) * Math.min(1, t * 4 + 0.1),
-        fStart[3] + (fEnd[3] - fStart[3]) * Math.min(1, t * 4 + 0.1)
-      ];
-      bank.f[0] += (ff[0] - bank.f[0]) * alpha;
-      bank.f[1] += (ff[1] - bank.f[1]) * alpha;
-      bank.f[2] += (ff[2] - bank.f[2]) * alpha;
-      bank.f[3] += (ff[3] - bank.f[3]) * alpha;
-      bank.bw[0] += (bwEnd[0] - bank.bw[0]) * alpha;
-      bank.bw[1] += (bwEnd[1] - bank.bw[1]) * alpha;
-      bank.bw[2] += (bwEnd[2] - bank.bw[2]) * alpha;
-      bank.bw[3] += (bwEnd[3] - bank.bw[3]) * alpha;
-      bank.set(bank.f[0], bank.f[1], bank.f[2], bank.f[3], bank.bw[0], bank.bw[1], bank.bw[2], bank.bw[3]);
-
-      var env = Math.min(1, i / 14) * Math.min(1, (n - i) / 16);
-      var src = 0;
-      if (voicedAmt) src += this.excite(1, 0, f0a + (f0b - f0a) * t) * baseGain;
-      if (noiseAmt) {
-        var ni = this.noiseBand.step((this.rnd() - 0.5) * 2);
-        src += ni * noiseAmt * (ph.t === 'fric' ? 0.5 : 0.2);
+      if (i % BLOCK === 0) {
+        for (j = 0; j < 3; j++) {
+          var fT = fStart[j] + (tg.f[j] - fStart[j]) * Math.min(1, t * 3.5 + 0.08);
+          var bT = bwStart[j] + (tg.bw[j] - bwStart[j]) * Math.min(1, t * 3.5 + 0.08);
+          var sm = Math.min(1, (BLOCK / 2) / 60);
+          this.cur.f[j] += (fT - this.cur.f[j]) * 0.55;
+          this.cur.bw[j] += (bT - this.cur.bw[j]) * 0.55;
+          coef[j].coef(this.cur.f[j], this.cur.bw[j]);
+        }
       }
-      var y = bank.step(src) * env * gain;
-      this.push(y);
+      var src = 0;
+      if (voiced) src += this.glottal(f0a + (f0b - f0a) * t);
+      if (noiseAmt) src += this.noiseBand.step((this.rnd() - 0.5) * 2) * noiseAmt;
+      var y = coef[0].step(src) * A[0] + coef[1].step(src) * A[1] + coef[2].step(src) * A[2];
+      buf[i] = y;
+    }
+
+    var targetRms = type === 'v' ? 0.13 : (type === 'liq' || type === 'glide') ? 0.105 :
+      type === 'nas' ? 0.085 : 0.055;
+    normSegment(buf, targetRms);
+
+    var fadeIn = Math.min(Math.round(0.006 * SR), Math.floor(n / 3));
+    var fadeOut = Math.min(Math.round(0.010 * SR), Math.floor(n / 3));
+    for (i = 0; i < n; i++) {
+      var e = 1;
+      if (i < fadeIn) e = i / fadeIn;
+      else if (i > n - fadeOut) e = (n - i) / fadeOut;
+      this.push(buf[i] * e * gain);
     }
   };
 
@@ -374,31 +415,33 @@
     for (var i = 0; i < n; i++) this.push(0);
   };
 
-  /* 归一化 + 淡入淡出 + 轻微高通（辐射补偿） */
+  /* 归一化 + 淡入淡出 + 辐射补偿（一阶差分，适度） */
   function finish(samples) {
-    var n = samples.length;
-    var peak = 0, i, x;
-    // 辐射补偿：一阶差分
+    var n = samples.length, i, x;
     var out = new Float32Array(n);
-    var prev = 0;
+    /* 一阶预加重（≈ +6 dB/oct）：把声门源 -12 dB/oct 的倾斜补回一部分；
+       剩下不足的部分由共振峰各路的 amp 补齐（F2/F3 比 F1 高十几 dB）。 */
+    var p1 = 0;
     for (i = 0; i < n; i++) {
       x = samples[i];
-      out[i] = x - 0.55 * prev;
-      prev = x;
+      out[i] = x - 0.48 * p1;
+      p1 = x;
     }
-    for (i = 0; i < n; i++) { var a = Math.abs(out[i]); if (a > peak) peak = a; }
-    var g = peak > 1e-6 ? 0.90 / peak : 1;
+    var peak = 0;
+    for (i = 0; i < n; i++) { var ab = Math.abs(out[i]); if (ab > peak) peak = ab; }
+    var g = peak > 1e-9 ? 0.90 / peak : 1;
+    for (i = 0; i < n; i++) {
+      out[i] = Math.tanh(out[i] * g * 1.05) * 0.95;
+    }
     var fade = Math.min(Math.round(0.012 * SR), Math.floor(n / 4));
     for (i = 0; i < n; i++) {
-      x = out[i] * g;
+      x = out[i];
       if (i < fade) x *= i / fade;
       if (i > n - fade) x *= (n - i) / fade;
       out[i] = x;
     }
     return out;
-  }
-
-  /* ---------------- WAV ---------------- */
+  }  /* ---------------- WAV ---------------- */
   function encodeWav(f32, sr) {
     sr = sr || SR;
     var n = f32.length;

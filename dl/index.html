@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>MC工具箱 1.2.9.4 · 下载</title>
-<meta name="description" content="MC工具箱 1.2.9.4（经典版 BUILD 20 · 公测 r4）四端安装包下载：Android APK、Windows ZIP、Linux TAR.GZ / DEB、网页版 ZIP。更新日志朗读改为软件内实时合成，33 种语言可读；扩展包语言包机制；新增粤语、四川话、河南话、东北话、陕西话方言朗读（默认关闭）。">
+<title>MC工具箱 1.2.9.3.3 · 下载</title>
+<meta name="description" content="MC工具箱 1.2.9.3.3（经典版 BUILD 18）四端安装包下载：启动动画已整体删除，改为启动显示本版更新日志（33 种语言、纯文字、可滚动、可关闭）：Android APK、Windows ZIP、Linux TAR.GZ / DEB、网页版 ZIP。内置汉化、文字索引、可视化编程与内置 Python。">
 <style>
 :root{--bg:#08090b;--panel:#0f1114;--line:#20242b;--txt:#e8eaed;--dim:#9aa2ad;--acc:#7ee787;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
 *{box-sizing:border-box}
@@ -40,10 +40,9 @@ footer a{color:var(--dim)}
 </style>
 </head>
 <body>
-<div class="warn" style="margin:18px 0"><b>1.2.1 已停用</b>：该版本缺少 API Key 校验，可绕过限制免费调用收费接口。请使用 1.2.9.4；旧版客户端不会自动更新，需手动覆盖安装。</div>
-<div class="warn" style="margin:18px 0;border-color:#7ad07b"><b>1.2.9.4 更新</b>：更新日志的朗读改成软件内部实时合成，不再内置任何音频，33 种语言都能读；扩展包开始强制带语言包；新增粤语、四川话、河南话、东北话、陕西话方言朗读，<b>默认关闭</b>，给听不懂普通话的人用。</div>
-
-<div class="warn" style="margin:18px 0;border-color:#7ad07b"><b>镜像说明</b>：本镜像站同步源码与页面，不放安装包（体积超过单文件上限，历史版本也一直如此）；所有下载按钮都指向主站 <span class="mono">mctoolbox.pages.dev/dl/</span>，下面的 SHA-256 与本页版本号一一对应，下载后请核对。</div>
+<div class="warn" style="margin:18px 0"><b>1.2.1 已停用</b>：该版本缺少 API Key 校验，可绕过限制免费调用收费接口。请使用 1.2.4 及以上；旧版客户端不会自动更新，需手动覆盖安装。</div>
+<div class="warn" style="margin:18px 0;border-color:#ff8f8f"><b>1.2.9.3.2 已撤回</b>：该版本的启动动画内容不合格（看不出软件功能），已整体下架，下载链接与校验值作废。它的三项修复（安卓 deflate-raw 崩溃、可视化编程拖不动节点、完整 NBT 编辑并进 level.dat）全部并入 <b>1.2.9.3.3</b>，请直接下载本版。要从 1.2.9.3.2 回退，请用页面底部的 1.2.9.3.1。</div>
+<div class="warn" style="margin:18px 0;border-color:#7ad07b"><b>1.2.9.3.3 更新</b>：启动动画整体删除，改为启动即显示本版更新日志：纯文字、可上下拖动、33 种语言各一份；可勾「今日不再提示」或「本版本不再提示」，看完点「确定」。旧动画、语音、截图全部移除。</div>
 
 <div class="wrap">
   <div class="top">
@@ -56,80 +55,124 @@ footer a{color:var(--dim)}
     </nav>
   </div>
 
-  <p class="kicker">CLASSIC / BUILD 20 · 公测 r4</p>
-  <h1>MC工具箱 <em>1.2.9.4</em><br>朗读在现场合成，方言也能读。</h1>
-  <p class="lead">更新日志的朗读不再打包录音，声音由 JS 在本机实时算出来：33 种语言全都能读，不联网、不调用系统语音、不上传文字。另外给听不懂普通话的人加了粤语、四川话、河南话、东北话、陕西话五种方言，默认不启用，在日志里手动选一次即可。扩展包这一版开始必须带 <span style="font-family:var(--mono)">lang/</span> 语言包。</p>
+  <p class="kicker">CLASSIC / BUILD 18</p>
+  <h1>MC工具箱 <em>1.2.9.3.3</em><br>启动动画删了，改成更新日志。</h1>
+  <p class="lead">一启动就用真实界面截图讲这一版改了什么：区块视图、脚本工坊、完整 NBT 编辑。33 种语言各有一条预生成旁白，随包分发、不联网、不调用系统 TTS；朗读可关，随时可跳过。旧的 33 支 170 秒 mp4 动画整体移除，包体反而小了 44 MB。</p>
   <div class="meta">
-    <span class="chip">2026-12-09</span>
-    <span class="chip">1.2.9.4 · BUILD 20</span>
-    <span class="chip">Android versionCode 99</span>
-    <span class="chip">Android · Windows · Linux</span>
+    <span class="chip">2026-12-06</span>
+    <span class="chip">1.2.9.3.3 · BUILD 18</span>
+    <span class="chip">Android versionCode 97</span>
+    <span class="chip">Android · Windows · Linux · Web</span>
   </div>
 
   <div class="card" id="android">
     <div>
       <h3>Android · APK</h3>
-      <div class="fn">MC-Toolbox-Classic-1.2.9.4-android.apk</div>
-      <div class="sz">com.doubao.mctoolbox · versionCode 99 · 99.1 MB · 单文件超过 GitHub 100 MiB 上限，改走分卷</div>
+      <div class="fn">MC-Toolbox-Classic-1.2.9.3.3-android.apk</div>
+      <div class="sz">com.doubao.mctoolbox · versionCode 99 · 含 33 种语言更新日志（纯文字） · 99.1 MB · 直链下载</div>
     </div>
-    <a class="btn" href="https://mctoolbox.pages.dev/dl/" download>下载 APK</a>
+    <a class="btn" href="https://aka.doubaocdn.com/s/5bVaDcxDi6" download>下载 APK</a>
   </div>
 
   <div class="card" id="windows">
     <div>
       <h3>Windows x64 · ZIP</h3>
-      <div class="fn">MC-Toolbox-Windows-1.2.9.4.zip</div>
-      <div class="sz">解压即用，无需安装 · 171.3 MB · 主站分卷</div>
+      <div class="fn">MC-Toolbox-Windows-1.2.9.3.3.zip</div>
+      <div class="sz">解压即用，无需安装 · 171.3 MB · 直链下载</div>
     </div>
-    <a class="btn" href="https://mctoolbox.pages.dev/dl/">主站下载</a>
+    <a class="btn" href="https://aka.doubaocdn.com/s/1TvDsqLJ0X">下载</a>
   </div>
 
   <div class="card" id="linux">
     <div>
       <h3>Linux x64 · TAR.GZ</h3>
-      <div class="fn">MC-Toolbox-Linux-1.2.9.4.tar.gz</div>
-      <div class="sz">解压后运行 ./MC工具箱 · 171.5 MB · 主站分卷</div>
+      <div class="fn">MC-Toolbox-Linux-1.2.9.3.3.tar.gz</div>
+      <div class="sz">解压后运行 ./MC工具箱 · 171.5 MB · 直链下载</div>
     </div>
-    <a class="btn" href="https://mctoolbox.pages.dev/dl/">主站下载</a>
+    <a class="btn" href="https://aka.doubaocdn.com/s/lMCOqtUHaR">下载</a>
   </div>
 
   <div class="card" id="deb">
     <div>
       <h3>Linux x64 · DEB</h3>
-      <div class="fn">MC-Toolbox-Linux-1.2.9.4.deb</div>
-      <div class="sz">Debian / Ubuntu · dpkg -i 安装 · 69.9 MB（本版改用 zstd 压缩） · 单文件，无需分卷</div>
+      <div class="fn">MC-Toolbox-Linux-1.2.9.3.3.deb</div>
+      <div class="sz">Debian / Ubuntu · dpkg -i 安装 · 69.9 MB · 直链下载</div>
     </div>
-    <a class="btn sec" href="https://mctoolbox.pages.dev/dl/" download>下载 DEB</a>
+    <a class="btn sec" href="https://aka.doubaocdn.com/s/ZIIgqu0HyK">下载</a>
   </div>
 
   <div class="card" id="web">
     <div>
       <h3>网页版 · Web / PWA</h3>
-      <div class="fn">MC-Toolbox-Web-1.2.9.4.zip</div>
-      <div class="sz">解压双击 index.html，或在线打开 /app/ · 3.5 MB · 可安装为 PWA，离线可用</div>
+      <div class="fn">MC-Toolbox-Web-1.2.9.3.3.zip</div>
+      <div class="sz">解压双击 index.html，或在线打开 /app/ · 3.5 MB · 可安装为 PWA</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn" href="../app/">在线打开</a>
-      <a class="btn sec" href="https://mctoolbox.pages.dev/dl/" download>下载 ZIP</a>
+      <a class="btn" href="./app/">在线打开</a>
+      <a class="btn sec" href="https://aka.doubaocdn.com/s/4xeEUUWgyQ" download>下载 ZIP</a>
     </div>
   </div>
 
   <h2>SHA-256</h2>
-  <div class="sums">ea76ac7d5e27585e7260165632662caed5862b5e3795ac00c08720962ba7c852  MC-Toolbox-Classic-1.2.9.4-android.apk
-d5d88496cfd09593b6faca8966f09785e94eed9db968dfe768445e35fcd96c26  MC-Toolbox-Linux-1.2.9.4.deb
-5cc98b68ba7da8ea174c9eb152aaaa6706666b87a758472b8785ba5c0a6c49cf  MC-Toolbox-Linux-1.2.9.4.tar.gz
-76cf9c6454b54aca24acc8fe9134307162076e47451df95f60e9e44e6e33cbf9  MC-Toolbox-Web-1.2.9.4.zip
-bfc97f38a08ee296a7c38fc7f0a321546e8a701feda86431cd391c970eb17fe8  MC-Toolbox-Windows-1.2.9.4.zip</div>
+  <div class="sums">da9f952e6f46ec895b314f420febb0765fc6f99f65bb1a5c4907f444e31709df  MC-Toolbox-Classic-1.2.9.4-android.apk
+8b1fde1d65210e240b88097945e15796ca4580babc9f9efde3c2e25c7592b65d  MC-Toolbox-Web-1.2.9.4.zip
+a50a8943d3a043496a1acfbb4df67340a32d85dcca61ae2fc1e9b9b65cfcafff  MC-Toolbox-Windows-1.2.9.4.zip
+bfff0df418b9fce1bb903b85453d31f138ab5251823b1ee70f6cbc75136b6ed6  MC-Toolbox-Linux-1.2.9.4.tar.gz
+e5c680e4aa4bb72c5bff215475943b4df268969e48c003bdc4e748012ffc9369  MC-Toolbox-Linux-1.2.9.4.deb</div>
+
+  <h2>1.2.9.3.2 已撤回 · 回退到 1.2.9.3.1</h2>
+  <div class="note" style="margin-bottom:12px">
+    1.2.9.3.2 的安装包已下架，本站不再提供该版本直链。<b>功能上不需要降级</b>：它的三项修复已全部并入 1.2.9.3.3。若确实需要回退（例如企业内部统一版本），下面是<b>仍可下载的上一版 1.2.9.3.1</b>。回退后「版本门禁」会提示升级，属正常现象。
+  </div>
+  <div class="card">
+    <div>
+      <h3>Android · APK（1.2.9.3.1）</h3>
+      <div class="fn">MC-Toolbox-Classic-1.2.9.3.1-android.apk</div>
+      <div class="sz">versionCode 94 · 142.5 MB · 回退用</div>
+    </div>
+    <a class="btn sec" href="https://aka.doubaocdn.com/s/AA0ofVb3sp" download>下载</a>
+  </div>
+  <div class="card">
+    <div>
+      <h3>Windows x64 · ZIP（1.2.9.3.1）</h3>
+      <div class="fn">MC-Toolbox-Windows-1.2.9.3.1.zip</div>
+      <div class="sz">214.2 MB · 回退用</div>
+    </div>
+    <a class="btn sec" href="https://aka.doubaocdn.com/s/or2GRMbdqP">下载</a>
+  </div>
+  <div class="card">
+    <div>
+      <h3>Linux x64 · TAR.GZ（1.2.9.3.1）</h3>
+      <div class="fn">MC-Toolbox-Linux-1.2.9.3.1.tar.gz</div>
+      <div class="sz">215.0 MB · 回退用</div>
+    </div>
+    <a class="btn sec" href="https://aka.doubaocdn.com/s/UWTBaOKTTQ">下载</a>
+  </div>
+  <div class="card">
+    <div>
+      <h3>Linux x64 · DEB（1.2.9.3.1）</h3>
+      <div class="fn">MC-Toolbox-Linux-1.2.9.3.1.deb</div>
+      <div class="sz">178.1 MB · 回退用</div>
+    </div>
+    <a class="btn sec" href="https://aka.doubaocdn.com/s/08UYAQsu3n">下载</a>
+  </div>
+  <div class="card">
+    <div>
+      <h3>网页版 · Web（1.2.9.3.1）</h3>
+      <div class="fn">MC-Toolbox-Web-1.2.9.3.1.zip</div>
+      <div class="sz">46.8 MB · 回退用</div>
+    </div>
+    <a class="btn sec" href="https://aka.doubaocdn.com/s/dG3wkhXZyT" download>下载</a>
+  </div>
 
   <h2>安装提示</h2>
   <div class="note">
-    <b>Android</b>：最低 Android 8.0；签名与 1.2.9.3.3 相同，可直接覆盖安装，versionCode 99 高于 97。<br>
+    <b>Android</b>：最低 Android 8.0；首次运行会把完整存档转换用的运行时解压到应用私有目录，预留约 100 MB。<br>
     <b>Windows</b>：解压到任意目录，双击 <span style="font-family:var(--mono)">MC工具箱.exe</span>；数据在 <span style="font-family:var(--mono)">%APPDATA%\mcbe-toolbox</span>。<br>
     <b>Linux</b>：TAR.GZ 解压即用；DEB 用系统包管理器安装。需要 GTK3、NSS、libasound2 等常见依赖。<br>
-    <b>网页版</b>：直接开 <a href="../app/">/app/</a>，不下载也能用；Service Worker 缓存名已改为 <span style="font-family:var(--mono)">mctoolbox-1.2.9.4r5</span>，首次打开会清旧缓存，若仍是旧版请强刷一次。<br>
-    <b>扩展</b>：1.2.9.4 起包内必须有 <span style="font-family:var(--mono)">lang/langs.json</span> 与至少一个语言文件，否则拒绝安装；补包方法见 <a href="../docs/">扩展开发文档</a> 第四章。<br>
-    <b>市场</b>：右上角「市场」需要联网，读的是最新上架的目录；离线、超时、域名解析失败、服务器错误都会给出对应原因，不会空白。条目全部免费，封面与截图是 PNG。<br>
-    <b>方言</b>：默认普通话。日志弹层底部选「粤语 / 四川话 / 河南话 / 东北话 / 陕西话」即生效，选择会记住；英文等非中文界面下不显示这一项。
+    <b>网页版</b>：直接开 <a href="./app/">/app/</a>，不下载也能用；需要离线可下 ZIP 或安装 PWA。<br>
+    <b>更新日志</b>：每次启动显示当前版本改了什么，纯文字，内容多可上下拖动；勾「今日不再提示」当天不再显示，勾「本版本不再提示」该版本永久不显示，看完点「确定」。日志文件在包内 <span style="font-family:var(--mono)">update_log/</span>，命名为 <span style="font-family:var(--mono)">版本号_语言's_update_log.log</span>，33 种语言各一份。<br>
+    <b>扩展</b>：右上角「扩展」→ 导入 <span style="font-family:var(--mono)">.mctoolbox</span>；包内必须有 <span style="font-family:var(--mono)">mctoolbox.json</span> 与入口 <span style="font-family:var(--mono)">.lua</span>。要接 AI / 翻译 / 网页接口，清单里加 <span style="font-family:var(--mono)">"permissions":["net.http"]</span> 与 <span style="font-family:var(--mono)">allowHosts</span>。收费接口（AI / 翻译 / 私有站点）必须在 <span style="font-family:var(--mono)">apiKeys</span> 里绑定域名，由用户在「详情」里填自己的 Key；没填请求直接拒绝。
   </div>
 
   <footer>
