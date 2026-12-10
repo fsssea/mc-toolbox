@@ -229,25 +229,49 @@
     if (!r || !r.samples.length) { notify('error', { message: '没有可读的文字' }); return null; }
     T.dur = r.seconds;
 
+    /* 线性重采样：把 22.05 kHz 的合成结果搬到设备实际采样率，
+       避免某些 Android WebView 忽略 createBuffer 的 sampleRate、按 44.1/48 kHz
+       直接播 22.05 kHz 的采样点 —— 那会把语音整整加快一倍多，听上去就是
+       「一串怪声」，这是安卓端「全是噪声」的另一半原因。 */
+    var resample = function (samples, from, to) {
+      if (!to || Math.abs(to - from) < 1) return samples;
+      var n = Math.floor(samples.length * to / from);
+      var out = new Float32Array(n);
+      var step = from / to;
+      for (var i = 0; i < n; i++) {
+        var pos = i * step, i0 = pos | 0, frac = pos - i0;
+        var a = samples[i0] || 0, b = samples[i0 + 1] !== undefined ? samples[i0 + 1] : a;
+        out[i] = a + (b - a) * frac;
+      }
+      return out;
+    };
+
     var playAudio = function (url) {
       var a = new Audio();
+      a.preload = 'auto';
       a.src = url;
       a.onended = function () { T.playing = false; notify('end', { at: T.dur, dur: T.dur }); };
       T.audio = a;
-      a.play().then(function () { T.playing = true; notify('play', { at: 0, dur: T.dur }); }).catch(function () { notify('error', {}); });
+      var pr = a.play();
+      if (pr && pr.then) pr.then(function () { T.playing = true; notify('play', { at: 0, dur: T.dur }); })
+        .catch(function () { notify('error', {}); });
+      else { T.playing = true; notify('play', { at: 0, dur: T.dur }); }
       T.timer = setInterval(function () {
         if (!T.playing) { clearInterval(T.timer); T.timer = 0; return; }
-        notify('progress', { at: a.currentTime, dur: T.dur });
+        notify('progress', { at: a.currentTime || 0, dur: T.dur });
       }, 200);
+      return true;
     };
 
-    try {
+    var playCtx = function () {
       var AC = global.AudioContext || global.webkitAudioContext;
       if (!AC) throw new Error('no-audio-context');
       if (!T.ctx) T.ctx = new AC();
       if (T.ctx.state === 'suspended' && T.ctx.resume) T.ctx.resume();
-      var buf = T.ctx.createBuffer(1, r.samples.length, r.sr);
-      buf.getChannelData(0).set(r.samples);
+      var sr = T.ctx.sampleRate || r.sr;
+      var pcm = resample(r.samples, r.sr, sr);
+      var buf = T.ctx.createBuffer(1, pcm.length, sr);
+      buf.getChannelData(0).set(pcm);
       var src = T.ctx.createBufferSource();
       src.buffer = buf;
       src.connect(T.ctx.destination);
@@ -263,15 +287,22 @@
         var at = T.ctx.currentTime - T.startedAt;
         notify('progress', { at: Math.min(at, T.dur), dur: T.dur });
       }, 200);
+    };
+
+    /* 首选 <audio> + WAV：由系统解码器按 WAV 头里的 22050 Hz 播放，
+       任何 WebView 都不会变速变调；只有它不可用时才用 WebAudio。 */
+    var wavUrl = null;
+    try {
+      wavUrl = URL.createObjectURL(new Blob([CORE.encodeWav(r.samples, r.sr)], { type: 'audio/wav' }));
+    } catch (e0) { wavUrl = null; }
+
+    if (wavUrl && playAudio(wavUrl)) return r;
+
+    try {
+      playCtx();
     } catch (e) {
-      // 老 WebView：退回 <audio>
-      try {
-        var url = URL.createObjectURL(new Blob([CORE.encodeWav(r.samples, r.sr)], { type: 'audio/wav' }));
-        playAudio(url);
-      } catch (e2) {
-        notify('error', { message: '这台设备不支持播放合成音频' });
-        return null;
-      }
+      notify('error', { message: '这台设备不支持播放合成音频' });
+      return null;
     }
     return r;
   };
