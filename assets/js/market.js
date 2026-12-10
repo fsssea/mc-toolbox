@@ -155,7 +155,16 @@
   }
 
   /* ---------- 拉取目录 ---------- */
-  var state = { status: 'idle', err: null, code: '', items: [], all: 0, filter: 'all', q: '', sort: 'rec', url: '', updated: '', open: {} };
+  var state = { status: 'idle', err: null, code: '', items: [], all: 0, filter: 'all', q: '', sort: 'rec', url: '', updated: '', fp: '', open: {} };
+
+  // 目录指纹：同样版本 + 同一份清单，五端算出来的这串必然一样，用来核对「显示内容是否一致」
+  function fpOf(items) {
+    var arr = items.map(function (it) { return it.id + '@' + (it.version || '') + '#' + (it.sha256 || ''); }).sort();
+    var h = 0x811c9dc5;
+    var str = arr.join('|');
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+    return ('0000' + h.toString(16)).slice(-8).toUpperCase();
+  }
 
   function failCode(err, res, body) {
     if (!navigator.onLine) return 'offline';
@@ -219,6 +228,7 @@
         state.url = url;
         try { localStorage.setItem(K_SRC, url); } catch (e) { }
         state.updated = data.updated || '';
+        try { state.fp = fpOf(all); } catch (e) { state.fp = ''; }
         if (!all.length) { state.status = 'error'; state.code = 'empty'; state.err = errText('empty'); }
         else if (!ok.length) { state.status = 'error'; state.code = 'nocompat'; state.err = errText('nocompat'); }
         else state.status = 'ok';
@@ -333,7 +343,7 @@
     var head = root.querySelector('.mktCount');
     if (head) {
       head.textContent = state.status === 'ok'
-        ? (view().length + ' / ' + state.items.length + (state.updated ? ' · ' + t('updated') + ' ' + state.updated.slice(0, 10) : ''))
+        ? (view().length + ' / ' + state.items.length + (state.updated ? ' · ' + t('updated') + ' ' + state.updated.slice(0, 10) : '') + (state.fp ? ' · #' + state.fp : ''))
         : '';
     }
     if (state.status === 'loading') {
@@ -530,5 +540,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  window.MCT_MARKET = { open: open, close: close, load: load, state: state, version: VER };
+  window.MCT_MARKET = { open: open, close: close, load: load, state: state, version: VER, fp: function () { return state.fp; } };
 })();

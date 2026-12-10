@@ -1,0 +1,13 @@
+name = "mctoolbox"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-11-28"
+
+
+# 账号系统需要 D1。创建后把下面的 database_id 换成你自己的，再重新部署：
+#   npx wrangler d1 create mctoolbox-accounts
+#   npx wrangler d1 execute mctoolbox-accounts --remote --file=sql/accounts.sql
+# 没绑定 DB 时接口返回 503 not_configured，客户端会明确提示「账号服务尚未部署」。
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "mctoolbox-accounts"
+# database_id = "在这里填 wrangler 输出的 uuid"
