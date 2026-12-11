@@ -150,29 +150,46 @@
   function render(text, code) {
     var v = T.ensureVoice();
     var t0 = (global.performance && performance.now) ? performance.now() : Date.now();
-    var tokens = G.transcribe(text, code);
-    var segs = plan(tokens, code, v);
     var synth = new CORE.Synth(v, { breathy: /^(zh|ja|ko|vi|th|hi)/.test(code) });
-    var voiced = 0;
-    for (var i = 0; i < segs.length; i++) {
-      var s = segs[i];
-      if (s.pause) { synth.silence(s.pause); continue; }
-      var ph = CORE.PH[s.p];
-      if (!ph) continue;
-      if (ph.t === 'v' && s.f0a && s.f0b && s.f0b !== s.f0a && s.ms > 90) {
-        // 声调/升降调分两段渲染，保留相位连续
-        synth.render(ph, s.ms / 2, { f0a: s.f0a, f0b: s.f0a, gain: s.gain, nextF1: ph.f[0] });
-        synth.render(ph, s.ms / 2, { f0a: s.f0a, f0b: s.f0b, gain: s.gain, nextF1: ph.f[0] });
-      } else {
-        synth.render(ph, s.ms, { f0a: s.f0a, f0b: s.f0b, gain: s.gain, nextF1: (ph.f && ph.f[0]) || 700 });
+    var voiced = 0, nPhon = 0;
+    /* 长文本按句切分逐句合成，句间插静音：
+       以前整段连读，句子之间没有停顿，听感是一口气不断的怪声。 */
+    var parts = [], cur = '', txtAll = String(text || '');
+    for (var ci = 0; ci < txtAll.length; ci++) {
+      var ch = txtAll.charAt(ci);
+      cur += ch;
+      if ('。！？!?；;\n'.indexOf(ch) >= 0) { parts.push(cur); cur = ''; }
+    }
+    if (cur) parts.push(cur);
+    if (!parts.length) parts = [txtAll];
+    for (var pi = 0; pi < parts.length; pi++) {
+      var segs = plan(G.transcribe(parts[pi], code), code, v);
+      nPhon += segs.length;
+      for (var i = 0; i < segs.length; i++) {
+        var s = segs[i];
+        if (s.pause) { synth.silence(s.pause); continue; }
+        var ph = CORE.PH[s.p];
+        if (!ph) continue;
+        if (ph.t === 'v' && s.f0a && s.f0b && s.f0b !== s.f0a && s.ms > 90) {
+          // 声调/升降调分两段渲染，保留相位连续
+          synth.render(ph, s.ms / 2, { f0a: s.f0a, f0b: s.f0a, gain: s.gain, nextF1: ph.f[0] });
+          synth.render(ph, s.ms / 2, { f0a: s.f0a, f0b: s.f0b, gain: s.gain, nextF1: ph.f[0] });
+        } else {
+          synth.render(ph, s.ms, { f0a: s.f0a, f0b: s.f0b, gain: s.gain, nextF1: (ph.f && ph.f[0]) || 700 });
+        }
+        if (ph.t === 'v') {
+          voiced++;
+          /* 字与字之间留一点缝：连成一片是「听不出字」的另一半原因 */
+          if (i < segs.length - 1) synth.silence(26);
+        }
       }
-      if (ph.t === 'v') voiced++;
+      if (pi < parts.length - 1) synth.silence(190);
     }
     var samples = CORE.finish(synth.samples);
     var t1 = (global.performance && performance.now) ? performance.now() : Date.now();
     return {
       samples: samples, sr: CORE.SR, seconds: samples.length / CORE.SR,
-      chars: text.length, phonemes: segs.length, syllables: voiced,
+      chars: text.length, phonemes: nPhon, syllables: voiced,
       ms: Math.round(t1 - t0), code: code
     };
   }
