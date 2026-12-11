@@ -207,9 +207,9 @@
     if (!ph) return out;
     if (ph.t === 'v' || ph.t === 'liq' || ph.t === 'glide') {
       out.f = [ph.f[0] * k, ph.f[1] * k, ph.f[2] * k];
-      out.bw = [ph.bw[0], ph.bw[1], ph.bw[2]];
+      out.bw = [ph.bw[0] * 0.75, ph.bw[1] * 0.75, ph.bw[2] * 0.75];   // 收窄共振峰=字更清楚
       out.voiced = 1;
-      out.amp = ph.t === 'v' ? [0.7, 22.0, 30.0] : [0.7, 17.0, 25.0];
+      out.amp = ph.t === 'v' ? [0.62, 26.0, 34.0] : [0.62, 20.0, 28.0];
     } else if (ph.t === 'nas') {
       var nf = NAS_F[ph.place] || NAS_F.alv;
       out.f = [nf[0] * k, nf[1] * k, nf[2] * k];
@@ -221,7 +221,7 @@
       out.f = [fc * 0.95, Math.min(fc * 1.25, SR * 0.44), 3300];
       out.bw = [400, 700, 800];
       out.voiced = ph.voiced ? 1 : 0;
-      out.amp = [1.6, 2.4, 4.4];
+      out.amp = [1.4, 2.0, 3.0];
     } else if (ph.t === 'stop') {
       var bc = BURST_C[ph.place] || 2000;
       out.f = [Math.min(bc, 1200) * k, bc, Math.min(bc * 1.5, SR * 0.44)];
@@ -275,7 +275,7 @@
     var kk = 0.55 + (1 - this.v.tilt) * 0.30;   // 声门频谱倾斜（越小越闷）
     this.hp = this.hp * (1 - kk) + d * kk;
     var out = this.hp * this.am * 6.0;
-    if (this.lang.breathy) out += (this.rnd() - 0.5) * 0.012;
+    if (this.lang.breathy) out += (this.rnd() - 0.5) * 0.004;   // 原来 0.012，全带宽白噪太响=嘶嘶声
     return out;
   };
 
@@ -293,7 +293,7 @@
       var a = Math.abs(buf[i]);
       if (a > peak) peak = a;
     }
-    if (peak > 1.6) { var g2 = 1.6 / peak; for (i = 0; i < n; i++) buf[i] *= g2; }
+    if (peak > 1.25) { var g2 = 1.25 / peak; for (i = 0; i < n; i++) buf[i] *= g2; }
     return buf;
   }
 
@@ -367,7 +367,7 @@
     var gain = opt.gain || 1;
     var voiced = tg.voiced ? 1 : 0;
     var noiseAmt = (type === 'fric') ? 1.0 : (type === 'nas' ? 0.02 : 0);
-    if (type === 'fric') this.noiseBand.set(FRIC_C[(ph && ph.place) || 'alv'] || 3000, 1.8);
+    if (type === 'fric') this.noiseBand.set(FRIC_C[(ph && ph.place) || 'alv'] || 3000, 2.4);
 
     var A = tg.amp || [1, 0.55, 0.3];
     var fStart = [this.cur.f[0], this.cur.f[1], this.cur.f[2]];
@@ -396,11 +396,11 @@
     }
 
     var targetRms = type === 'v' ? 0.13 : (type === 'liq' || type === 'glide') ? 0.105 :
-      type === 'nas' ? 0.085 : 0.055;
+      type === 'nas' ? 0.085 : 0.048;
     normSegment(buf, targetRms);
 
-    var fadeIn = Math.min(Math.round(0.006 * SR), Math.floor(n / 3));
-    var fadeOut = Math.min(Math.round(0.010 * SR), Math.floor(n / 3));
+    var fadeIn = Math.min(Math.round(0.012 * SR), Math.floor(n / 3));
+    var fadeOut = Math.min(Math.round(0.018 * SR), Math.floor(n / 3));
     for (i = 0; i < n; i++) {
       var e = 1;
       if (i < fadeIn) e = i / fadeIn;
@@ -436,16 +436,25 @@
       out[i] = hp;
     }
     /* 7.2 kHz 一阶低通：压掉摩擦噪声里的刺耳部分 */
-    var aLp = Math.exp(-2 * PI * 7200 / SR);
+    /* 两级一阶低通串成 ≈ -12 dB/oct：人声 5 kHz 以上本来就该快速滚降，
+       单级太缓，3–5 kHz 留了太多能量，听感就是「沙」。 */
+    var aLp = Math.exp(-2 * PI * 6000 / SR);
     for (i = 0; i < n; i++) {
       lp = (1 - aLp) * out[i] + aLp * lp;
       out[i] = lp;
     }
+    var aLp2 = Math.exp(-2 * PI * 4200 / SR), lp2 = 0;
+    for (i = 0; i < n; i++) {
+      lp2 = (1 - aLp2) * out[i] + aLp2 * lp2;
+      out[i] = lp2;
+    }
     var peak = 0;
     for (i = 0; i < n; i++) { var ab = Math.abs(out[i]); if (ab > peak) peak = ab; }
-    var g = peak > 1e-9 ? 0.90 / peak : 1;
+    /* 峰值从 0.90 收到 0.72，tanh 从 1.05 降到 0.80：
+       以前信号贴满幅，tanh 软削波自己就会生出奇次谐波，听着像「沙哑」。 */
+    var g = peak > 1e-9 ? 0.72 / peak : 1;
     for (i = 0; i < n; i++) {
-      out[i] = Math.tanh(out[i] * g * 1.05) * 0.95;
+      out[i] = Math.tanh(out[i] * g * 0.80) * 1.28;   // 降失真后整体偏轻，补回响度
     }
     var fade = Math.min(Math.round(0.012 * SR), Math.floor(n / 4));
     for (i = 0; i < n; i++) {
