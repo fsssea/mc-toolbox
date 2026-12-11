@@ -14,11 +14,11 @@
 
   var KEYS = ['t', 's', 'reg', 'gen', 'genTip', 'id', 'next', 'nick', 'nickTip', 'done',
     'have', 'bindTip', 'code', 'copy', 'copied', 'close', 'out', 'offline', 'timeout',
-    'taken', 'badName', 'reserved', 'fail', 'okdone'];
+    'taken', 'badName', 'reserved', 'fail', 'okdone', 'team', 'founder'];
 
   var UI = {
-    "zh_CN": ['账号', '注册后五端通用，不需要手机号和邮箱', '注册账号', '生成 ID', '这一步必须联网，ID 由服务器分配', '账号 ID', '下一步', '昵称', '昵称在五端唯一，注册后不能改', '完成注册', '我已有 ID', '输入 ID 和恢复码，把账号接到这台设备', '恢复码', '复制', '已复制', '关闭', '解除本机账号', '没有联网，注册需要联网', '连接超时', '这个昵称已被占用', '昵称要 2–16 个字符，不能含尖括号和斜杠', '这个昵称不能使用', '注册失败', '注册完成'],
-    "zh_TW": ['帳號', '註冊後五端通用，不需要手機號和電子郵件', '註冊帳號', '產生 ID', '這一步必須連網，ID 由伺服器分配', '帳號 ID', '下一步', '暱稱', '暱稱在五端唯一，註冊後不能改', '完成註冊', '我已有 ID', '輸入 ID 和恢復碼，把帳號接到這台裝置', '恢復碼', '複製', '已複製', '關閉', '解除本機帳號', '沒有連線，註冊需要連網', '連線逾時', '這個暱稱已被使用', '暱稱要 2–16 個字元，不能含尖括號和斜線', '這個暱稱不能使用', '註冊失敗', '註冊完成'],
+    "zh_CN": ['账号', '注册后五端通用，不需要手机号和邮箱', '注册账号', '生成 ID', '这一步必须联网，ID 由服务器分配', '账号 ID', '下一步', '昵称', '昵称在五端唯一，注册后不能改', '完成注册', '我已有 ID', '输入 ID 和恢复码，把账号接到这台设备', '恢复码', '复制', '已复制', '关闭', '解除本机账号', '没有联网，注册需要联网', '连接超时', '这个昵称已被占用', '昵称要 2–16 个字符，不能含尖括号和斜杠', '这个昵称不能使用', '注册失败', '注册完成', '官方团队', '创始人'],
+    "zh_TW": ['帳號', '註冊後五端通用，不需要手機號和電子郵件', '註冊帳號', '產生 ID', '這一步必須連網，ID 由伺服器分配', '帳號 ID', '下一步', '暱稱', '暱稱在五端唯一，註冊後不能改', '完成註冊', '我已有 ID', '輸入 ID 和恢復碼，把帳號接到這台裝置', '恢復碼', '複製', '已複製', '關閉', '解除本機帳號', '沒有連線，註冊需要連網', '連線逾時', '這個暱稱已被使用', '暱稱要 2–16 個字元，不能含尖括號和斜線', '這個暱稱不能使用', '註冊失敗', '註冊完成', '官方團隊', '創始人'],
     "en_US": ['Account', 'One account across all five builds. No phone number, no email.', 'Create account', 'Generate ID', 'This step needs the network. The server assigns the ID.', 'Account ID', 'Next', 'Display name', 'Unique across all builds. It cannot be changed later.', 'Finish', 'I already have an ID', 'Enter your ID and recovery code to use this account here', 'Recovery code', 'Copy', 'Copied', 'Close', 'Remove account from this device', 'No network. Registration needs a connection.', 'Timed out', 'That name is taken', 'Name must be 2–16 characters, no angle brackets or slashes', 'That name is not allowed', 'Registration failed', 'Registered'],
     "en_GB": ['Account', 'One account across all five builds. No phone number, no email.', 'Create account', 'Generate ID', 'This step needs the network. The server assigns the ID.', 'Account ID', 'Next', 'Display name', 'Unique across all builds. It cannot be changed later.', 'Finish', 'I already have an ID', 'Enter your ID and recovery code to use this account here', 'Recovery code', 'Copy', 'Copied', 'Close', 'Remove account from this device', 'No network. Registration needs a connection.', 'Timed out', 'That name is taken', 'Name must be 2–16 characters, no angle brackets or slashes', 'That name is not allowed', 'Registration failed', 'Registered'],
     "ja_JP": ['アカウント', '5つの版で同じアカウント。電話番号もメールも不要です。', 'アカウント作成', 'ID を発行', 'この手順はネットワークが必要です。ID はサーバーが割り当てます。', 'アカウント ID', '次へ', '表示名', '5つの版で一意。後から変更できません。', '登録を完了', 'ID を持っています', 'ID と復元コードを入力して、この端末で同じアカウントを使う', '復元コード', 'コピー', 'コピーしました', '閉じる', 'この端末のアカウントを解除', 'ネットワークがありません。登録には接続が必要です。', 'タイムアウト', 'この名前は使用済みです', '名前は 2〜16 文字。山括弧とスラッシュは使えません', 'この名前は使えません', '登録に失敗しました', '登録完了'],
@@ -68,9 +68,18 @@
   /* ---------- 本地状态 ---------- */
   var ACC = null;
   try { ACC = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { ACC = null; }
+  function syncRole() {
+    if (!ACC || ACC.role || !navigator.onLine) return;
+    api('/bind', { id: ACC.id, code: ACC.code }).then(function (r) {
+      if (r && r.role) { ACC.role = r.role; save(ACC); paintBtn(); if (document.getElementById('mctAcc')) render(); }
+    }).catch(function () { });
+  }
+
   function save(a) {
     ACC = a;
+    if (a && a.role == null) a.role = '';
     try { a ? localStorage.setItem(KEY, JSON.stringify(a)) : localStorage.removeItem(KEY); } catch (e) { }
+    paintBtn();
   }
 
   function platform() {
@@ -148,7 +157,15 @@
     '#mctAcc .kv span{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all;color:#e5e7eb}',
     '#mctAcc .err{margin-top:10px;font-size:13px;color:#fca5a5;line-height:1.5}',
     '#mctAcc .note{font-size:12px;color:#6b7280;line-height:1.5;margin-top:12px}',
-    '#btnAcc.register{border-color:#2563eb;color:#93c5fd}'
+    '#btnAcc.register{border-color:#2563eb;color:#93c5fd}',
+    '#mctAcc .badge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;' +
+      'background:linear-gradient(135deg,#fbbf24,#d97706);color:#1f2937;font-size:11px;font-weight:700;' +
+      'vertical-align:2px;font-style:normal}',
+    '#mctAcc .team{margin-top:16px;padding-top:12px;border-top:1px solid #1f2937}',
+    '#mctAcc .team h4{margin:0 0 8px;font-size:13px;color:#9ca3af;font-weight:600}',
+    '#mctAcc .team .tr{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0}',
+    '#mctAcc .team .tr b{color:#e5e7eb;font-weight:600}',
+    '#mctAcc .team .tr span{color:#6b7280;font-family:ui-monospace,Menlo,Consolas,monospace}'
   ].join('\n');
 
   function h(tag, cls, txt) {
@@ -188,8 +205,9 @@
     var box = h('div', 'box');
     root.appendChild(box);
 
-    if (ACC) return renderAccount(box);
-    return stage === 'bind' ? renderBind(box) : (stage === 'id' ? renderName(box) : renderStart(box));
+    if (ACC) { renderAccount(box); renderTeam(box); return; }
+    (stage === 'bind' ? renderBind(box) : (stage === 'id' ? renderName(box) : renderStart(box)));
+    renderTeam(box);
   }
 
   function renderStart(box) {
@@ -269,7 +287,7 @@
       err.textContent = '';
       b.disabled = true; b.textContent = '…';
       api('/name', { id: pend.id, ticket: pend.ticket, name: inp.value }).then(function (r) {
-        save({ id: r.id, name: r.name, code: r.code, platform: r.platform || platform(), at: Date.now() });
+        save({ id: r.id, name: r.name, code: r.code, platform: r.platform || platform(), role: r.role || '', at: Date.now() });
         stage = 'idle'; pend = null;
         render();
       }).catch(function (e) {
@@ -301,7 +319,7 @@
       if (navigator.onLine === false) { err.textContent = t('offline'); return; }
       b.disabled = true; b.textContent = '…';
       api('/bind', { id: i1.value, code: i2.value }).then(function (r) {
-        save({ id: r.id, name: r.name, code: i2.value.trim().toUpperCase(), platform: platform(), at: Date.now() });
+        save({ id: r.id, name: r.name, code: i2.value.trim().toUpperCase(), platform: platform(), role: r.role || '', at: Date.now() });
         stage = 'idle'; render();
       }).catch(function (e) {
         err.textContent = errText(e);
@@ -318,7 +336,10 @@
     head(box, t('okdone'), t('s'));
     var kv = h('div', 'kv');
     kv.appendChild(h('b', null, t('id'))); kv.appendChild(h('span', null, ACC.id));
-    kv.appendChild(h('b', null, t('nick'))); kv.appendChild(h('span', null, ACC.name));
+    kv.appendChild(h('b', null, t('nick')));
+    var nameCell = h('span', null, ACC.name);
+    if (ACC.role) nameCell.appendChild(h('i', 'badge', t('founder')));
+    kv.appendChild(nameCell);
     kv.appendChild(h('b', null, t('code'))); kv.appendChild(h('span', null, ACC.code || '—'));
     box.appendChild(kv);
 
@@ -343,15 +364,47 @@
     box.appendChild(h('p', 'note', t('bindTip')));
   }
 
+  /* ---------- 官方团队名单 ---------- */
+  var TEAM = null, teamLoading = false;
+  function renderTeam(box) {
+    var wrap = h('div', 'team');
+    box.appendChild(wrap);
+    function paint() {
+      wrap.innerHTML = '';
+      wrap.appendChild(h('h4', null, t('team')));
+      if (!TEAM || !TEAM.length) { wrap.appendChild(h('div', 'tr', '—')); return; }
+      TEAM.forEach(function (x) {
+        var row = h('div', 'tr');
+        row.appendChild(h('b', null, x.name));
+        if (x.role) row.appendChild(h('i', 'badge', t('founder')));
+        row.appendChild(h('span', null, x.id));
+        wrap.appendChild(row);
+      });
+    }
+    if (TEAM) return paint();
+    wrap.appendChild(h('h4', null, t('team')));
+    wrap.appendChild(h('div', 'tr', '…'));
+    if (teamLoading) return;
+    teamLoading = true;
+    fetch(BASE + '/team', { method: 'GET' }).then(function (r) { return r.json(); }).then(function (j) {
+      TEAM = (j && j.list) || [];
+    }).catch(function () { TEAM = []; }).then(function () { teamLoading = false; paint(); });
+  }
+
   /* ---------- 顶栏按钮 ---------- */
   function paintBtn() {
     var b = document.getElementById('btnAcc');
     if (!b) return;
-    if (ACC) { b.textContent = ACC.id.slice(-9); b.title = ACC.name + ' · ' + ACC.id; b.classList.remove('register'); }
+    if (ACC) {
+      b.textContent = (ACC.role ? '★ ' : '') + ACC.id.slice(-9);
+      b.title = ACC.name + (ACC.role ? ' · ' + t('founder') : '') + ' · ' + ACC.id;
+      b.classList.remove('register');
+    }
     else { b.textContent = t('reg'); b.title = t('s'); b.classList.add('register'); }
   }
 
   function install() {
+    setTimeout(syncRole, 1200);
     var bar = document.querySelector('header .hdrctl');
     if (!bar) return;
     if (!document.getElementById('btnAcc')) {

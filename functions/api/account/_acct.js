@@ -107,13 +107,15 @@ export async function ensureSchema(d) {
       name_key TEXT NOT NULL UNIQUE,
       code_hash TEXT NOT NULL,
       platform TEXT,
-      created_at INTEGER NOT NULL
+      created_at INTEGER NOT NULL,
+      role TEXT NOT NULL DEFAULT ''
     )`),
     d.prepare(`CREATE TABLE IF NOT EXISTS pending (
       id TEXT PRIMARY KEY,
       ticket TEXT NOT NULL,
       platform TEXT,
-      created_at INTEGER NOT NULL
+      created_at INTEGER NOT NULL,
+      role TEXT NOT NULL DEFAULT ''
     )`),
     d.prepare(`CREATE TABLE IF NOT EXISTS rate (
       k TEXT PRIMARY KEY,
@@ -121,6 +123,10 @@ export async function ensureSchema(d) {
       t INTEGER NOT NULL
     )`),
   ]);
+  // 老库补 role 列（已存在会抛错，忽略即可）
+  try {
+    await d.prepare("ALTER TABLE accounts ADD COLUMN role TEXT NOT NULL DEFAULT ''").run();
+  } catch (e) { }
   return true;
 }
 

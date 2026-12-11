@@ -44,5 +44,5 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'db_error', detail: msg.slice(0, 200) }, 500);
   }
 
-  return json({ ok: true, id, name: nc.name, code, platform: p.platform || '' });
+  return json({ ok: true, id, name: nc.name, code, platform: p.platform || '', role: '' });
 }

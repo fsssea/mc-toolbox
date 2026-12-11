@@ -16,11 +16,11 @@ export async function onRequestPost({ request, env }) {
   const code = String(b.code || '').trim().toUpperCase();
   if (!id || !code) return json({ error: 'bad_request' }, 400);
 
-  const row = await d.prepare('SELECT id, name, code_hash, created_at FROM accounts WHERE id = ?').bind(id).first();
+  const row = await d.prepare('SELECT id, name, code_hash, created_at, role FROM accounts WHERE id = ?').bind(id).first();
   if (!row) return json({ error: 'no_account' }, 404);
 
   const h = await hashCode(code, id);
   if (h !== row.code_hash) return json({ error: 'bad_code' }, 401);
 
-  return json({ ok: true, id: row.id, name: row.name, created_at: Number(row.created_at) });
+  return json({ ok: true, id: row.id, name: row.name, role: row.role || '', created_at: Number(row.created_at) });
 }
