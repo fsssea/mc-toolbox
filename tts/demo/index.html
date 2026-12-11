@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MC TTS · 浏览器端离线语音合成</title>
+<style>
+  :root { --bg:#0b1020; --card:#121a30; --line:#22304f; --fg:#e8eefc; --dim:#8fa3c8; --acc:#4ea1ff; --ok:#3ddc97; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--fg); font:15px/1.7 "Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif; padding:40px 20px; }
+  .wrap { max-width:780px; margin:0 auto; }
+  h1 { font-size:26px; letter-spacing:.5px; }
+  h1 span { color:var(--acc); }
+  .sub { color:var(--dim); font-size:14px; margin:8px 0 26px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  textarea { width:100%; height:120px; background:#0e1730; color:var(--fg); border:1px solid var(--line);
+             border-radius:10px; padding:14px; font:inherit; resize:vertical; outline:none; }
+  textarea:focus { border-color:#2f6fd0; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+  label { color:var(--dim); font-size:13px; }
+  select, input { background:#0e1730; color:var(--fg); border:1px solid var(--line); border-radius:9px; padding:8px 10px; font:inherit; font-size:14px; outline:none; }
+  button { border:0; border-radius:10px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
+  .primary { background:var(--acc); color:#04101f; }
+  .primary.playing { background:#e35d5d; color:#fff; }
+  .ghost { background:#1b2745; color:#c6d5ee; }
+  .ghost:hover { background:#22304f; }
+  .stat { margin-top:16px; font-size:13px; color:var(--dim); font-family:ui-monospace,monospace; min-height:22px; }
+  .stat b { color:var(--ok); font-weight:600; }
+  .hint { margin-top:22px; font-size:12.5px; color:#6f86ad; line-height:1.8; }
+  .hint code { background:#141f38; padding:1px 5px; border-radius:4px; color:#9db6dd; }
+</style>
+<div class="wrap">
+  <h1>MC <span>TTS</span></h1>
+  <div class="sub">纯 JavaScript 离线语音合成 · 无采样、无网络、无依赖 · 22050 Hz / 16 bit</div>
+
+  <div class="card">
+    <textarea id="txt">这一版把噪声压下去了，字也清楚一点。你可以改这段文字试试。</textarea>
+    <div class="row">
+      <button class="primary" id="play">▶ 朗读</button>
+      <button class="ghost" id="dl">下载 WAV</button>
+      <select id="lang"></select>
+      <select id="speed">
+        <option value="1.60">慢</option>
+        <option value="1.28" selected>稍慢</option>
+        <option value="1.00">正常</option>
+        <option value="0.85">快</option>
+      </select>
+      <button class="ghost" id="dice">换音色</button>
+    </div>
+    <div class="stat" id="stat">等待合成…</div>
+  </div>
+
+  <div class="hint">
+    音色由种子数决定（<code id="vid">-</code>），同一个 ID 永远是同一副嗓子。全部计算在本机完成，断网可用。<br>
+    源码：<code>src/tts-core.js</code>（激励 · 共振峰 · 编码）、<code>src/tts.js</code>（韵律 · 播放）。
+  </div>
+</div>
+
+<script src="../src/tts-core.js"></script>
+<script src="../src/tts-langs-a.js"></script>
+<script src="../src/tts-langs-b.js"></script>
+<script src="../src/tts-dialects.js"></script>
+<script src="../src/tts-data.js"></script>
+<script src="../src/tts.js"></script>
+<script>
+(function () {
+  var T = window.MCTTS, $ = function (id) { return document.getElementById(id); };
+  var btn = $('play'), stat = $('stat');
+
+  // 语言下拉
+  var LANG = (typeof T.languages === 'function') ? T.languages() : (T.languages || ['zh_CN']);
+  LANG.forEach(function (c) {
+    var o = document.createElement('option'); o.value = c; o.textContent = c; $('lang').appendChild(o);
+  });
+  $('lang').value = 'zh_CN';
+
+  // 音色
+  var v = T.ensureVoice();
+  $('vid').textContent = v.id;
+
+  T.onState = function (s) {
+    if (s === 'play') { btn.textContent = '■ 停止'; btn.classList.add('playing'); }
+    if (s === 'stop' || s === 'end') { btn.textContent = '▶ 朗读'; btn.classList.remove('playing'); }
+  };
+
+  function synth() {
+    var t0 = performance.now();
+    var r = T.synthesize($('txt').value, $('lang').value);
+    var ms = Math.round(performance.now() - t0);
+    if (!r) { stat.textContent = '没有可读的文本'; return null; }
+    var tail = ' · ' + r.chars + ' 字 · ' + r.phonemes + ' 音素 · 音色 ' + T.voiceInfo().id;
+    stat.innerHTML = '时长 <b>' + r.seconds.toFixed(2) + ' s</b> · ' +
+      (ms < 2 ? '缓存命中（同文同音色）' : '生成 <b>' + ms + ' ms</b>（' + (r.seconds * 1000 / ms).toFixed(0) + '× 实时）') +
+      tail;
+    return r;
+  }
+
+  btn.onclick = function () {
+    if (T.playing) { T.stop(); return; }
+    if (!synth()) return;
+    T.speak($('txt').value, $('lang').value);
+  };
+
+  $('dl').onclick = function () {
+    var r = synth(); if (!r) return;
+    var blob = T.wavBlob(r.samples, r.sr);
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'mctts.wav';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  };
+
+  $('speed').onchange = function () { T.setSpeed(parseFloat(this.value)); synth(); };
+
+  synth();   // 打开页面先算一遍，把时长/耗时亮出来
+
+  $('dice').onclick = function () {
+    var v = T.setVoice(Math.floor(Math.random() * 0xffffffff));
+    if (v) { $('vid').textContent = v.id; synth(); }
+  };
+})();
+</script>
+</html>

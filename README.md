@@ -1,4 +1,8 @@
 
+## 开源：MC TTS
+
+朗读模块已单独开源在 [`tts/`](tts/README.md) —— 纯 JavaScript 离线语音合成引擎，零采样、零依赖、断网可用，552 KB 支持 33 种语言。原理与参数见 [docs/PRINCIPLES.md](tts/docs/PRINCIPLES.md)、[docs/PARAMS.md](tts/docs/PARAMS.md)，示例页 [`tts/demo/index.html`](tts/demo/index.html) 双击即跑。
+
 ## 市场
 
 右上角「市场」联网读 `market/catalog.json`，条目全部免费，规则与上架流程见
