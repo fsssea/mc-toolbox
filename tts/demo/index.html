@@ -55,12 +55,13 @@
   </div>
 </div>
 
-<script src="../src/tts-core.js"></script>
-<script src="../src/tts-langs-a.js"></script>
-<script src="../src/tts-langs-b.js"></script>
-<script src="../src/tts-dialects.js"></script>
-<script src="../src/tts-data.js"></script>
-<script src="../src/tts.js"></script>
+<script>
+  // 仓库里直接打开时读 ../src/，部署在站点 /tts/demo/ 下时读 ../../app/js/tts/
+  var BASE = location.pathname.indexOf('/tts/demo/') >= 0 ? '../../app/js/tts/' : '../src/';
+  ['tts-core', 'tts-langs-a', 'tts-langs-b', 'tts-dialects', 'tts-data', 'tts'].forEach(function (f) {
+    document.write('<script src="' + BASE + f + '.js"><\/script>');
+  });
+</script>
 <script>
 (function () {
   var T = window.MCTTS, $ = function (id) { return document.getElementById(id); };

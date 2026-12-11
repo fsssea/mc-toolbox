@@ -22,7 +22,9 @@
 
 ## 快速开始
 
-直接打开 [demo/index.html](demo/index.html) 就能听，不需要起服务器、不需要装东西。
+**在线试听**：https://mctoolbox.pages.dev/tts/demo/
+
+或者直接打开 [demo/index.html](demo/index.html)，不需要起服务器、不需要装东西。
 
 在自己的页面里用：
 
