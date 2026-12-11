@@ -64,3 +64,19 @@ npx wrangler d1 execute mctoolbox-accounts --remote --file=sql/accounts.sql
 - 恢复码丢失且本地缓存被清，账号就找不回来——没有邮箱和手机号，没有第二条找回路径。建议用户首次注册后截图或复制保存。
 - ID 由服务端分配，服务端不可达时无法注册（这是需求要求的行为，不是 bug）。
 - 昵称黑名单是关键词级别的（官方、admin、mctoolbox 等），不做语义审核。
+## 身份与官方团队
+
+`accounts.role` 标示账号身份，默认空字符串，`founder` 表示创始人。该列只能由维护者直接改库，
+客户端无法写入。
+
+- `GET /api/account/team` → `{"ok":true,"list":[{"id":"MCB-XXXXXXXXXX","name":"昵称","role":"founder"}]}`
+  只暴露 ID、昵称、身份，不含恢复码与任何哈希。
+- `POST /api/account/bind` 的返回体新增 `role` 字段，客户端据此渲染徽章；本地若缺 `role`，
+  启动后会静默调一次 bind 补齐（需要联网，失败不影响离线使用）。
+
+标注 / 撤销：
+
+```sql
+UPDATE accounts SET role='founder' WHERE id='MCB-XXXXXXXXXX';
+UPDATE accounts SET role=''        WHERE id='MCB-XXXXXXXXXX';
+```
