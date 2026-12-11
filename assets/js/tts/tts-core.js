@@ -46,8 +46,8 @@
     var f0 = (108 + r() * 42) / vt;              // 基频，声道越长越低
     var breath = 0.05 + r() * 0.10;              // 气声
     var tilt = 0.55 + r() * 0.22;                // 声门脉冲频谱倾斜
-    var jitter = 0.010 + r() * 0.014;            // 周期抖动
-    var shimmer = 0.05 + r() * 0.10;             // 幅度抖动
+    var jitter = 0.005 + r() * 0.007;            // 周期抖动（原来 0.010+0.014，慢速下会听成噪声）
+    var shimmer = 0.025 + r() * 0.045;           // 幅度抖动
     var rate = 0.90 + r() * 0.16;                // 语速
     var formantGain = 1.0 + r() * 0.12;
     var id = 'MK-' + codeOf(seed % 1048576, 4) + '-' + codeOf(Math.floor(seed / 1048576) % 1048576, 4);
@@ -209,7 +209,7 @@
       out.f = [ph.f[0] * k, ph.f[1] * k, ph.f[2] * k];
       out.bw = [ph.bw[0] * 0.75, ph.bw[1] * 0.75, ph.bw[2] * 0.75];   // 收窄共振峰=字更清楚
       out.voiced = 1;
-      out.amp = ph.t === 'v' ? [0.62, 26.0, 34.0] : [0.62, 20.0, 28.0];
+      out.amp = ph.t === 'v' ? [0.50, 30.0, 38.0] : [0.50, 23.0, 31.0];
     } else if (ph.t === 'nas') {
       var nf = NAS_F[ph.place] || NAS_F.alv;
       out.f = [nf[0] * k, nf[1] * k, nf[2] * k];
@@ -219,9 +219,9 @@
     } else if (ph.t === 'fric') {
       var fc = FRIC_C[ph.place] || 3000;
       out.f = [fc * 0.95, Math.min(fc * 1.25, SR * 0.44), 3300];
-      out.bw = [400, 700, 800];
+      out.bw = [320, 560, 640];
       out.voiced = ph.voiced ? 1 : 0;
-      out.amp = [1.4, 2.0, 3.0];
+      out.amp = [1.0, 1.35, 1.8];
     } else if (ph.t === 'stop') {
       var bc = BURST_C[ph.place] || 2000;
       out.f = [Math.min(bc, 1200) * k, bc, Math.min(bc * 1.5, SR * 0.44)];
@@ -275,7 +275,7 @@
     var kk = 0.55 + (1 - this.v.tilt) * 0.30;   // 声门频谱倾斜（越小越闷）
     this.hp = this.hp * (1 - kk) + d * kk;
     var out = this.hp * this.am * 6.0;
-    if (this.lang.breathy) out += (this.rnd() - 0.5) * 0.004;   // 原来 0.012，全带宽白噪太响=嘶嘶声
+    /* 白噪声不再每样本无脑叠加：挪到 render 里带包络，只在字头留一点气感 */
     return out;
   };
 
@@ -318,7 +318,7 @@
         var env = Math.sin(PI * (i + 0.5) / bur);
         burst[i] = this.noiseBand.step((this.rnd() - 0.5) * 2) * env;
       }
-      normSegment(burst, 0.11);
+      normSegment(burst, 0.075);
       for (i = 0; i < bur; i++) this.push(burst[i]);
 
       var f0s = opt.f0 || this.f0;
@@ -329,7 +329,7 @@
           var aa = Math.max(0, 1 - i / ah.length);
           ah[i] = this.aspBand.step((this.rnd() - 0.5) * 2) * aa;
         }
-        normSegment(ah, 0.065);
+        normSegment(ah, 0.048);
         for (i = 0; i < ah.length; i++) this.push(ah[i]);
       } else if (ph && ph.voiced && asp > 0) {
         var bv = new Array(asp);
@@ -366,8 +366,8 @@
     var f0b = (opt.f0b !== undefined ? opt.f0b : (opt.f0 || this.f0));
     var gain = opt.gain || 1;
     var voiced = tg.voiced ? 1 : 0;
-    var noiseAmt = (type === 'fric') ? 1.0 : (type === 'nas' ? 0.02 : 0);
-    if (type === 'fric') this.noiseBand.set(FRIC_C[(ph && ph.place) || 'alv'] || 3000, 2.4);
+    var noiseAmt = (type === 'fric') ? 0.85 : (type === 'nas' ? 0.006 : 0);
+    if (type === 'fric') this.noiseBand.set(FRIC_C[(ph && ph.place) || 'alv'] || 3000, 3.0);
 
     var A = tg.amp || [1, 0.55, 0.3];
     var fStart = [this.cur.f[0], this.cur.f[1], this.cur.f[2]];
@@ -390,6 +390,12 @@
       }
       var src = 0;
       if (voiced) src += this.glottal(f0a + (f0b - f0a) * t);
+      /* 气声只给字头一点：t<0.3 处 0.0035，之后衰减到 0.0008。
+         慢速朗读时音节变长，以前满段白噪会被拉长放大成整片嘶声。 */
+      if (voiced && this.lang.breathy) {
+        var bEnv = t < 0.3 ? 0.0035 * (1 - t / 0.3) + 0.0008 : 0.0008;
+        src += (this.rnd() - 0.5) * bEnv;
+      }
       if (noiseAmt) src += this.noiseBand.step((this.rnd() - 0.5) * 2) * noiseAmt;
       var y = coef[0].step(src) * A[0] + coef[1].step(src) * A[1] + coef[2].step(src) * A[2];
       buf[i] = y;
@@ -399,12 +405,10 @@
       type === 'nas' ? 0.085 : 0.048;
     normSegment(buf, targetRms);
 
-    var fadeIn = Math.min(Math.round(0.012 * SR), Math.floor(n / 3));
-    var fadeOut = Math.min(Math.round(0.018 * SR), Math.floor(n / 3));
+    /* 每个音节改成拱形包络（起-落），而不是「满幅平台 + 两端淡入淡出」。
+       人说话本来就是一个字一个响度峰，平台段听感发死，还会把整段的底噪一起摊平放大。 */
     for (i = 0; i < n; i++) {
-      var e = 1;
-      if (i < fadeIn) e = i / fadeIn;
-      else if (i > n - fadeOut) e = (n - i) / fadeOut;
+      var e = 0.58 + 0.42 * Math.sin(PI * (i + 0.5) / n);
       this.push(buf[i] * e * gain);
     }
   };
@@ -443,7 +447,7 @@
       lp = (1 - aLp) * out[i] + aLp * lp;
       out[i] = lp;
     }
-    var aLp2 = Math.exp(-2 * PI * 4200 / SR), lp2 = 0;
+    var aLp2 = Math.exp(-2 * PI * 3200 / SR), lp2 = 0;
     for (i = 0; i < n; i++) {
       lp2 = (1 - aLp2) * out[i] + aLp2 * lp2;
       out[i] = lp2;
@@ -452,7 +456,7 @@
     for (i = 0; i < n; i++) { var ab = Math.abs(out[i]); if (ab > peak) peak = ab; }
     /* 峰值从 0.90 收到 0.72，tanh 从 1.05 降到 0.80：
        以前信号贴满幅，tanh 软削波自己就会生出奇次谐波，听着像「沙哑」。 */
-    var g = peak > 1e-9 ? 0.72 / peak : 1;
+    var g = peak > 1e-9 ? 0.66 / peak : 1;
     for (i = 0; i < n; i++) {
       out[i] = Math.tanh(out[i] * g * 0.80) * 1.28;   // 降失真后整体偏轻，补回响度
     }

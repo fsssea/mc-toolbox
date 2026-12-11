@@ -86,7 +86,7 @@
     try { localStorage.setItem('mct_tts_speed', String(x)); } catch (e) { }
     return SPEED;
   };
-  var BASE_V = 108, BASE_C = { stop: 62, fric: 80, aff: 92, nas: 64, liq: 68, glide: 72 };
+  var BASE_V = 108, BASE_C = { stop: 62, fric: 58, aff: 72, nas: 64, liq: 68, glide: 72 };
 
   function plan(tokens, code, v) {
     var rate = (RATE[code] || 1.0) * v.rate * SPEED;
