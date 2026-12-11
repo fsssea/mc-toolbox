@@ -7,7 +7,7 @@ compatibility_date = "2026-11-28"
 #   npx wrangler d1 create mctoolbox-accounts
 #   npx wrangler d1 execute mctoolbox-accounts --remote --file=sql/accounts.sql
 # 没绑定 DB 时接口返回 503 not_configured，客户端会明确提示「账号服务尚未部署」。
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "mctoolbox-accounts"
-# database_id = "在这里填 wrangler 输出的 uuid"
+[[d1_databases]]
+binding = "DB"
+database_name = "mctoolbox-accounts"
+database_id = "a433f931-c14d-4e32-b44f-c3439dc49d80"
