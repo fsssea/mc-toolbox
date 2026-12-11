@@ -209,7 +209,7 @@
       out.f = [ph.f[0] * k, ph.f[1] * k, ph.f[2] * k];
       out.bw = [ph.bw[0], ph.bw[1], ph.bw[2]];
       out.voiced = 1;
-      out.amp = ph.t === 'v' ? [2.0, 2.6, 5.0] : [1.8, 2.2, 4.2];
+      out.amp = ph.t === 'v' ? [0.7, 22.0, 30.0] : [0.7, 17.0, 25.0];
     } else if (ph.t === 'nas') {
       var nf = NAS_F[ph.place] || NAS_F.alv;
       out.f = [nf[0] * k, nf[1] * k, nf[2] * k];
@@ -272,7 +272,7 @@
        再怎么加共振峰也只能听到低频嗡嗡声 —— 这是「不像语言」的主因。 */
     var d = (g - this.gprev);
     this.gprev = g;
-    var kk = 0.22 + (1 - this.v.tilt) * 0.22;   // 声门频谱倾斜（越小越闷）
+    var kk = 0.55 + (1 - this.v.tilt) * 0.30;   // 声门频谱倾斜（越小越闷）
     this.hp = this.hp * (1 - kk) + d * kk;
     var out = this.hp * this.am * 6.0;
     if (this.lang.breathy) out += (this.rnd() - 0.5) * 0.012;
@@ -421,11 +421,25 @@
     var out = new Float32Array(n);
     /* 一阶预加重（≈ +6 dB/oct）：把声门源 -12 dB/oct 的倾斜补回一部分；
        剩下不足的部分由共振峰各路的 amp 补齐（F2/F3 比 F1 高十几 dB）。 */
-    var p1 = 0;
+    var p1 = 0, hp = 0, hpIn = 0, lp = 0;
     for (i = 0; i < n; i++) {
       x = samples[i];
-      out[i] = x - 0.48 * p1;
+      out[i] = x - 0.35 * p1;      // 预加重（比 0.48 收敛，减少嘶声）
       p1 = x;
+    }
+    /* 90 Hz 一阶高通：去掉低频嗡嗡，低频压掉后中高频才显出来 */
+    var xprev = 0;
+    for (i = 0; i < n; i++) {
+      hpIn = out[i];
+      hp = 0.952 * (hp + hpIn - xprev);
+      xprev = hpIn;
+      out[i] = hp;
+    }
+    /* 7.2 kHz 一阶低通：压掉摩擦噪声里的刺耳部分 */
+    var aLp = Math.exp(-2 * PI * 7200 / SR);
+    for (i = 0; i < n; i++) {
+      lp = (1 - aLp) * out[i] + aLp * lp;
+      out[i] = lp;
     }
     var peak = 0;
     for (i = 0; i < n; i++) { var ab = Math.abs(out[i]); if (ab > peak) peak = ab; }
