@@ -74,18 +74,30 @@
 
   /* ---------- 韵律 ---------- */
   var RATE = { ja_JP: 0.80, zh_CN: 1.00, zh_TW: 1.00, ko_KR: 0.96, vi_VN: 0.94, th_TH: 1.00, ar_SA: 1.00, he_IL: 1.02, hi_IN: 1.00 };
+  /* 语速：数值越大越慢（音素时长按倍数放大）。默认 1.28，比原速慢两成多。
+     界面上的「语速」下拉会调这里，并写进 localStorage，下次启动沿用。 */
+  var SPEED = 1.28;
+  try { var sp0 = parseFloat(localStorage.getItem('mct_tts_speed')); if (sp0 >= 0.7 && sp0 <= 2.2) SPEED = sp0; } catch (e) { }
+  T.speed = function () { return SPEED; };
+  T.setSpeed = function (x) {
+    x = +x;
+    if (!(x >= 0.7 && x <= 2.2)) return SPEED;
+    SPEED = x; T.cache = {};
+    try { localStorage.setItem('mct_tts_speed', String(x)); } catch (e) { }
+    return SPEED;
+  };
   var BASE_V = 108, BASE_C = { stop: 62, fric: 80, aff: 92, nas: 64, liq: 68, glide: 72 };
 
   function plan(tokens, code, v) {
-    var rate = (RATE[code] || 1.0) * v.rate;
+    var rate = (RATE[code] || 1.0) * v.rate * SPEED;
     var out = [], i = 0;
     while (i < tokens.length) {
       // 收集一个短语
       var phrase = [], pauses = [];
       while (i < tokens.length) {
         var t = tokens[i];
-        if (t.p === 'PAUSE') { pauses.push(t.ms || 180); i++; break; }
-        if (t.p === 'GAP') { phrase.push({ p: 'GAP', ms: 55 }); i++; continue; }
+        if (t.p === 'PAUSE') { pauses.push(Math.round((t.ms || 180) * (0.6 + 0.4 * SPEED))); i++; break; }
+        if (t.p === 'GAP') { phrase.push({ p: 'GAP', ms: Math.round(55 * SPEED) }); i++; continue; }
         phrase.push(t); i++;
       }
       if (!phrase.length) { if (pauses.length) out.push({ pause: pauses[0] }); continue; }

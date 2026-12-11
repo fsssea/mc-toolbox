@@ -370,6 +370,7 @@
       '<div class="ulfoot">' +
       '<div class="ulstat"></div>' +
       '<div class="uldia"><label>' + (L === 'zh_TW' ? '朗讀方言' : '朗读方言') + '</label><select></select></div>' +
+      '<div class="uldia"><label>' + (L === 'zh_TW' ? '語速' : '语速') + '</label><select class="ulspd"></select></div>' +
       '<div class="ulopts">' +
       '<div class="ulopt" data-k="day"><i></i>' + t.today + '</div>' +
       '<div class="ulopt" data-k="ver"><i></i>' + t.ver + '</div>' +
@@ -409,6 +410,22 @@
     var DIA = window.MCTTS_DIA;
     var diaRow = wrap.querySelector('.uldia');
     var diaSel = diaRow ? diaRow.querySelector('select') : null;
+
+    /* 语速下拉：改完立刻清缓存，下次点朗读就是新速度 */
+    var spdSel = wrap.querySelector('.ulspd');
+    if (spdSel && window.MCTTS && window.MCTTS.setSpeed) {
+      var SPD = L === 'zh_TW'
+        ? [['1.60', '慢'], ['1.28', '稍慢'], ['1.00', '正常'], ['0.85', '快']]
+        : [['1.60', '慢'], ['1.28', '稍慢'], ['1.00', '正常'], ['0.85', '快']];
+      SPD.forEach(function (x) {
+        var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; spdSel.appendChild(o);
+      });
+      spdSel.value = String(window.MCTTS.speed ? window.MCTTS.speed() : 1.28);
+      spdSel.addEventListener('change', function () {
+        try { window.MCTTS.setSpeed(parseFloat(spdSel.value)); } catch (e) { }
+      });
+    }
+
     var diaZ = L === 'zh_TW';
     var diaNote = diaZ
       ? { yue: '粵語', sc: '四川話', hn: '河南話', db: '東北話', sx: '陝西話' }
