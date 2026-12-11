@@ -369,8 +369,8 @@
       '</div>' +
       '<div class="ulfoot">' +
       '<div class="ulstat"></div>' +
-      '<div class="uldia"><label>' + (L === 'zh_TW' ? '朗讀方言' : '朗读方言') + '</label><select></select></div>' +
-      '<div class="uldia"><label>' + (L === 'zh_TW' ? '語速' : '语速') + '</label><select class="ulspd"></select></div>' +
+      '<div class="uldia"><label>' + (/^zh/.test(L) ? (L === 'zh_TW' ? '朗讀方言' : '朗读方言') : 'Dialect') + '</label><select></select></div>' +
+      '<div class="uldia"><label>' + (/^zh/.test(L) ? (L === 'zh_TW' ? '語速' : '语速') : 'Speed') + '</label><select class="ulspd"></select></div>' +
       '<div class="ulopts">' +
       '<div class="ulopt" data-k="day"><i></i>' + t.today + '</div>' +
       '<div class="ulopt" data-k="ver"><i></i>' + t.ver + '</div>' +
@@ -414,9 +414,9 @@
     /* 语速下拉：改完立刻清缓存，下次点朗读就是新速度 */
     var spdSel = wrap.querySelector('.ulspd');
     if (spdSel && window.MCTTS && window.MCTTS.setSpeed) {
-      var SPD = L === 'zh_TW'
+      var SPD = /^zh/.test(L)
         ? [['1.60', '慢'], ['1.28', '稍慢'], ['1.00', '正常'], ['0.85', '快']]
-        : [['1.60', '慢'], ['1.28', '稍慢'], ['1.00', '正常'], ['0.85', '快']];
+        : [['1.60', 'Slow'], ['1.28', 'Slightly slow'], ['1.00', 'Normal'], ['0.85', 'Fast']];
       SPD.forEach(function (x) {
         var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; spdSel.appendChild(o);
       });
