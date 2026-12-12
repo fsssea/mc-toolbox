@@ -1,0 +1,205 @@
+/**
+ * Windows 端自检：在 GitHub Actions 的 windows-latest 上真跑一遍安装包。
+ *
+ * 不依赖显卡、不依赖人工点击：
+ *   1. 启动 MC工具箱.exe，带 --remote-debugging-port
+ *   2. 用 Playwright 连上去（connectOverCDP），断言界面与 API 文档
+ *   3. 截图 + 写 markdown 报告，交给 workflow 提交回仓库
+ *
+ * 结果解读：
+ *   - 启动失败：报告里会写进程退出码、最后 40 行 stderr
+ *   - 启动成功但断言失败：说明是网页层问题，能拿到具体哪一条
+ */
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('playwright-core')); }
+const { spawn } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const PORT = 9333;
+const OUT_DIR = path.join(__dirname, '..', 'selftest');
+const lines = [];
+const log = (s = '') => { lines.push(s); console.log(s); };
+
+function findExe() {
+  const root = path.join(__dirname, '..');
+  for (const d of fs.readdirSync(root)) {
+    if (!d.startsWith('MC工具箱-Windows')) continue;
+    const p = path.join(root, d, 'MC工具箱.exe');
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function waitCdp(timeoutMs) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/version`, { signal: AbortSignal.timeout(2000) });
+      if (r.ok) return await r.json();
+    } catch (e) { /* 还没起来 */ }
+    await sleep(1000);
+  }
+  return null;
+}
+
+(async () => {
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  const exe = findExe();
+  log('## Windows 端实跑自检');
+  log('');
+  log(`- 时间：${new Date().toISOString()}`);
+  log(`- 系统：${process.env.OS || ''} ${process.env.PROCESSOR_ARCHITECTURE || ''}`);
+  log(`- 可执行文件：\`${exe || '未找到'}\``);
+  log('');
+
+  if (!exe) { log('**结论：包里没找到 MC工具箱.exe，解压可能不完整。**'); fs.writeFileSync(path.join(OUT_DIR, 'windows-report.md'), lines.join('\n')); process.exit(1); }
+  const stat = fs.statSync(exe);
+  log(`- exe 体积：${(stat.size / 1048576).toFixed(1)} MB`);
+
+  const child = spawn(exe, ['--no-sandbox', '--disable-gpu', `--remote-debugging-port=${PORT}`], {
+    cwd: path.dirname(exe), stdio: ['ignore', 'pipe', 'pipe'], detached: false
+  });
+  let outbuf = '';
+  child.stdout.on('data', d => { outbuf += d.toString(); });
+  child.stderr.on('data', d => { outbuf += d.toString(); });
+  let exited = null;
+  child.on('exit', (code, sig) => { exited = { code, sig }; });
+
+  const ver = await waitCdp(60000);
+  if (!ver) {
+    log('');
+    log(`**结论：启动失败。** 进程 ${exited ? `已退出（code=${exited.code}, signal=${exited.sig}）` : '仍在运行但没有开出调试端口'}。`);
+    log('');
+    log('最后 40 行输出：');
+    log('```');
+    log(outbuf.split('\n').slice(-40).join('\n') || '(无输出)');
+    log('```');
+    try { child.kill(); } catch (e) { }
+    fs.writeFileSync(path.join(OUT_DIR, 'windows-report.md'), lines.join('\n'));
+    process.exit(1);
+  }
+
+  log(`- 浏览器：${ver.Browser}`);
+  log(`- 用户代理：${ver['User-Agent']}`);
+  log('');
+
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
+  let ctx = browser.contexts()[0];
+  let page = null;
+  for (let i = 0; i < 30 && !page; i++) {
+    ctx = browser.contexts()[0];
+    const pages = ctx ? ctx.pages() : [];
+    page = pages.find(p => p.url().includes('index.html')) || pages[0] || null;
+    if (!page) await sleep(1000);
+  }
+  if (!page) { log('**连上了调试端口，但没有拿到页面。**'); fs.writeFileSync(path.join(OUT_DIR, 'windows-report.md'), lines.join('\n')); process.exit(1); }
+  await page.waitForLoadState('domcontentloaded').catch(() => {});
+  await page.waitForTimeout(2500);
+
+  const shot = async (name) => {
+    try { await page.screenshot({ path: path.join(OUT_DIR, name), timeout: 15000 }); } catch (e) { log(`（截图 ${name} 失败：${e.message}）`); }
+  };
+
+  // 关掉启动更新日志
+  await page.evaluate(() => {
+    const bs = [...document.querySelectorAll('button,div')].filter(e => e.textContent.trim() === '确定');
+    for (const b of bs) { if (b.offsetParent) { b.click(); return; } }
+  });
+  await page.waitForTimeout(800);
+
+  const head = await page.evaluate(() => ({
+    title: document.title,
+    badge: !!document.querySelector('h1 span'),
+    h1: (document.querySelector('h1') || {}).textContent,
+    ua: navigator.userAgent,
+    docsHost: !!document.getElementById('mcApiDocsHost')
+  }));
+  log('### 1. 启动与界面');
+  log('');
+  log(`- 窗口标题：${head.title}`);
+  log(`- 内测角标：${head.badge ? '有' : '无'}`);
+  log(`- 主标题：${head.h1}`);
+  log(`- 平台标识：${head.ua.includes('Win64') ? 'Win64（原生）' : head.ua.slice(0, 80)}`);
+  log('');
+  await shot('windows-01-home.png');
+
+  let docOK = false;
+  if (!head.docsHost) {
+    log('- **API 文档组件没加载**（找不到 #mcApiDocsHost）');
+  } else {
+    await page.evaluate(() => document.getElementById('mcApiDocsHost').shadowRoot.getElementById('fab').click());
+    await page.waitForTimeout(800);
+    const detail = await page.evaluate(() => {
+      const sr = document.getElementById('mcApiDocsHost').shadowRoot;
+      const l = sr.getElementById('list');
+      const p = sr.getElementById('panel').getBoundingClientRect();
+      const before = l.scrollTop;
+      l.scrollTop = l.scrollHeight;
+      const maxScroll = l.scrollTop;
+      const rows = l.querySelectorAll('.row');
+      rows[Math.min(40, rows.length - 1)].click();
+      const bk = sr.getElementById('dback').getBoundingClientRect();
+      return {
+        panelH: Math.round(p.height), rows: rows.length,
+        scrollable: maxScroll > before + 10, maxScroll: Math.round(maxScroll),
+        count: sr.getElementById('count').textContent,
+        opened: sr.getElementById('detail').classList.contains('on'),
+        name: sr.getElementById('dname').textContent,
+        backW: Math.round(bk.width), backTop: Math.round(bk.top), backLeft: Math.round(bk.left),
+        viewportH: window.innerHeight, viewportW: window.innerWidth
+      };
+    });
+    await shot('windows-02-docs-detail.png');
+    const backOK = await page.evaluate(() => {
+      const sr = document.getElementById('mcApiDocsHost').shadowRoot;
+      sr.getElementById('dback').click();
+      return !sr.getElementById('detail').classList.contains('on');
+    });
+    docOK = detail.scrollable && detail.opened && detail.backW > 0 && detail.backTop >= 0 && detail.backTop < detail.viewportH && backOK;
+    log('### 2. API 文档（这次改的部分）');
+    log('');
+    log(`- 面板高度：${detail.panelH}px（视口 ${detail.viewportH}×${detail.viewportW}）`);
+    log(`- 条目：${detail.count}，行数 ${detail.rows}`);
+    log(`- 列表可滚动：${detail.scrollable ? '是' : '否'}（最大滚动 ${detail.maxScroll}px）`);
+    log(`- 详情打开：${detail.opened ? '是' : '否'}（${detail.name}）`);
+    log(`- 返回按钮位置：left=${detail.backLeft} top=${detail.backTop} 宽=${detail.backW}px`);
+    log(`- 点返回后回到列表：${backOK ? '是' : '否'}`);
+    log(`- 结论：${docOK ? '**通过**' : '**不通过**'}`);
+    log('');
+  }
+
+  // 朗读引擎冒烟
+  let tts = null;
+  try {
+    tts = await page.evaluate(async () => {
+      if (!window.MCTTS || !window.MCTTS.wavBlob) return { ok: false, why: 'MCTTS 未加载' };
+      const t = performance.now();
+      const blob = await window.MCTTS.wavBlob('这是一句朗读测试', 'zh_CN');
+      return { ok: !!blob, bytes: blob ? blob.size : 0, ms: Math.round(performance.now() - t) };
+    });
+  } catch (e) { tts = { ok: false, why: e.message }; }
+  log('### 3. 朗读引擎');
+  log('');
+  log(tts && tts.ok ? `- 生成成功：${tts.bytes} 字节 WAV，耗时 ${tts.ms}ms` : `- 生成失败：${tts && (tts.why || '未知')}`);
+  log('');
+
+  log('### 4. 结论');
+  log('');
+  log(docOK ? '- Windows 端启动正常，API 文档可滚动、可返回。' : '- 有检查项未通过，见上。');
+  log('');
+  log('> 截图见同目录 `windows-01-home.png`、`windows-02-docs-detail.png`。');
+
+  fs.writeFileSync(path.join(OUT_DIR, 'windows-report.md'), lines.join('\n'));
+  try { await browser.close(); } catch (e) { }
+  try { child.kill(); } catch (e) { }
+  process.exit(docOK ? 0 : 2);
+})().catch(e => {
+  log('');
+  log('**脚本异常：** ' + e.message);
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  fs.writeFileSync(path.join(OUT_DIR, 'windows-report.md'), lines.join('\n'));
+  process.exit(1);
+});

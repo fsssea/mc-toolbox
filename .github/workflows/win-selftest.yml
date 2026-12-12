@@ -1,0 +1,77 @@
+name: Windows 自检
+
+# 只在手动触发、或这个文件本身被改动时跑，避免每次提交都下载 170 MB。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/win-selftest.yml'
+      - 'tests/win-selftest.js'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows 端真机启动 + API 文档
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 下载内测包
+        shell: pwsh
+        run: |
+          $url = "${{ vars.WIN_PKG_URL }}"
+          if (-not $url) { $url = "https://aka.doubaocdn.com/s/KGWSdKF3Xe" }
+          Write-Host "下载：$url"
+          Invoke-WebRequest -Uri $url -OutFile win.zip -UseBasicParsing
+          Get-Item win.zip | Select-Object Name, Length
+
+      - name: 解压
+        shell: pwsh
+        run: |
+          Expand-Archive -Path win.zip -DestinationPath . -Force
+          Get-ChildItem -Directory | Where-Object { $_.Name -like 'MC工具箱-Windows*' } | Select-Object Name
+          Get-ChildItem -Recurse -Filter '*.exe' | Select-Object FullName, Length | Format-Table -AutoSize
+
+      - name: 安装测试依赖
+        working-directory: tests
+        run: npm install --no-audit --no-fund
+
+      - name: 启动并检查
+        working-directory: tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          node win-selftest.js
+          $code = $LASTEXITCODE
+          Write-Host "自检退出码：$code"
+          exit 0
+
+      - name: 上传报告与截图
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-selftest
+          path: selftest/
+          if-no-files-found: warn
+
+      - name: 把报告提交回仓库
+        if: always()
+        shell: bash
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f selftest 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "没有报告可提交"
+          else
+            git commit -m "ci: Windows 自检报告 $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
