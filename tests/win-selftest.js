@@ -189,9 +189,56 @@ async function waitCdp(timeoutMs) {
   log(tts && tts.ok ? `- 生成成功：${tts.bytes} 字节 WAV，耗时 ${tts.ms}ms` : `- 生成失败：${tts && (tts.why || '未知')}`);
   log('');
 
+  // -------- 区块视图（1.2.9.6-beta2 重点） --------
+  let world = null;
+  try {
+    const base = page.url().split('index.html')[0];
+    await page.goto(base + 'tools/chunkedit/index.html');
+    await page.waitForTimeout(1500);
+    await page.setInputFiles('#file', path.join(__dirname, 'fixtures', '区块视图测试世界.mcworld'));
+    await page.waitForSelector('#workspace:not([hidden])', { timeout: 90000 });
+    await page.waitForTimeout(2500);
+    const st = await page.evaluate(() => ({
+      mode: document.getElementById('mode').value,
+      page: document.getElementById('pageInfo').textContent,
+      edge: document.getElementById('edgeInfo').textContent,
+      count: document.getElementById('chunkCount').textContent,
+      canvas: document.getElementById('map').width + 'x' + document.getElementById('map').height,
+      nav: !document.getElementById('worldNav').hidden
+    }));
+    await shot('windows-03-world.png');
+    await page.click('#wRight');
+    await page.click('#wDown');
+    await page.waitForTimeout(800);
+    for (let i = 0; i < 25; i++) { await page.click('#wRight').catch(() => {}); }
+    await page.waitForTimeout(600);
+    const east = await page.evaluate(() => ({
+      page: document.getElementById('pageInfo').textContent,
+      edge: document.getElementById('edgeInfo').textContent,
+      right: document.getElementById('wRight').disabled
+    }));
+    await shot('windows-04-world-edge.png');
+    world = { st, east, ok: st.mode === 'world' && st.nav && /共 400 个/.test(st.page) && st.canvas === '512x512' && east.right && /东/.test(east.edge) };
+    log('### 3.5 区块视图（世界总览 / 碎片 / 边界）');
+    log('');
+    log(`- 打开存档后模式：${st.mode}（世界总览导航条：${st.nav ? '在' : '不在'}）`);
+    log(`- 一屏：${st.canvas}，${st.count}`);
+    log(`- 首屏页码：${st.page}`);
+    log(`- 首屏边界：${st.edge}`);
+    log(`- 连翻到东边：${east.page}｜${east.edge}｜→ 按钮${east.right ? '已置灰' : '仍可点'}`);
+    log(`- 结论：${world.ok ? '**通过**' : '**不通过**'}`);
+    log('');
+  } catch (e) {
+    log('### 3.5 区块视图');
+    log('');
+    log('- **失败**：' + e.message.split('\n')[0]);
+    log('');
+  }
+
   log('### 4. 结论');
   log('');
   log(docOK ? '- Windows 端启动正常，API 文档可滚动、可返回。' : '- 有检查项未通过，见上。');
+  if (world) log(world.ok ? '- 区块视图：世界总览 4×4、翻页与东边界置灰都正常。' : '- 区块视图有检查项没通过，见上。');
   log('');
   log('> 截图见同目录 `windows-01-home.png`、`windows-02-docs-detail.png`。');
 

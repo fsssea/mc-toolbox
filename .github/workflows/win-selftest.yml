@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   windows:
-    name: Windows 端真机启动 + API 文档
+    name: Windows 端真机启动 + API 文档（1.2.9.6-beta2）
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -28,7 +28,7 @@ jobs:
         shell: pwsh
         run: |
           $url = "${{ vars.WIN_PKG_URL }}"
-          if (-not $url) { $url = "https://aka.doubaocdn.com/s/cUFWjK8113" }
+          if (-not $url) { $url = "https://aka.doubaocdn.com/s/ckVyaAXAts" }
           Write-Host "下载：$url"
           Invoke-WebRequest -Uri $url -OutFile win.zip -UseBasicParsing
           Get-Item win.zip | Select-Object Name, Length
