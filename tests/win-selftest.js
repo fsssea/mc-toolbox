@@ -105,10 +105,13 @@ async function waitCdp(timeoutMs) {
 
   // 关掉启动更新日志
   await page.evaluate(() => {
-    const bs = [...document.querySelectorAll('button,div')].filter(e => e.textContent.trim() === '确定');
-    for (const b of bs) { if (b.offsetParent) { b.click(); return; } }
+    const want = ['确定', 'OK', '好的', '知道了'];
+    const bs = [...document.querySelectorAll('button,div,a')]
+      .filter(e => want.includes(e.textContent.trim()) && e.offsetParent);
+    for (const b of bs) { if (b.offsetWidth > 0 && b.offsetHeight > 0) { b.click(); } }
+    // 勾上「今天不再显示」再关，避免遮罩挡住截图
   });
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(1000);
 
   const head = await page.evaluate(() => ({
     title: document.title,
