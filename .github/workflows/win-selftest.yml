@@ -28,7 +28,7 @@ jobs:
         shell: pwsh
         run: |
           $url = "${{ vars.WIN_PKG_URL }}"
-          if (-not $url) { $url = "https://aka.doubaocdn.com/s/KGWSdKF3Xe" }
+          if (-not $url) { $url = "https://aka.doubaocdn.com/s/cUFWjK8113" }
           Write-Host "下载：$url"
           Invoke-WebRequest -Uri $url -OutFile win.zip -UseBasicParsing
           Get-Item win.zip | Select-Object Name, Length
