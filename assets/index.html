@@ -3,16 +3,40 @@
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta charset="utf-8">
-<title>MC工具箱</title>
+<title>MC工具箱 1.2.9.7 正式版</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="studio.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0f15">
+<!-- 功能开关防丢：必须最先加载，其它脚本读到的就是恢复后的值 -->
+<script src="js/prefs.js?v=1.2.9.7b43"></script>
+<script>
+/* 老系统兜底：安卓 8 那批机器如果 WebView 从没更新过（Chrome 70 以前），
+   界面代码里的 ?? 和 ?. 会让整页脚本直接语法报错、剩个白屏。
+   这里用最老土的方式先探一下，探不到就显示一句话说清楚该怎么办。 */
+(function () {
+  var ok = true;
+  try { new Function('var a=null;return a ?? 1'); } catch (e) { ok = false; }
+  if (!ok) {
+    document.addEventListener('DOMContentLoaded', function () {
+      document.body.innerHTML =
+        '<div style="font:15px/1.7 sans-serif;color:#cfe1f5;background:#0b0f15;padding:32px 22px;min-height:100vh">'
+        + '<div style="font-size:19px;font-weight:700;margin-bottom:14px">系统 WebView 太旧了</div>'
+        + '<p>这台手机的「Android System WebView」版本太老（Chrome 70 以前），跑不动现在的界面。</p>'
+        + '<p>两个办法，任选一个：</p>'
+        + '<p>1. 打开应用商店，搜索「Android System WebView」或「Chrome」并更新到最新版，然后重开本软件。</p>'
+        + '<p>2. 换用 Chrome 浏览器打开同目录下的 index.html（如果是在电脑上看）。</p>'
+        + '<p style="color:#7f93a8;margin-top:22px">更新完 WebView 不用重装本软件，直接重开就行。</p>'
+        + '</div>';
+    });
+  }
+})();
+</script>
 </head>
 <body>
 <header>
   <div class="hdrtop">
-    <h1>MC工具箱</h1>
+    <h1>MC工具箱<span style="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;background:#1f9d55;color:#eafff2;font-size:11px;font-weight:700;vertical-align:middle;letter-spacing:.04em">正式版</span></h1>
     <div class="hdrctl">
       <button id="btnExt" class="ghost extbtn" title="扩展中心：.mctoolbox + Lua 扩展">扩展</button>
       <button id="btnSfx" class="ghost sfxbtn" title="按钮音效开关">音效开</button>
@@ -31,7 +55,8 @@
   <section class="picker">
     <button id="pickBtn">选择文件</button>
     <button id="btnAppStore" class="ghost">应用存储</button>
-    <button id="btnToolHub" class="ghost" title="工具中心：23 个离线工具，含文字索引">工具中心</button>
+    <button id="btnToolHub" class="ghost" title="工具中心：24 个离线工具，含文字索引">工具中心</button>
+    <button id="btnKnowledge" class="ghost" title="原版知识讲解专区：指令、食物、武器与装备、方块、生物、附魔">知识讲解</button>
     <input type="file" id="fileInput" multiple accept=".mcpack,.mcaddon,.mcworld,.mctemplate,.brarchive,.mcstructure,.zip,*/*">
   </section>
   <p class="fname"><span id="fileName">未选择文件</span> <span id="typeBadge" class="badge"></span></p>
@@ -69,28 +94,34 @@
 </main>
 
 <div id="modal" class="modal"><div id="modalBody" class="modalbox"></div></div>
-<script src="js/lang-resolve.js?v=1.2.9.4"></script>
-<script src="js/tts/tts-core.js?v=1.2.9.4r13"></script>
-<script src="js/tts/tts-langs-a.js?v=1.2.9.4"></script>
-<script src="js/tts/tts-langs-b.js?v=1.2.9.4r4"></script>
-<script src="js/tts/tts-dialects.js?v=1.2.9.4r4"></script>
-<script src="js/tts/tts-data.js?v=1.2.9.4"></script>
-<script src="js/tts/tts.js?v=1.2.9.4r13"></script>
-<script src="js/update-log-data.js?v=1.2.9.4"></script>
-<script src="js/update-log.js?v=1.2.9.4r4"></script>
-<script src="js/market.js?v=1.2.9.5"></script>
-<script src="js/account.js?v=1.2.9.4r13"></script>
+<script src="js/lang-resolve.js?v=1.2.9.7b3"></script>
+<script src="js/tts/tts-core.js?v=1.2.9.7b3"></script>
+<script src="js/tts/tts-langs-a.js?v=1.2.9.7b3"></script>
+<script src="js/tts/tts-langs-b.js?v=1.2.9.7b3"></script>
+<script src="js/tts/tts-dialects.js?v=1.2.9.7b3"></script>
+<script src="js/tts/tts-data.js?v=1.2.9.7b3"></script>
+<script src="js/tts/tts.js?v=1.2.9.7b3"></script>
+<script src="js/update-log-data.js?v=1.2.9.7b3"></script>
+<script src="js/update-log.js?v=1.2.9.7b3"></script>
+<script src="js/market.js?v=1.2.9.7"></script>
+<script src="js/account.js?v=1.2.9.7b3"></script>
 <script src="js/version-gate.js"></script>
 <!-- 语言包：lang/ 目录，每种语言一个文件，由 loader.js 同步加载 -->
 <script src="lang/loader.js"></script>
 <script src="js/i18n-extra.js"></script>
-<script src="assets_app.js?v=1.2.9.4"></script>
-<script src="js/i18n-fallback.js?v=1.2.9.4"></script>
+<script src="assets_app.js?v=1.2.9.7b3"></script>
+<script src="js/app-version.js"></script>
+<script src="js/dev-kernel.js?v=1.2.9.7b34"></script>
+<script src="js/i18n-fallback.js?v=1.2.9.7b3"></script>
 <script src="js/api-docs.js"></script>
 <script src="js/script-inspector.js"></script>
+<script src="js/tools-seedmap.js"></script>
+<script src="js/tools-devstudio.js?v=1.2.9.7b34"></script>
+<script src="js/render-backend.js?v=1.2.9.7b35"></script>
 <script src="js/tools-worldtext.js"></script>
 <script src="js/tools-chunkedit.js"></script>
-<script src="js/nbt-inline.js?v=1.2.9.4"></script>
+<script src="js/tools-knowledge.js"></script>
+<script src="js/nbt-inline.js?v=1.2.9.7b3"></script>
 <script src="js/vanilla-table.js"></script>
 <script src="js/addon-i18n.js"></script>
 <script src="editor-wrap.js"></script>
@@ -99,5 +130,6 @@
 <script src="js/ext/jszip.min.js"></script>
 <script src="js/ext/mctoolbox-ext.js"></script>
 <script src="js/script-studio.js"></script>
+<script src="tools/devtools.js?v=1.2.9.7b35"></script>
 </body>
 </html>

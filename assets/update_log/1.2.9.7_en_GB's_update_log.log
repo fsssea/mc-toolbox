@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+Forty-five internal betas folded into one release: 3D seed finder with structure outside/inside views, a chunk editor that really rewrites saves (Bedrock db and Java region), a vanilla knowledge hub on the main screen (commands, food, weapons and gear), a complete 33-language interface and a fully rebuilt speech engine.
+
+[1.2.9.7-beta3 · Seed lookup and real 3D in the chunk editor]
+Opening a world now shows its seed and explored range, plus a real 3D preview: 16 chunks stacked into a solid block world, drag to rotate, zoom in far enough to see each block's own texture, and cut the ground away to look at caves underground.
+
+[1.2.9.7-beta4 · In-house lighting engine LumenTrail v0.1]
+The 3D preview gets its own lighting engine: sun direction, time of day and shadow casting are all adjustable, and lighting configuration files can be imported.
+
+[1.2.9.7-beta5 · Texture lookup and low-end frame rate]
+Three fallbacks for finding textures: read blocks.json, match by file name, and fuzzy-match the manifest. Low-end devices get adaptive resolution and shadows are computed once, so the frame rate recovers clearly.
+
+[1.2.9.7-beta6 · Tiny black specks and patches in the view]
+The scattered dark dots in the 3D preview came from faces being dropped during rendering. This build fixes only that.
+
+[1.2.9.7-beta7 · Fixing textures stuck at 0/42]
+No real texture was read on phones, so every block fell back to a substitute colour. This build adds an Android native entry, Find Vanilla, that reads textures straight out of the game package on the phone.
+
+[1.2.9.7-beta8 · Looser wrapper detection]
+Some resource packs hide textures inside wrapper containers, and the last build only unpacked a small part. Detection is looser now, old unpack caches are discarded, and a Diagnostics button shows what was actually read.
+
+[1.2.9.7-beta9 · Textures recognised by content, not name]
+Instead of guessing from names, the first bytes decide whether an entry is PNG or JSON. Anything under textures/ or with no extension is read first. The unpack cache moves to v4, and the UI shows how many wrapper containers were opened.
+
+[1.2.9.7-beta10 · Any file can be a texture pack]
+.apk files were greyed out in the Android picker. Now any file can be chosen, since an apk is just a zip. Diagnostics also pops up on its own when nothing is matched.
+
+[1.2.9.7-beta11 · Gigabyte-sized packages supported]
+The 600MB gate is gone. Textures are now picked while unpacking, only one image in memory at a time, so a package over 1GB will not blow up.
+
+[1.2.9.7-beta12 · Every wrapper container logged]
+Diagnostics now writes each wrapper's name, size and how many entries came out. When matches drop to two or fewer, diagnostics opens by itself.
+
+[1.2.9.7-beta13 · .brarchive wrappers unpacked]
+Mojang hides textures inside .brarchive binary containers. This build recognises the format, extracts it and rebuilds the original folders. Six images are prefetched in parallel, so switching views no longer stutters.
+
+[1.2.9.7-beta14 · Vanilla textures fetched natively]
+A page opened from a local file counts as an opaque origin, so cross-origin downloads get blocked and surface as “no network”. Fetching now goes through native HTTP, with a source that works from mainland China.
+
+[1.2.9.7-beta15 · Empty chunks no longer rendered]
+The save had only 297 chunks scattered across a mostly empty area and the preview drew the empty spots too. Now only chunks with real data are drawn, so the frame rate is back.
+
+[1.2.9.7-beta16 · Quality presets you can pick]
+There used to be one automatic mode and it only worked while lighting was on. Now there are low, standard and high presets, resolution drops automatically on frame loss, and it works with lighting off too.
+
+[1.2.9.7-beta17 · Native renderer added to the dex]
+A new GlNative class draws 3D on the native layer with EGL, GLES3 and a SurfaceView. The view sits above the page, so animation is smoother and battery use lower.
+
+[1.2.9.7-beta18 · One mesher shared by both platforms]
+The Android dex and the desktop jar now run the same mesh class and compute byte for byte alike. A real bug where brightness was one step off was fixed at the same time.
+
+[1.2.9.7-beta19 · Offscreen self-test for native rendering]
+The native path runs once in an offscreen context before drawing to screen. A Native self-test button reports exactly which step failed, so no cable and no log reading is needed.
+
+[1.2.9.7-beta20 · Minimal Vulkan probe]
+A new libmctbvk.so draws nothing. It only proves the chain from NDK to the page works and reports the phone's real Vulkan device name and version.
+
+[1.2.9.7-beta21 · Fake 61 fps fixed, Vulkan probe on Windows]
+The frame counter no longer shows numbers like 61 on Android, the Vulkan probe reaches Windows, and desktop and Android now share the same capability set.
+
+[1.2.9.7-beta22 · Self-test panel and frame counter]
+Two problems fixed: nothing appeared under the button after tapping self-test, and the frame rate read wrong. On a 60 Hz screen the counter now holds steady around 59 or 60.
+
+[1.2.9.7-beta23 · Self-test pixel readback corrected]
+The last step read the wrong framebuffer and reported a false failure. It now reads the default pbuffer framebuffer, with glFinish on both sides.
+
+[1.2.9.7-beta24 · Developer options added]
+No code changes, no switches to memorise: the build works out whether it is a test build by itself. A DEV button appears bottom-left with environment checks and a debug HUD.
+
+[1.2.9.7-beta25 · Developer panel on the main screen]
+The panel moved out of the chunk editor to the main screen. Log capture, network records and long-task watching were added.
+
+[1.2.9.7-beta26 · Debug system only]
+Gameplay logic untouched, only the structure of the debug panel was tidied up.
+
+[1.2.9.7-beta27 · Clipboard denial fixed, panel grown to 22 pages]
+The “clipboard denied” line in the log is gone and the developer panel expands from 10 to 22 pages, covering diagnostics, storage, accessibility and experiments.
+
+[1.2.9.7-beta28 · Vulkan falsely flagged on device diagnostics]
+The Vulkan line showed red even though Vulkan worked. The check was reading the wrong thing and now looks at the real device list.
+
+[1.2.9.7-beta29 · Seed lookup tool]
+First card in the tools hub: separate Bedrock and Java sections, a seed is required before it searches, and it lists the structures and biomes for the selected version with a map.
+
+[1.2.9.7-beta30 · Java raised to 1.26.4, 3D reuses chunk textures]
+The Java version ceiling moves to 1.26.4 and the 3D preview reuses the block textures the chunk viewer already fetched instead of building a second set.
+
+[1.2.9.7-beta31 · Biome size closer to the game]
+Within a thousand blocks the old noise split into five or six tiny biomes, so terrain changed every few steps. The climate noise scale and thresholds were retuned and biomes now come in large patches.
+
+[1.2.9.7-beta32 · Every game version gets its own structures and biomes]
+Not two bundles but one data set per version number: pick any version and the tool filters structures and biomes to exactly what that version contains.
+
+[1.2.9.7-beta33 · Nether, End and outer End islands added]
+The dimension picker gains the Nether, the End and the outer End islands, each with its own structure and biome set, so End cities and outer islands are no longer mixed with the Overworld.
+
+[1.2.9.7-beta34 · Visual and code editing inside the app]
+Developer options gain a page where you can build features by wiring blocks together or write pure code directly. Press load and the app restarts itself into the new build without crashing the system.
+
+[1.2.9.7-beta35 · 3D backend can be forced; Android gets Vulkan]
+Developer options gain a rendering page: follow the system, force OpenGL ES 3 (OpenGL on desktop) or force Vulkan 3D. On Android this is a native Vulkan renderer written in C with JNI, on desktop it switches ANGLE to Vulkan. Two launch confirmations fall back safely if the driver refuses.
+
+[1.2.9.7-beta36 · 3D preview fills the whole range]
+Sampling follows the selected range: 32 chunks draw 1024×1024 blocks, up to 4096. New Section button and slice slider cut to any depth to show strata and ores; gestures redone, one finger orbits, two zoom and pan.
+
+[1.2.9.7-beta37 · Structures from outside and inside]
+Tap a structure column to orbit its shell; Inside lifts the roof and drops the near walls so you see beds, chests, crafting tables and spawners. Covers 21 types: villages, temples, mansions, ancient cities, end cities and more.
+
+[1.2.9.7-beta38 · A chunk editor that really edits saves]
+Clear the whole chunk, clear a layer, place a single block, fill a layer or a section, then export a new save. Blocks come from the official 1907 IDs; saving always writes a new file, every change is verified and bulk buttons need two taps.
+
+[1.2.9.7-beta39 · Java saves plus command knowledge]
+Java saves open, edit and export with Overworld, Nether and End dimensions and both 1.13–1.17 and 1.18+ formats; 1.12 is read-only. Same build adds command knowledge: 83 Java and 80 Bedrock commands with syntax, parameters, examples and pitfalls.
+
+[1.2.9.7-beta40 · Knowledge becomes a real hub section]
+The tool centre splits into Hubs and Tools, hub cards carry a blue badge and the summary counts them separately; the hub itself has topic, edition and content levels.
+
+[1.2.9.7-beta41 · Knowledge moves to a main-screen button]
+The main screen now has four buttons and Knowledge opens the hub directly; the tool centre goes back to only the 24 offline tools.
+
+[1.2.9.7-beta42 · Food knowledge, and upgrades stop disabling features]
+All 44 vanilla foods in 8 groups with hunger, saturation, source and effects; the long-standing bug where upgrades switched features off is fixed, and disabled extensions come back after an upgrade.
+
+[1.2.9.7-beta43 · Upgrades stop wiping your toggles]
+Auto-wrap, theme and language are now also saved to the app's own file and read back at startup; missing keys are filled, never overwritten, and writes are merged.
+
+[1.2.9.7-beta44 · Weapons and gear hub]
+49 items in 10 groups: collapsed cards show damage or protection, durability and source, expanded cards show attack speed, full set protection, repair material and enchants; Bedrock differences are labelled.
+
+[1.2.9.7-beta45 · Vanilla icons for food and gear]
+Every entry gets a 16×16 vanilla icon fetched at runtime from the open mirror of the official assets; textures are not bundled, all 93 names were checked with zero 404s, and offline falls back to the first letter.
+
+[1.2.9.7-beta46 · Fixing invisible icons in the knowledge hub]
+Image hosts go from 2 to 7 with the domestic mirror first and dead hosts skipped; switched to direct img tags, on-screen icons load first and concurrency rises to 8, with a banner when every host fails.
+
+[1.2.9.7-beta47 · Speech muddiness and noise fixed]
+Frame-level measurement found four causes: the 3.2 kHz low-pass cut Chinese consonants, breath noise ran throughout, one-shot synthesis of a whole log froze phones, and output was too quiet. Speech is now synthesised sentence by sentence with a three-way voice engine selector.

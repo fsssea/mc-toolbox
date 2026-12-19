@@ -10,7 +10,7 @@
 <header class="bar">
   <div class="bar-l">
     <b>区块编辑器</b>
-    <small>1.2.9.4 · 基岩存档 db 里的区块</small>
+    <small>1.2.9.7 · 基岩 db 与 Java region 都能改 · 3D 预览</small>
   </div>
   <div class="bar-r">
     <span id="state" class="state">未打开存档</span>
@@ -19,15 +19,18 @@
 </header>
 
 <div id="warn" class="warn">
-  <b>改之前先备份。</b>这里直接改写存档 db 里的区块数据，一次保存就往日志里追加一条记录。
+  <b>改之前先备份存档。</b>这里直接改写存档 db 里的区块数据，一次保存就往日志里追加一条批次。
   改错坐标、把基岩挖成空气、让方块悬空，都可能让这个存档进不去或大面积崩坏 —— <b>随意修改可能导致整个存档报废</b>。
-  保存永远生成一个新文件（<code>*-edited.mcworld</code>），原档不会被覆盖；确认没问题再替换进游戏。
+  保存永远生成一个新文件（基岩 <code>*-edited.mcworld</code>，Java <code>*-edited.zip</code>），原档不会被覆盖；确认没问题再替换进游戏。
+  <br><b>Java 版：</b>导出的 zip 里有改过的 <code>region/r.x.z.mca</code>，把它单独拿出来覆盖存档里同名文件即可，其他文件不用动。
+  <br><b>批量：</b>清空整块会把这一块 16×N×16 的方块全变成空气（地形、树、建筑一起没）；清空这一层只动当前 Y 的 16×16。
+  批量按钮都要点两次才生效，防止手滑。
 </div>
 
 <section id="openZone" class="open">
   <div id="drop" class="drop">
     <p><b>选择一个世界存档</b></p>
-    <p class="muted">.mcworld / .mctemplate / 含 db 文件夹的 .zip，全部本地解析，不上传。</p>
+    <p class="muted">基岩：.mcworld / .mctemplate / 含 db 文件夹的 .zip<br>Java：整个存档夹打成的 .zip（里面有 level.dat 和 region/*.mca）<br>全部本地解析，不上传。</p>
     <p><button id="pick" class="primary" type="button">选择存档</button></p>
     <input id="file" type="file" accept=".mcworld,.mctemplate,.zip,application/zip,*/*" hidden>
   </div>
@@ -53,6 +56,8 @@
       <span class="spacer"></span>
       <label class="field">模式
         <select id="mode">
+          <option value="world">世界总览</option>
+          <option value="3d">3D 预览</option>
           <option value="top">地表俯视</option>
           <option value="layer">按 Y 切层</option>
         </select>
@@ -63,7 +68,89 @@
       </label>
     </div>
 
-    <div class="viewer">
+    <div id="worldInfo" class="worldinfo" hidden>
+      <span class="wi"><b>世界种子</b><code id="seedVal">—</code><button id="copySeed" class="ghost mini" type="button">复制</button></span>
+      <span class="wi"><b>已探索</b><span id="worldExtent">—</span></span>
+      <span class="wi"><b>3D 载荷</b><span id="volumeInfo">—</span></span>
+    </div>
+
+    <div id="worldNav" class="world-nav" hidden>
+      <div class="wn-pad">
+        <button id="wUp" class="wn-btn" type="button" title="向北翻（-Z）">↑</button>
+        <button id="wLeft" class="wn-btn" type="button" title="向西翻（-X）">←</button>
+        <button id="wHome" class="wn-btn wn-home" type="button" title="回到第一个区块">⌂</button>
+        <button id="wRight" class="wn-btn" type="button" title="向东翻（+X）">→</button>
+        <button id="wDown" class="wn-btn" type="button" title="向南翻（+Z）">↓</button>
+      </div>
+      <div class="wn-info">
+        <b id="pageInfo">—</b>
+        <span id="edgeInfo" class="muted"></span>
+      </div>
+    </div>
+
+    <div id="glWrap" class="gl-wrap" hidden>
+      <canvas id="gl"></canvas>
+      <div class="gl-hud">
+        <span id="glInfo" class="muted">—</span>
+        <span class="spacer"></span>
+        <span class="muted gl-tip">拖动旋转 · 滚轮缩放 · 双指缩放</span>
+      </div>
+      <div class="gl-ctl gl-fxbar">
+        <span class="fx-brand"><b>灵迹</b><em>LumenTrail</em><i>v0.1</i></span>
+        <label class="gl-field">光影
+          <select id="glFx">
+            <option value="vv">灵动视效（近似）</option>
+            <option value="rt">光线追踪（近似）</option>
+            <option value="off">原版（关）</option>
+          </select>
+        </label>
+        <label class="gl-field">时刻 <input id="glTime" type="range" min="0" max="24" step="0.05" value="9.5"><output id="glTimeOut">09:30</output></label>
+        <label class="gl-field" title="自动 = 先量这台机器的显卡和内存再定；手动选就钉死那一档">画质
+          <select id="glTier">
+            <option value="auto">自动</option>
+            <option value="low">低配</option>
+            <option value="mid">标准</option>
+            <option value="high">高画质</option>
+          </select>
+        </label>
+        <button id="glNativeBtn" class="ghost" type="button" hidden title="绕开 WebGL，直接用手机自带的 EGL + GLES3 画（安卓端专用，原生渲染，坏了点一下就能回来）">原生渲染</button>
+        <button id="glParityBtn" class="ghost" type="button" hidden title="同一份体素，让 jar 里的 Mesher（就是安卓 dex 里那个类）再算一遍，比面数和哈希：对上了说明三端真的是同一套算法">对账</button>
+        <button id="glTestBtn" class="ghost" type="button" hidden title="不开窗口、不动画面，先用离屏方式把 EGL→着色器→深度→画一帧→读像素整条链跑一遍，挂在哪一步会直接写出来">原生自检</button>
+        <button id="glOptBtn" class="ghost" type="button" aria-expanded="false" title="跟游戏里一个样：灵动视效和光线追踪各有各的设置项">图形设置</button>
+        <button id="glAtlasBtn" class="ghost" type="button" title="把现在用的这张图集导成一个小文件（几十 KB），发给别人就能用你手机里的真实贴图复现画面">导出贴图</button>
+        <button id="glFxImport" class="ghost" type="button" title="导入 .json / .mclight：我们自己的光影参数文件；.zip 里带 lumen.json 也行">导入光影</button>
+        <input id="glFxFile" type="file" accept=".json,.mclight,.zip" hidden>
+        <span id="glFxName" class="muted"></span>
+        <span id="glGpu" class="muted gl-gpu"></span>
+        <div id="glNote" class="muted gl-gpu" hidden></div>
+      </div>
+      <pre id="glDiagBox" class="gl-diag" hidden></pre>
+      <pre id="glTestOut" class="gl-diag" hidden></pre>
+      <div id="fxPanel" class="fx-panel" hidden>
+        <div class="fx-panel-head"><b id="fxPanelTitle">灵动视效设置</b><span class="muted">改哪一项都立刻重画</span></div>
+        <div id="fxRows" class="fx-rows"></div>
+        <div id="fxNote" class="fx-note"></div>
+      </div>
+      <div class="gl-ctl">
+        <label class="gl-field">剖到 Y <input id="glYTop" type="range" step="1"><output id="glYTopOut">—</output></label>
+        <label class="gl-field">从 Y <input id="glYBottom" type="range" step="1"><output id="glYBottomOut">—</output></label>
+        <label class="gl-field">地下亮度 <input id="glBright" type="range" min="30" max="100" value="66"><output id="glBrightOut">66%</output></label>
+        <label class="gl-field gl-pack">
+          <span id="glPackLabel">材质包：未载入（灰模）</span>
+          <input id="glPack" type="file" accept="*/*" multiple hidden>
+          <input id="glPackDir" type="file" webkitdirectory multiple hidden>
+          <button id="glPackBtn" class="ghost" type="button" title="可以选材质包、附加包，也可以直接选我的世界安装包（.apk），原版贴图会从里面读出来并存到本机">载入材质包</button>
+          <button id="glPackDirBtn" class="ghost" type="button" title="整个文件夹倒进来：游戏目录里的 resource_packs 文件夹、或解压好的原版资源包目录">倒入文件夹</button>
+          <button id="glAutoBtn" class="ghost" type="button" hidden title="先找 下载 目录里的 Minecraft 安装包；没有就去本机游戏目录里找资源包，临时副本用完即删">自动找原版</button>
+          <button id="glRemoteBtn" class="ghost" type="button" title="本机安装包里的图对不上名字时用这个：按名字从官方示例资源包取那张小图（16×16，几十个方块也就几十 KB）">补官方贴图</button>
+          <button id="glPackClear" class="ghost" type="button">清空</button>
+        </label>
+        <button id="glReset" class="ghost" type="button">重置视角</button>
+        <button id="glDiagBtn" class="ghost" type="button" title="贴图没读出来时点这里，会把内部读到了什么原样列出来">诊断</button>
+      </div>
+    </div>
+
+    <div class="viewer" id="viewer">
       <div class="canvas-wrap">
         <canvas id="map" width="512" height="512"></canvas>
         <div id="tip" class="tip"></div>
@@ -83,6 +170,14 @@
         <span id="editCount" class="muted">改动 0 格</span>
         <button id="undo" class="ghost" type="button">撤销</button>
         <button id="save" class="danger" type="button">保存为新存档</button>
+      </div>
+      <div class="edit-row batch">
+        <span class="muted">批量</span>
+        <button id="clearChunk" class="danger" type="button">清空整块</button>
+        <button id="clearLayer" class="ghost" type="button">清空这一层</button>
+        <button id="fillLayer" class="ghost" type="button">铺满这一层</button>
+        <button id="fillSection" class="ghost" type="button">铺满整段</button>
+        <button id="undoBatch" class="ghost" type="button" disabled>撤销批量</button>
       </div>
       <p id="editHint" class="muted">在「按 Y 切层」模式下点格子，就把选中的方块放到那一格。地表俯视只用来查看。</p>
       <p id="saveState" class="save-state" hidden></p>
@@ -106,12 +201,22 @@
 <script src="../worldtext/src/zip.js"></script>
 <script src="../worldtext/src/overview.js"></script>
 <script src="../worldtext/src/subchunk.js"></script>
+<script src="../worldtext/src/voxel.js"></script>
 <script src="../worldtext/src/block-names.js"></script>
 <script src="../worldtext/src/text-index.js"></script>
 <script src="../worldtext/src/save.js"></script>
 <script src="../worldtext/src/open.js"></script>
 <script src="../../js/i18n-fallback.js"></script>
 <script src="src/chunk-edit.js"></script>
+<script src="src/bnbt.js"></script>
+<script src="src/deflate.js"></script>
+<script src="src/java-edit.js"></script>
+<script src="brarchive.js"></script>
+<script src="respack.js"></script>
+<script src="remotepack.js"></script>
+<script src="gltier.js"></script>
+<script src="preview3d.js"></script>
+<script src="../devtools.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

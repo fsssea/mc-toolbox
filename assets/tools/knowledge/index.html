@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>原版知识讲解专区 · MC工具箱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-l">
+    <b>原版知识讲解专区</b>
+    <small>原版知识 · 指令、食物、武器装备，Java 与基岩分开</small>
+  </div>
+  <div class="bar-r">
+    <span id="count" class="count">—</span>
+    <button id="close" class="ghost" type="button">关闭</button>
+  </div>
+</header>
+
+<div class="topics">
+  <button class="topic on" data-t="cmd" type="button">指令知识</button>
+  <button class="topic" data-t="food" type="button">食物讲解</button>
+  <button class="topic" data-t="gear" type="button">武器与装备</button>
+  <button class="topic soon" type="button" disabled>方块知识</button>
+  <button class="topic soon" type="button" disabled>生物知识</button>
+  <button class="topic soon" type="button" disabled>附魔知识</button>
+</div>
+
+<div class="ver">
+  <button class="vbtn" data-v="java" type="button">Java 版</button>
+  <button class="vbtn" data-v="bedrock" type="button">基岩版</button>
+</div>
+
+<div class="find">
+  <input id="q" type="search" placeholder="搜指令名或关键词，如 fill / 传送 / 克隆" autocomplete="off">
+</div>
+
+<div id="cats" class="cats"></div>
+
+<div id="tip" class="tip">点一条指令展开，能看到完整语法、每个参数的意思和示例。语法块可以直接点复制。</div>
+
+<div id="list" class="list"></div>
+
+<div id="empty" class="empty" hidden>没有匹配的指令，换个关键词试试。</div>
+
+<script src="data/commands-java.js"></script>
+<script src="data/commands-bedrock.js"></script>
+<script src="data/foods-java.js"></script>
+<script src="data/foods-bedrock.js"></script>
+<script src="data/gears-java.js"></script>
+<script src="data/gears-bedrock.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

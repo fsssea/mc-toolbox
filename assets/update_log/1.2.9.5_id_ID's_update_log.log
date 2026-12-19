@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+Ketiga puluh lima versi uji internal dikumpulkan: pencarian seed dengan pratinjau 3D, Java sampai 1.26.4, struktur dan bioma per versi, dimensi Nether dan End, penyuntingan fitur di aplikasi, dan backend 3D yang bisa diganti.
+
+[1.2.9.5-beta1 · Tombol kembali dan gulir dokumen diperbaiki]
+Dua masukan diperbaiki: tidak ada tombol kembali setelah membuka dokumen, dan beberapa dokumen di satu layar tidak bisa digulir. Dua risiko di baliknya juga ditutup. Android dan Windows saat itu belum diuji di perangkat nyata.

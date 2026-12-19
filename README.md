@@ -31,7 +31,7 @@
 - 管理员唯一的权力是把「待定」漏洞定级为六种状态之一，并写明依据；不能下架、不能改标题、不能封人。
 - 定级被创始人驳回一次记 1 次误判，**超过 10 次（第 11 次起）永久取消管理员权限**，不可重新申请；席位撤销后不回收、不补位，名册公开可复核。
 - 站点是纯静态页，没有后端与登录，页面只负责登记与生成提案，**不会伪造登录或权限**。
-- **最新 1.2.9.4 下载**：https://mctoolbox.pages.dev/dl/ （五端 + 网页版，含 SHA-256 与分卷校验）
+- **最新 1.2.9.7 正式版下载**：https://mctoolbox.pages.dev/dl/ （五端 + 网页版，含 SHA-256 与分卷校验）
 - 已归档版本：https://github.com/fsssea/mc-toolbox/releases
 
 > **语言 / Language**：官网与反馈站支持 简体中文 · 繁體中文 · English · 日本語 · 한국어，默认跟随系统语言，页面右上角可手动切换（也可用 `?lang=en` 这类参数固定语言）。
@@ -39,15 +39,15 @@
 
 ![Verify](https://github.com/fsssea/mc-toolbox/actions/workflows/verify.yml/badge.svg)
 
-# MC工具箱 1.2.9.4（公测 · BUILD 20）
+# MC工具箱 1.2.9.7（正式版 · BUILD 158）
 
-## 经典版 × 五端（1.2.9.4 / BUILD 20 / Android versionCode 99）
+## 经典版 × 五端（1.2.9.7 / BUILD 158 / Android versionCode 159）
 
 | 版本 | Android | Windows | Linux | Web |
 | --- | --- | --- | --- | --- |
 | 经典版 · `com.doubao.mctoolbox` | [APK](https://mctoolbox.pages.dev/dl/#android) | [ZIP](https://mctoolbox.pages.dev/dl/#windows) | [TAR.GZ](https://mctoolbox.pages.dev/dl/#linux) · [DEB](https://mctoolbox.pages.dev/dl/#deb) | [PWA](https://mctoolbox.pages.dev/app/) |
 
-1.2.9.4 仍是**公测**：版本号照常递增，包体随每次构建更新，校验值以下载页为准。
+1.2.9.7 是**正式版**：beta3～beta47 共 45 个内测版的成果整合为一个版本，不再带 `-beta` 后缀。包体随每次构建更新，校验值以下载页为准。
 APK 单文件 99.2 MB 超过 GitHub 100 MiB 上限，仓库与镜像页按分卷提供，Windows ZIP 与 TAR.GZ 同样分卷。
 
 JAVA 重制版（`com.mctoolbox.java`）与 C++ 重制版（`com.mctoolbox.cpp`）仍在内部开发，
@@ -79,7 +79,7 @@ JAVA 重制版（`com.mctoolbox.java`）与 C++ 重制版（`com.mctoolbox.cpp`�
 
 ## 更新日志
 
-见 [CHANGELOG.md](CHANGELOG.md)。最新一条是 1.2.9.4：更新日志朗读从内置 ogg 录音改为软件内实时合成，33 种语言全部可读；扩展包起强制带 `lang/` 语言包；新增五种中国方言朗读，默认普通话。
+见 [CHANGELOG.md](CHANGELOG.md)。最新一条是 1.2.9.7：主界面新增原版知识专区（指令、44 种食物、49 件武器与装备，图标运行时取自官方开源贴图仓）、能真正改存档的区块编辑器（基岩 LevelDB 与 Java region）、3D 种子查询与结构内外视图、45 条更新日志 × 33 种语言。
 再往前：1.2.9.3.3 去掉启动动画、直接显示当版日志；1.2.9.3 区块视图并入文字索引；1.2.9.2 因包体问题撤回；1.2.9 接入文字索引；1.2.5 把启动动画换成 mp4。
 
 ## 目录

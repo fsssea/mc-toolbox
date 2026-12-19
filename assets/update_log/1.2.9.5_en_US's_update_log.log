@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+All 35 internal test builds collected: seed lookup with 3D preview, Java up to 1.26.4, per-version structures and biomes, Nether and End dimensions, in-app feature editing and the switchable 3D backend.
+
+[1.2.9.5-beta1 · Back button and document scrolling fixed]
+Two reports fixed: no back button after opening a document, and multiple documents on one screen would not scroll. The two underlying hazards behind both were closed as well. Android and Windows were not run at the time, so this landed before it was verified.

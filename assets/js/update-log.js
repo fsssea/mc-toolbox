@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var VER = '1.2.9.4';
+  var VER = '1.2.9.7';
   var K_SKIP = 'mctUlSkipVer', K_DAY = 'mctUlSeenDay';
 
   var UI = {
@@ -369,6 +369,7 @@
       '</div>' +
       '<div class="ulfoot">' +
       '<div class="ulstat"></div>' +
+      '<div class="uldia"><label>' + (/^zh/.test(L) ? (L === 'zh_TW' ? '發音引擎' : '发音引擎') : 'Engine') + '</label><select class="uleng"></select></div>' +
       '<div class="uldia"><label>' + (/^zh/.test(L) ? (L === 'zh_TW' ? '朗讀方言' : '朗读方言') : 'Dialect') + '</label><select></select></div>' +
       '<div class="uldia"><label>' + (/^zh/.test(L) ? (L === 'zh_TW' ? '語速' : '语速') : 'Speed') + '</label><select class="ulspd"></select></div>' +
       '<div class="ulopts">' +
@@ -406,9 +407,36 @@
     var stat = wrap.querySelector('.ulstat');
     var playing = false;
 
+    /* ---------- 发音引擎：默认自动（有系统语音包就用系统语音，清楚得多） ---------- */
+    var engSel = wrap.querySelector('.uleng');
+    if (engSel && window.MCTTS && window.MCTTS.engine) {
+      var ENG = /^zh/.test(L)
+        ? [['auto', '自动（推荐：优先系统语音）'], ['system', '系统语音包'], ['synth', '自研合成（纯离线）']]
+        : [['auto', 'Auto (prefer system voice)'], ['system', 'System voice'], ['synth', 'Built-in synth']];
+      ENG.forEach(function (x) {
+        var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; engSel.appendChild(o);
+      });
+      engSel.value = window.MCTTS.engine();
+      /* 本机有没有这门语言的语音包：有就标注出来，没有也不禁用（自动模式会自己回退） */
+      try {
+        if (window.MCTTS.systemReady(L)) {
+          var vn = window.MCTTS.systemVoiceName(L);
+          engSel.options[2].textContent = (/^zh/.test(L) ? '系统语音包' : 'System voice') + (vn ? '（' + vn + '）' : '');
+        }
+      } catch (e) { }
+      engSel.addEventListener('change', function () {
+        try { window.MCTTS.setEngine(engSel.value); } catch (e) { }
+        try { window.MCTTS.stop(); } catch (e) { }
+        idle(); setStat('');
+      });
+    }
+
     /* ---------- 方言：默认普通话；只有中文日志、且系统里确实装了方言数据时才显示 ---------- */
     var DIA = window.MCTTS_DIA;
-    var diaRow = wrap.querySelector('.uldia');
+    /* 注意：脚注里有两行 .uldia —— 第 0 行是「发音引擎」，第 1 行才是方言。
+       以前写 querySelector('.uldia') 取到的是第一行，方言选项会被塞进引擎下拉里。 */
+    var diaRows = wrap.querySelectorAll('.uldia');
+    var diaRow = diaRows.length > 1 ? diaRows[1] : null;
     var diaSel = diaRow ? diaRow.querySelector('select') : null;
 
     /* 语速下拉：改完立刻清缓存，下次点朗读就是新速度 */
@@ -479,9 +507,13 @@
         var r = window.MCTTS.speak(text, L, function (state, d) {
           if (state === 'play') {
             btn.textContent = '■ ' + lbl[1];
-            setStat(lbl[3] + ' ' + vi.id + (diaName() ? ' · ' + diaName() : '') + ' · ' + fmt(d.dur) + 's · ' + d.gen + 'ms');
+            var engTag = d.engine === 'system' ? ('系统语音' + (d.vox ? ' ' + d.vox : '')) : vi.id;
+            var segTag = (d.seg && d.segs) ? ('第 ' + d.seg + '/' + d.segs + ' 句 · ') : '';
+            setStat(lbl[3] + ' ' + segTag + engTag + (diaName() ? ' · ' + diaName() : '') + ' · ' + fmt(d.dur) + 's' + (d.gen ? ' · ' + d.gen + 'ms' : ''));
           } else if (state === 'progress') {
-            setStat(lbl[3] + ' ' + vi.id + (diaName() ? ' · ' + diaName() : '') + ' · ' + fmt(d.at) + '/' + fmt(d.dur) + 's');
+            var seg2 = (d.seg && d.segs) ? ('第 ' + d.seg + '/' + d.segs + ' 句 · ') : '';
+            setStat(lbl[3] + ' ' + seg2 + (window.MCTTS && window.MCTTS.engine && window.MCTTS.engine() !== 'synth' && window.MCTTS.systemReady(L) ? '系统语音' : vi.id) +
+              (diaName() ? ' · ' + diaName() : '') + ' · ' + fmt(d.at) + '/' + fmt(d.dur) + 's');
           } else if (state === 'end' || state === 'stop') {
             idle(); setStat('');
           } else if (state === 'error') {

@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 sisäistä betaa koottu yhdeksi versioksi: 3D-siemenhaku, jossa rakenteet näkyvät ulkoa ja sisältä, chunk-muokkain joka todella kirjoittaa tallennuksia uusiksi (Bedrock-db ja Java-region), vanilla-tieto-osio aloitusnäytöllä (komennot, ruoka, aseet ja varusteet), täysi 33 kielen käyttöliittymä ja uudelleen rakennettu puhemoottori.
+
+[1.2.9.7-beta3 · Seed-haku ja oikea 3D chunk-editorissa]
+Maailman avatessa näkyvät seed ja tutkittu alue sekä oikea 3D-esikatselu: 16 chunkia pinottuna kiinteäksi lohkomaailmaksi, vedä pyörittääksesi, zoomaa kunnes jokaisen lohkon kuvio näkyy, ja leikkaa maa pois nähdäksesi luolat.
+
+[1.2.9.7-beta4 · Oma valaistusmoottori LumenTrail v0.1]
+3D-esikatselu saa oman valaistusmoottorin: auringon suunta, vuorokaudenaika ja varjojen heitto ovat säädettävissä, ja valaistusasetustiedostoja voi tuoda.
+
+[1.2.9.7-beta5 · Tekstuurien haku ja kuvataajuus heikoilla laitteilla]
+Kolme varakeinoa tekstuurien löytämiseen: lue blocks.json, tunnista tiedostonimestä ja sumea vastaavuus manifestissa. Heikot laitteet saavat mukautuvan resoluution ja varjot lasketaan vain kerran.
+
+[1.2.9.7-beta6 · Pienet mustat pisteet ja läiskät kuvassa]
+3D-esikatselun hajallaan olevat tummat pisteet johtuivat renderöinnissä pudonneista pinnoista. Tämä versio korjaa vain sen.
+
+[1.2.9.7-beta7 · Tekstuurit jumissa 0/42]
+Puhelimissa ei luettu yhtään oikeaa tekstuuria, joten jokainen lohko putosi korvaavaan väriin. Tämä versio lisää Androidin natiivin sisäänkäynnin, Etsi vanilla, joka lukee tekstuurit suoraan pelipaketista.
+
+[1.2.9.7-beta8 · Löyhempi kääreiden tunnistus]
+Jotkin resurssipaketit piilottavat tekstuurit kääreisiin, ja edellinen versio purki vain pienen osan. Tunnistus on nyt löyhempi, vanhat purkuvälimuistit hylätään ja Diagnostiikka-painike näyttää, mitä luettiin.
+
+[1.2.9.7-beta9 · Tekstuurit tunnistetaan sisällöstä, ei nimestä]
+Nimestä arvaamisen sijaan ensimmäiset tavut päättävät, onko merkintä PNG vai JSON. Kaikki textures/-hakemiston alla tai ilman päätettä luetaan ensin. Purkuvälimuisti siirtyy v4:ään ja käyttöliittymä näyttää avattujen kääreiden määrän.
+
+[1.2.9.7-beta10 · Mikä tahansa tiedosto tekstuuripaketiksi]
+.apk-tiedostot olivat harmaina Androidin valitsimessa. Koska apk on vain zip, nyt voi valita minkä tahansa tiedoston. Nollan osuman kohdalla diagnostiikka avautuu itsestään.
+
+[1.2.9.7-beta11 · Usean gigatavun paketit tuettu]
+600 Mt:n raja poistui. Tekstuurit valitaan purun aikana, muistissa vain yksi kuva kerrallaan, joten yli 1 Gt:n paketti ei räjäytä mitään.
+
+[1.2.9.7-beta12 · Jokainen kääre kirjataan]
+Diagnostiikka kirjaa kunkin kääreen nimen, koon ja kuinka monta merkintää siitä tuli. Kun osumia on kaksi tai vähemmän, se avautuu itsestään.
+
+[1.2.9.7-beta13 · .brarchive-kääreet purettu]
+Mojang piilottaa tekstuurit binäärisiin .brarchive-kääreisiin. Tämä versio tunnistaa muodon, purkaa ja rakentaa alkuperäiset kansiot takaisin. Kuusi kuvaa esiladataan rinnakkain, näkymän vaihto ei nyi.
+
+[1.2.9.7-beta14 · Vanilla-tekstuurit haetaan natiivisti]
+Paikallisesta tiedostosta avattu sivu on WebViewille läpinäkymätön alkuperä, joten ristiinalkuperän lataukset estetään ja näkyvät muodossa ”ei verkkoa”. Lataus kulkee nyt natiivin HTTP:n kautta, lähteestä joka toimii Manner-Kiinasta.
+
+[1.2.9.7-beta15 · Tyhjiä chunkeja ei enää piirretä]
+Tallennuksessa oli vain 297 chunkia lähes tyhjällä alueella ja esikatselu piirsi myös tyhjät kohdat. Nyt piirretään vain chunkit, joissa on oikeaa dataa, ja kuvataajuus palasi.
+
+[1.2.9.7-beta16 · Valittavat laatutasot]
+Oli vain yksi automaattinen tila, ja se toimi vain valaistuksen ollessa päällä. Nyt on matala, vakio ja korkea, resoluutio laskee itsestään kuvien pudotessa ja toimii myös valaistus pois päältä.
+
+[1.2.9.7-beta17 · Natiivi renderöijä dexiin]
+Uusi GlNative-luokka piirtää 3D:n natiivilla tasolla EGL:n, GLES3:n ja SurfaceView'n avulla. Näkymä on sivun päällä, animaatio on sulavampaa ja akku kestää pidempään.
+
+[1.2.9.7-beta18 · Yksi verkkogeneraattori molemmille]
+Android-dex ja työpöydän jar ajavat nyt samaa mesh-luokkaa ja laskevat tavu tavulta samoin. Samalla korjattiin oikea bugi, jossa kirkkaus oli yhden pykälän pielessä.
+
+[1.2.9.7-beta19 · Näytön ulkopuolinen itsetesti natiiville renderöinnille]
+Natiivi polku ajetaan kerran offscreen-kontekstissa ennen näyttöä. Natiivi itsetesti -painike kirjoittaa tarkalleen, mikä vaihe epäonnistui, ilman kaapelia tai lokeja.
+
+[1.2.9.7-beta20 · Minimaalinen Vulkan-koetin]
+Uusi libmctbvk.so ei piirrä mitään. Se todistaa vain, että ketju NDK:sta sivuun toimii, ja raportoi puhelimen todellisen Vulkan-laitteen nimen ja version.
+
+[1.2.9.7-beta21 · Väärä 61 fps korjattu, Vulkan-koetin Windowsiin]
+Androidilla ei enää näy lukuja kuten 61, Vulkan-koetin ulottuu Windowsiin ja työpöytä ja Android jakavat nyt samat ominaisuudet.
+
+[1.2.9.7-beta22 · Itsetestipaneeli ja kuvamittari]
+Kaksi ongelmaa korjattu: itsetestin jälkeen napin alla ei näkynyt mitään ja kuvamittari näytti väärin. 60 Hz:n näytöillä se pysyy 59/60 paikkeilla.
+
+[1.2.9.7-beta23 · Itsetestin pikseliluku korjattu]
+Viimeinen vaihe luki väärää framebufferiä ja ilmoitti väärän virheen. Nyt luetaan pbufferin oletus-framebuffer, glFinish molemmin puolin.
+
+[1.2.9.7-beta24 · Kehittäjäasetukset lisätty]
+Ei koodimuutoksia eikä kytkimiä muistettavaksi: asennettu versio päättelee itse. Vasempaan alakulmaan ilmestyy DEV-painike, jossa ympäristötarkistus ja viritystietonäyttö.
+
+[1.2.9.7-beta25 · Kehittäjäpaneeli päänäkymään]
+Paneeli siirtyi chunk-editorista päänäkymään. Lokien keruu, verkkotallennus ja pitkien tehtävien seuranta lisättiin.
+
+[1.2.9.7-beta26 · Vain viritysjärjestelmä]
+Pelilogiikkaan ei koskettu, vain virityspaneelin rakenne siistittiin.
+
+[1.2.9.7-beta27 · Leikepöydän hylkäys korjattu, paneeli 22 sivuun]
+Rivi ”leikepöytä evätty” on poissa ja kehittäjäpaneeli kasvaa 10 sivusta 22 sivuun: diagnostiikka, tallennus, saavutettavuus ja kokeet.
+
+[1.2.9.7-beta28 · Vulkan merkittiin virheellisesti diagnostiikassa]
+Vulkan-rivi oli punainen vaikka se toimi. Tarkistus luki väärää asiaa ja katsoo nyt oikeaa laiteluetteloa.
+
+[1.2.9.7-beta29 · Seed-hakutyökalu]
+Työkalu keskuksen ensimmäinen kortti: erilliset Bedrock- ja Java-osiot, seed on pakollinen ja valitun version rakenteet ja biomit listataan kartan kanssa.
+
+[1.2.9.7-beta30 · Java 1.26.4:ään, 3D käyttää chunk-tekstuureja]
+Java-yläraja nousee 1.26.4:ään ja 3D-esikatselu käyttää uudelleen chunk-katselimessa haetut lohkotekstuurit.
+
+[1.2.9.7-beta31 · Biomien koko lähemmäs peliä]
+Tuhannen lohkon sisällä vanha kohina jakautui viiteen kuuteen pieneen biomiin ja maasto vaihtui parin askeleen välein. Ilmastokohinan skaala ja kynnykset säädettiin, biomit tulevat nyt suurina alueina.
+
+[1.2.9.7-beta32 · Jokaiselle peliversiolle omat rakenteet ja biomit]
+Ei kahta sarjaa vaan yksi per versionumero: valittu versio näyttää vain sen, mitä siinä oikeasti on.
+
+[1.2.9.7-beta33 · Nether, End ja ulommat End-saaret lisätty]
+Ulottuvuusvalitsimeen tuli Nether, End ja ulommat End-saaret, kullakin omat rakenteet ja biomit: End-kaupungit eivät enää sekoitu ylämaailmaan.
+
+[1.2.9.7-beta34 · Visuaalinen ja koodipohjainen muokkaus sovelluksessa]
+Kehittäjäasetuksiin tuli sivu: toimintojen rakentaminen lohkoja yhdistäen tai puhtaan koodin kirjoittaminen. Lataa-painikkeella sovellus käynnistyy itse uudelleen uuteen versioon kaatamatta järjestelmää.
+
+[1.2.9.7-beta35 · 3D-taustaosa pakotettavissa; Vulkan Androidilla]
+Kehittäjäasetuksiin tuli renderöintisivu: seuraa järjestelmää, pakota OpenGL ES 3D (OpenGL 3D kahdella muulla) tai pakota Vulkan 3D. Androidilla se on C:llä kirjoitettu natiivinen Vulkan-renderöijä JNI:n kautta, työpöydällä ANGLE vaihtuu Vulkaniin. Kaksi käynnistysvahvistusta palaavat turvallisesti, jos ajuri kieltäytyy.
+
+[1.2.9.7-beta36 · 3D-esikatselu täyttää koko alueen]
+Näytteistys seuraa aluetta: 32 chunkia piirtää 1024×1024 lohkoa, enintään 4096. Uusi Leikkaus-painike ja liukusäädin näyttävät kerrokset ja malmit; eleet uusittu, yksi sormi kiertää, kaksi zoomaa.
+
+[1.2.9.7-beta37 · Rakenteet ulkoa ja sisältä]
+Napauta pylvästä ja kierrä kuorta; Sisältä nostaa katon ja poistaa lähimmät seinät, jolloin sängyt, arkut, työpöydät ja spawnerit näkyvät. 21 tyyppiä: kylät, temppelit, kartanot, muinaiskaupungit, End-kaupungit.
+
+[1.2.9.7-beta38 · Muokkain joka todella muuttaa tallennusta]
+Tyhjennä koko chunk tai kerros, aseta yksi lohko, täytä kerros tai osio ja vie uutena tallennuksena. Lohkot tulevat virallisista 1907 ID:stä; tallennus tekee aina uuden tiedoston ja jokainen muutos luetaan takaisin.
+
+[1.2.9.7-beta39 · Java-tallennukset ja komentotieto]
+Java-tallennukset avautuvat, muokkautuvat ja vienti onnistuu Overworld-, Nether- ja End-ulottuvuuksilla sekä 1.13–1.17- että 1.18+-muodolla; 1.12 vain luku. Uutta: 83 Java- ja 80 Bedrock-komentoa syntakseineen.
+
+[1.2.9.7-beta40 · Tiedosta tulee oikea osio]
+Työkalukeskus jakautuu Osioihin ja Työkaluihin, osiokorteissa on sininen merkki ja laskenta erillään; sisällä kolme tasoa: aihe, versio, sisältö.
+
+[1.2.9.7-beta41 · Tieto siirtyy aloitusnäytön painikkeeksi]
+Aloitusnäytöllä on neljä painiketta ja Tieto avaa osion suoraan; työkalukeskukseen jää taas vain 24 offline-työkalua.
+
+[1.2.9.7-beta42 · Ruokatieto ja päivitykset eivät enää sammuta toimintoja]
+Kaikki 44 vanilla-ruokaa 8 ryhmässä nälän, kylläisyyden, hankinnan ja vaikutuksen kera. Vanha vika, jossa päivitys sammutti toimintoja, on korjattu ja poistetut laajennukset palaavat.
+
+[1.2.9.7-beta43 · Asetukset kestävät päivitykset]
+Rivitys, teema ja kieli tallennetaan myös sovelluksen omaan tiedostoon ja luetaan käynnistyksessä; vain puuttuvat täytetään, mitään ei ylikirjoiteta ja kirjoitus yhdistetään.
+
+[1.2.9.7-beta44 · Aseet ja varusteet -osio]
+49 esinettä 10 ryhmässä: supistettuna vahinko tai suojaus, kestävyys ja hankinta; avattuna hyökkäysnopeus, kaikkien neljän osan suojaus, korjausmateriaali ja lumoukset. Bedrock-erot on merkitty.
+
+[1.2.9.7-beta45 · Vanilla-kuvakkeet ruualle ja varusteille]
+Jokaisella rivillä on 16×16-kuvake, joka haetaan ajon aikana virallisten resurssien avoimesta peilistä; tekstuureja ei upoteta, kaikki 93 nimeä tarkistettu ilman 404:tä ja offline-tilassa näytetään alkukirjain.
+
+[1.2.9.7-beta46 · Kuvakkeet näkyvät taas tieto-osiossa]
+Kuvapalvelimia 2:sta 7:ään, kotimainen peili ensimmäisenä ja kuolleet ohitetaan; suorat img-tagit, näkyvät ensin, rinnakkaisuus 8:aan ja palkki ylhäällä jos kaikki pettävät.
+
+[1.2.9.7-beta47 · Epäselvä puhe ja kohina korjattu]
+Neljä mitattua syytä korjattu: 3,2 kHz:n suodatin leikkasi konsonantit, hengityskohina soi koko ajan, kaikki syntetisoitiin kerralla ja ääni oli liian hiljainen. Nyt lause kerrallaan ja kolme puhemoottorivaihtoehtoa.

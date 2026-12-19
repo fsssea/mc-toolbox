@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+Všech 35 interních testovacích verzí pohromadě: hledání seedu s 3D náhledem, Java do 1.26.4, struktury a biomy podle verze, dimenze Nether a End, úpravy funkcí v aplikaci a přepínatelný 3D backend.
+
+[1.2.9.5-beta1 · Opraveno tlačítko zpět a posouvání dokumentů]
+Opraveny dvě připomínky: po otevření dokumentu chybělo tlačítko zpět a více dokumentů na jedné obrazovce nešlo posouvat. Byly uzavřeny i dva skryté problémy za tím. Android a Windows tehdy nebyly na zařízení vyzkoušeny.

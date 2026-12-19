@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+Toate cele 35 de versiuni de test interne adunate: căutare seed cu previzualizare 3D, Java până la 1.26.4, structuri și biomi pe versiuni, dimensiunile Nether și End, editarea funcțiilor în aplicație și backend 3D comutabil.
+
+[1.2.9.5-beta1 · Butonul înapoi și derularea documentelor reparate]
+Două sesizări rezolvate: lipsea butonul înapoi după deschiderea unui document și mai multe documente pe același ecran nu derulau. Cele două riscuri din spate au fost și ele închise. Android și Windows nu au fost rulate pe dispozitiv real atunci.

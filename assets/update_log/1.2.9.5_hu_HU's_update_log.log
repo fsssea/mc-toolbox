@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+Mind a 35 belső tesztverzió együtt: seed-keresés 3D előnézettel, Java 1.26.4-ig, verziók szerinti struktúrák és biomok, Nether és End dimenziók, funkciók szerkesztése az appban és váltható 3D háttér.
+
+[1.2.9.5-beta1 · Vissza gomb és dokumentumgörgetés javítva]
+Két visszajelzés javítva: dokumentum megnyitása után nem volt vissza gomb, és az egy képernyőn lévő több dokumentum nem görgethető. A mögöttük lévő két kockázat is lezárult. Az Android és a Windows akkor nem futott valódi eszközön.

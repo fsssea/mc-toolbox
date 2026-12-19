@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.6 update log
+Alle 35 interne testversioner samlet: seed-søgning med 3D-forhåndsvisning, Java til 1.26.4, strukturer og biomer pr. version, Nether- og End-dimensioner, funktionsredigering i appen og omskiftelig 3D-backend.
+
+[1.2.9.6-beta2 · Andet interne build]
+Kun til verifikation, udgives ikke. Hvis funktionerne ikke holder, kan hele pakken droppes, og version 1.2.9.4 er upåvirket.

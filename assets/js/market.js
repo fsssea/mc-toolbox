@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VER = '1.2.9.4';
+  var VER = '1.2.9.7-beta3';
   var TIMEOUT = 8000;
   // 四个源依次尝试。第一个是 jsDelivr（走 GitHub 的 main 分支，国内相对可达，
   // 带 CORS）；第二个是主站，同源时最快；第三个是 GitHub Pages 镜像；最后是 raw。

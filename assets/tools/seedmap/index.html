@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>种子查询器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="hd">
+    <h1>种子查询器</h1>
+    <span class="badge" id="edBadge">Java</span>
+    <span class="badge dim">1.19 – 1.26</span>
+  </div>
+  <div class="tabs" id="editionTabs">
+    <button data-ed="java" class="on">Java 版</button>
+    <button data-ed="bedrock">基岩版</button>
+  </div>
+</header>
+
+<div class="body">
+  <section class="panel">
+    <div class="row">
+      <label>版本</label>
+      <select id="verSel"></select>
+    </div>
+    <div class="row">
+      <label>种子</label>
+      <input id="seedInput" type="text" inputmode="text" autocomplete="off" placeholder="必填 · 数字或文字">
+      <button id="goBtn" class="primary inline" disabled>查询</button>
+    </div>
+    <div class="row3">
+      <div class="f"><span>中心 X</span><input id="cx" type="number" value="0"></div>
+      <div class="f"><span>中心 Z</span><input id="cz" type="number" value="0"></div>
+      <div class="f"><span>范围</span><select id="radSel"></select></div>
+    </div>
+    <div class="hint" id="hint"></div>
+  </section>
+
+  <section class="panel slim">
+    <button id="filterToggle" class="foldbtn">
+      <span id="filterLabel">结构筛选 · 全部</span><span class="caret">▾</span>
+    </button>
+    <div class="chips hide" id="structChips"></div>
+  </section>
+
+  <div class="dimtabs" id="dimTabs">
+    <button data-dim="overworld" class="on">主世界</button>
+    <button data-dim="nether">下界</button>
+    <button data-dim="end">末地</button>
+    <button data-dim="end_outer">末地外岛</button>
+  </div>
+
+  <div class="viewtabs">
+    <button data-view="map" class="on">地图</button>
+    <button data-view="3d">3D 预览</button>
+    <button data-view="list">结构列表</button>
+  </div>
+
+  <div class="tdbar" id="tdBar">
+    <span class="tdk">剖切</span>
+    <input type="range" id="cutRange" min="0" max="200" step="1" value="0">
+    <span class="tdv" id="cutVal">关</span>
+    <button id="tdSec" class="ghost">剖面</button>
+    <button id="tdReset" class="ghost">复位</button>
+  </div>
+
+  <div id="stageWrap" class="stage">
+    <canvas id="cv"></canvas>
+    <div class="tag" id="stageTag"></div>
+    <div class="stbar" id="stBar">
+      <button id="stOut" class="on">看外部</button>
+      <button id="stIn">看内部</button>
+      <button id="stClose" class="ghost">返回地形</button>
+    </div>
+  </div>
+
+  <div id="listWrap" class="panel list">
+    <div id="listBox"></div>
+  </div>
+
+  <div class="bar">
+    <button id="btnExport" class="ghost">导出 JSON</button>
+    <button id="btnCopy" class="ghost">复制坐标</button>
+  </div>
+
+  <div class="note">
+    <b>精度：</b>结构位置用 RandomSpread 播撒公式算，Java 1.19+ 逐位一致（已和 java.util.Random 对过账）；基岩版播撒参数未完全公开，位置为近似。群系与地形是气候噪声近似，看地貌走向用，不是逐方块复刻。
+  </div>
+</div>
+
+<script src="seedcore.js?v=1.2.9.7b33"></script>
+<script src="app.js?v=1.2.9.7b33"></script>
+</body>
+</html>

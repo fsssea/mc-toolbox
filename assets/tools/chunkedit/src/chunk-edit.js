@@ -169,6 +169,103 @@
         return true;
     }
 
+    /* 造一个全空气的空段（存档里本来没有这一段时，往里放方块要先有它） */
+    function blankSection(version, sectionY) {
+        return {
+            version: version || 9,
+            sectionY: sectionY,
+            layers: [{
+                bits: 1,
+                palette: [newEntry('minecraft:air', null)],
+                indices: new Uint16Array(4096),
+            }],
+            dirty: true,
+        };
+    }
+
+    /* 整段清空：调色板只剩空气，4096 格全指过去。第二层（水/半砖）一起清，
+     * 否则清完地表下面还留着一层水。 */
+    function clearSection(decoded) {
+        if (!decoded || !decoded.layers.length) return false;
+        decoded.layers.forEach(function (layer) {
+            if (!layer) return;
+            const version = versionOf(layer);
+            layer.palette.length = 0;
+            layer.palette.push(newEntry('minecraft:air', version));
+            layer.indices = new Uint16Array(4096);
+        });
+        decoded.dirty = true;
+        return true;
+    }
+
+    /* 一层（y 取 0..15）整层填成同一个方块 */
+    function fillLayer(decoded, yLocal, name) {
+        if (!decoded || !decoded.layers.length) throw new Error('子区块没有图层');
+        const layer = decoded.layers[0];
+        const want = fullName(name);
+        if (!layer.indices) layer.indices = new Uint16Array(4096);
+        const names = paletteOf(layer);
+        let found = -1;
+        for (let i = 0; i < names.length; i++) {
+            if (fullName(names[i]) === want) { found = i; break; }
+        }
+        if (found < 0) {
+            if (layer.palette.length >= 4096) throw new Error('调色板已满');
+            layer.palette.push(newEntry(want, versionOf(layer)));
+            found = layer.palette.length - 1;
+        }
+        for (let x = 0; x < 16; x++) {
+            for (let z = 0; z < 16; z++) layer.indices[at(x, yLocal & 15, z)] = found;
+        }
+        decoded.dirty = true;
+        return 256;
+    }
+
+    /* 整个 16×16×16 段填满（Y 切层里铺满三层时用得上） */
+    function fillSection(decoded, name) {
+        if (!decoded || !decoded.layers.length) throw new Error('子区块没有图层');
+        const layer = decoded.layers[0];
+        const want = fullName(name);
+        if (!layer.indices) layer.indices = new Uint16Array(4096);
+        const names = paletteOf(layer);
+        let found = -1;
+        for (let i = 0; i < names.length; i++) {
+            if (fullName(names[i]) === want) { found = i; break; }
+        }
+        if (found < 0) {
+            if (layer.palette.length >= 4096) throw new Error('调色板已满');
+            layer.palette.push(newEntry(want, versionOf(layer)));
+            found = layer.palette.length - 1;
+        }
+        layer.indices.fill(found);
+        decoded.dirty = true;
+        return 4096;
+    }
+
+    /* 这一层现在有几个非空气方块（清空/填充后用来核对） */
+    function countLayer(decoded, yLocal) {
+        if (!decoded || !decoded.layers.length) return 0;
+        const layer = decoded.layers[0];
+        const names = stateNames(layer);
+        const idx = layer.indices || new Uint16Array(4096);
+        let n = 0;
+        for (let x = 0; x < 16; x++) {
+            for (let z = 0; z < 16; z++) {
+                if (!isAir(fullName(names[idx[at(x, yLocal & 15, z)]]))) n++;
+            }
+        }
+        return n;
+    }
+    function countSection(decoded) {
+        if (!decoded || !decoded.layers.length) return 0;
+        const layer = decoded.layers[0];
+        const names = stateNames(layer);
+        const idx = layer.indices || new Uint16Array(4096);
+        let n = 0;
+        for (let i = 0; i < 4096; i++) if (!isAir(fullName(names[idx[i]]))) n++;
+        return n;
+    }
+
     function neededBits(count) {
         let bits = 1;
         while ((1 << bits) < count && bits < 16) bits++;
@@ -223,6 +320,12 @@
         encode: encode,
         verify: verify,
         place: place,
+        clearSection: clearSection,
+        blankSection: blankSection,
+        fillLayer: fillLayer,
+        fillSection: fillSection,
+        countLayer: countLayer,
+        countSection: countSection,
         nameAt: nameAt,
         paletteNames: function (layer) { return paletteOf(layer); },
         fullName: fullName,

@@ -12,7 +12,55 @@
 
   var T = {
     voice: null, ctx: null, src: null, cache: {}, playing: false, startedAt: 0, dur: 0,
-    onState: null, timer: 0
+    onState: null, timer: 0, utter: null
+  };
+
+  /* ---------- 发音引擎 ----------
+   * auto   优先用手机/系统自带的语音包（清楚、像真人），没有才退回自研合成
+   * system 只用系统语音包
+   * synth  只用自研合成（纯 JS 算波形的那个）
+   * 自研合成是离线、零素材兜底，但共振峰合成的清晰度天生比不过专业语音包，
+   * 所以在能用到系统语音的地方就别硬用自研的。
+   */
+  var EKEY = 'mctTtsEngine', ENGINE = 'auto';
+  try {
+    var e0 = localStorage.getItem(EKEY);
+    if (e0 === 'auto' || e0 === 'system' || e0 === 'synth') ENGINE = e0;
+  } catch (e) { }
+  T.engine = function () { return ENGINE; };
+  T.setEngine = function (x) {
+    if (['auto', 'system', 'synth'].indexOf(x) < 0) return ENGINE;
+    ENGINE = x; T.cache = {};
+    try { localStorage.setItem(EKEY, x); } catch (e) { }
+    return x;
+  };
+
+  var SS = (global.speechSynthesis && global.SpeechSynthesisUtterance) ? global.speechSynthesis : null;
+  var VOX = [];
+  function refreshVox() { try { VOX = SS.getVoices() || []; } catch (e) { VOX = []; } }
+  if (SS) {
+    refreshVox();
+    try { SS.addEventListener('voiceschanged', refreshVox); }
+    catch (e) { try { SS.onvoiceschanged = refreshVox; } catch (e2) { } }
+  }
+  function sysCode(code) { return String(code || 'zh_CN').replace('_', '-'); }
+  function pickVox(code) {
+    if (!SS) return null;
+    refreshVox();
+    var want = sysCode(code).toLowerCase(), base = want.split('-')[0];
+    var exact = null, loose = null;
+    for (var i = 0; i < VOX.length; i++) {
+      var l = String(VOX[i].lang || '').replace('_', '-').toLowerCase();
+      if (l === want) { if (!exact) exact = VOX[i]; }
+      else if (l.split('-')[0] === base && !loose) loose = VOX[i];
+    }
+    return exact || loose || null;
+  }
+  /* 这台设备能不能用系统语音读这门语言 */
+  T.systemReady = function (code) { return !!(SS && pickVox(code)); };
+  T.systemVoiceName = function (code) {
+    var v = pickVox(code);
+    return v ? (v.name || v.lang || '') : '';
   };
 
   /* ---------- 音色档案：第一次生成后长期保存 ---------- */
@@ -151,7 +199,15 @@
         }
         // 句末降调 + 拉长
         if (k2 === phrase.length - 1 && type === 'v') { ms *= 1.28; f0b *= 0.92; }
-        out.push({ p: tk.p, ms: Math.max(18, ms), f0a: f0a, f0b: f0b, gain: tk.s ? 1.08 : 1 });
+        /* 重音：一句话第一个音节最重、末音节收轻，中间平。
+           以前所有音节等响度，耳朵抓不到词边界，听感是一串珠子。 */
+        var acc = 1;
+        if (type === 'v') {
+          var rel = phrase.length > 1 ? k2 / (phrase.length - 1) : 0;
+          acc = 1.30 - 0.52 * rel;             // 1.30 → 0.78
+          if (k2 === 0) acc += 0.05;
+        }
+        out.push({ p: tk.p, ms: Math.max(18, ms), f0a: f0a, f0b: f0b, gain: (tk.s ? 1.08 : 1) * acc });
       }
       if (pauses.length) out.push({ pause: Math.max(60, pauses[0]) });
     }
@@ -192,7 +248,7 @@
         if (ph.t === 'v') {
           voiced++;
           /* 字与字之间留一点缝：连成一片是「听不出字」的另一半原因 */
-          if (i < segs.length - 1) synth.silence(26);
+          if (i < segs.length - 1) synth.silence(10);
         }
       }
       if (pi < parts.length - 1) synth.silence(190);
@@ -241,99 +297,229 @@
   function notify(state, extra) { if (typeof T.onState === 'function') try { T.onState(state, extra || {}); } catch (e) { } }
 
   T.stop = function () {
+    Q.token++;                   // 作废正在跑的逐句队列，避免停完自己接着念下一句
     if (T.timer) { clearInterval(T.timer); T.timer = 0; }
+    if (SS) { try { SS.cancel(); } catch (e) { } }
+    T.utter = null;
     if (T.src) { try { T.src.onended = null; T.src.stop(0); } catch (e) { } T.src = null; }
     if (T.audio) { try { T.audio.pause(); } catch (e) { } T.audio = null; }
     if (T.playing) { T.playing = false; notify('stop', { at: 0, dur: T.dur }); }
   };
 
-  T.speak = function (text, code, onState) {
-    T.stop();
-    if (onState) T.onState = onState;
-    var r;
-    try { r = T.synthesize(text, code); } catch (e) {
-      notify('error', { message: String(e && e.message || e) });
-      return null;
+  /* ---------------- 分段播放 ----------------
+   * 更新日志这种长文本如果一次性合成，会得到十几分钟音频、几十 MB 的 WAV：
+   * 手机上光算就要卡几十秒，播放时还一顿一顿 —— 听感就是「含糊 + 全是噪声」。
+   * 改成一句一句合成、一句一句播：第一句一秒内出声，内存只占一句。
+   */
+  function splitText(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return [];
+    var parts = [], cur = '';
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charAt(i); cur += c;
+      if ('。！？；!?;\n'.indexOf(c) >= 0) { parts.push(cur); cur = ''; }
     }
-    if (!r || !r.samples.length) { notify('error', { message: '没有可读的文字' }); return null; }
-    T.dur = r.seconds;
-
-    /* 线性重采样：把 22.05 kHz 的合成结果搬到设备实际采样率，
-       避免某些 Android WebView 忽略 createBuffer 的 sampleRate、按 44.1/48 kHz
-       直接播 22.05 kHz 的采样点 —— 那会把语音整整加快一倍多，听上去就是
-       「一串怪声」，这是安卓端「全是噪声」的另一半原因。 */
-    var resample = function (samples, from, to) {
-      if (!to || Math.abs(to - from) < 1) return samples;
-      var n = Math.floor(samples.length * to / from);
-      var out = new Float32Array(n);
-      var step = from / to;
-      for (var i = 0; i < n; i++) {
-        var pos = i * step, i0 = pos | 0, frac = pos - i0;
-        var a = samples[i0] || 0, b = samples[i0 + 1] !== undefined ? samples[i0 + 1] : a;
-        out[i] = a + (b - a) * frac;
+    if (cur.trim()) parts.push(cur);
+    /* 单句太长再按逗号切，避免一句合成好几秒还没出声 */
+    var out = [];
+    for (var k = 0; k < parts.length; k++) {
+      var s = parts[k];
+      while (s.length > 64) {
+        var cut = -1;
+        for (var j = 58; j >= 20; j--) { if ('，,、'.indexOf(s.charAt(j)) >= 0) { cut = j; break; } }
+        if (cut < 0) cut = 60;
+        out.push(s.slice(0, cut + 1)); s = s.slice(cut + 1);
       }
-      return out;
-    };
+      if (s.trim()) out.push(s);
+    }
+    return out;
+  }
+  T.split = splitText;
 
-    var playAudio = function (url) {
+  var Q = { list: [], i: 0, code: 'zh_CN', token: 0 };
+
+  function resampleTo(samples, from, to) {
+    if (!to || Math.abs(to - from) < 1) return samples;
+    var n = Math.floor(samples.length * to / from);
+    var out = new Float32Array(n);
+    var step = from / to;
+    for (var i = 0; i < n; i++) {
+      var pos = i * step, i0 = pos | 0, frac = pos - i0;
+      var a = samples[i0] || 0, b = samples[i0 + 1] !== undefined ? samples[i0 + 1] : a;
+      out[i] = a + (b - a) * frac;
+    }
+    return out;
+  }
+
+  /* 播一段 PCM，播完（或被停掉）回调 done */
+  function playPcm(r, idx, total, done) {
+    function report(engine) {
+      notify('play', { at: 0, dur: r.seconds, gen: r.ms, seg: idx + 1, segs: total, engine: engine || 'synth' });
+    }
+    function timerFor(getAt) {
+      if (T.timer) clearInterval(T.timer);
+      T.timer = setInterval(function () {
+        if (!T.playing) { clearInterval(T.timer); T.timer = 0; return; }
+        notify('progress', { at: getAt(), dur: r.seconds, seg: idx + 1, segs: total });
+      }, 200);
+    }
+    /* ① 首选 <audio> + WAV：系统解码器按 WAV 头里的 22.05 kHz 播，任何 WebView 都不会变速变调 */
+    var usedAudio = false;
+    try {
+      var url = URL.createObjectURL(new Blob([CORE.encodeWav(r.samples, r.sr)], { type: 'audio/wav' }));
       var a = new Audio();
       a.preload = 'auto';
       a.src = url;
-      a.onended = function () { T.playing = false; notify('end', { at: T.dur, dur: T.dur }); };
+      a.onended = function () { T.playing = false; try { URL.revokeObjectURL(url); } catch (e) { } done(); };
       T.audio = a;
       var pr = a.play();
-      if (pr && pr.then) pr.then(function () { T.playing = true; notify('play', { at: 0, dur: T.dur }); })
-        .catch(function () { notify('error', {}); });
-      else { T.playing = true; notify('play', { at: 0, dur: T.dur }); }
-      T.timer = setInterval(function () {
-        if (!T.playing) { clearInterval(T.timer); T.timer = 0; return; }
-        notify('progress', { at: a.currentTime || 0, dur: T.dur });
-      }, 200);
-      return true;
-    };
-
-    var playCtx = function () {
-      var AC = global.AudioContext || global.webkitAudioContext;
-      if (!AC) throw new Error('no-audio-context');
-      if (!T.ctx) T.ctx = new AC();
-      if (T.ctx.state === 'suspended' && T.ctx.resume) T.ctx.resume();
-      var sr = T.ctx.sampleRate || r.sr;
-      var pcm = resample(r.samples, r.sr, sr);
-      var buf = T.ctx.createBuffer(1, pcm.length, sr);
-      buf.getChannelData(0).set(pcm);
-      var src = T.ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(T.ctx.destination);
-      src.onended = function () { T.playing = false; notify('end', { at: T.dur, dur: T.dur }); };
-      T.src = src;
-      var st = T.ctx.currentTime;
-      src.start(0);
+      if (pr && pr.then) pr.then(function () { }).catch(function () { try { a.pause(); } catch (e) { } viaCtx(); });
       T.playing = true;
-      T.startedAt = st;
-      notify('play', { at: 0, dur: T.dur, gen: r.ms });
-      T.timer = setInterval(function () {
-        if (!T.playing) { clearInterval(T.timer); T.timer = 0; return; }
-        var at = T.ctx.currentTime - T.startedAt;
-        notify('progress', { at: Math.min(at, T.dur), dur: T.dur });
-      }, 200);
-    };
+      usedAudio = true;
+      report('synth');
+      timerFor(function () { return a.currentTime || 0; });
+      return;
+    } catch (e) { }
 
-    /* 首选 <audio> + WAV：由系统解码器按 WAV 头里的 22050 Hz 播放，
-       任何 WebView 都不会变速变调；只有它不可用时才用 WebAudio。 */
-    var wavUrl = null;
-    try {
-      wavUrl = URL.createObjectURL(new Blob([CORE.encodeWav(r.samples, r.sr)], { type: 'audio/wav' }));
-    } catch (e0) { wavUrl = null; }
-
-    if (wavUrl && playAudio(wavUrl)) return r;
-
-    try {
-      playCtx();
-    } catch (e) {
-      notify('error', { message: '这台设备不支持播放合成音频' });
-      return null;
+    /* ② 退回 WebAudio */
+    function viaCtx() {
+      try {
+        var AC = global.AudioContext || global.webkitAudioContext;
+        if (!AC) throw new Error('no-audio-context');
+        if (!T.ctx) T.ctx = new AC();
+        if (T.ctx.state === 'suspended' && T.ctx.resume) T.ctx.resume();
+        var sr = T.ctx.sampleRate || r.sr;
+        var pcm = resampleTo(r.samples, r.sr, sr);
+        var buf = T.ctx.createBuffer(1, pcm.length, sr);
+        buf.getChannelData(0).set(pcm);
+        var src = T.ctx.createBufferSource();
+        src.buffer = buf; src.connect(T.ctx.destination);
+        src.onended = function () { T.playing = false; done(); };
+        T.src = src;
+        var st = T.ctx.currentTime;
+        src.start(0);
+        T.playing = true;
+        report('synth');
+        timerFor(function () { return Math.min(T.ctx.currentTime - st, r.seconds); });
+      } catch (e2) {
+        notify('error', { message: '这台设备不支持播放合成音频' });
+        done();
+      }
     }
-    return r;
+    if (!usedAudio) viaCtx();
+  }
+
+  /* 系统语音播一句 */
+  function speakSystem(text, code, vox, idx, total, my, then, onFail) {
+    var u = new global.SpeechSynthesisUtterance(String(text));
+    if (vox) u.voice = vox;
+    u.lang = (vox && vox.lang) || sysCode(code);
+    /* 界面上的 SPEED 越大越慢，系统 rate 越大越快，所以取倒数 */
+    u.rate = Math.max(0.55, Math.min(1.6, 1.05 / SPEED));
+    u.pitch = 1; u.volume = 1;
+    var est = Math.max(0.6, String(text).length / (4.2 * u.rate));
+    T.dur = est; T.utter = u;
+    var at = 0;
+    u.onend = function () {
+      T.utter = null; T.playing = false;
+      if (T.timer) { clearInterval(T.timer); T.timer = 0; }
+      if (my !== Q.token) return;
+      then();
+    };
+    u.onerror = function (ev) {
+      T.utter = null; T.playing = false;
+      if (T.timer) { clearInterval(T.timer); T.timer = 0; }
+      var er = (ev && ev.error) || '';
+      if (er === 'interrupted' || er === 'canceled') return;
+      /* 系统语音这条路走不通（没装语音包 / 引擎不响应）→ 交给调用方回退 */
+      if (onFail) { onFail(er); return; }
+      notify('error', { message: '系统语音播不出来：' + (er || 'unknown') });
+    };
+    try { SS.speak(u); } catch (e) {
+      notify('error', { message: '系统语音不可用' });
+      return;
+    }
+    T.playing = true;
+    notify('play', { at: 0, dur: est, gen: 0, engine: 'system', vox: (vox && (vox.name || vox.lang)) || '系统默认', seg: idx + 1, segs: total });
+    if (T.timer) clearInterval(T.timer);
+    T.timer = setInterval(function () {
+      if (!T.playing) { clearInterval(T.timer); T.timer = 0; return; }
+      at += 0.2;
+      notify('progress', { at: Math.min(at, est), dur: est, seg: idx + 1, segs: total });
+    }, 200);
+  }
+
+  /* 自研合成播一句 */
+  function synthOnce(text, code, idx, total, my, then) {
+    var r;
+    try { r = T.synthesize(text, code); } catch (e) {
+      notify('error', { message: String(e && e.message || e) });
+      return;
+    }
+    if (!r || !r.samples.length) { then(); return; }
+    T.dur = r.seconds;
+    playPcm(r, idx, total, function () {
+      if (my !== Q.token) return;        // 中途被停掉了
+      then();
+    });
+  }
+
+  /* 播一句：系统语音优先，真的不行才用自研合成 */
+  function playOne(text, code, idx, total, my, then) {
+    if (ENGINE !== 'synth') {
+      var vox = pickVox(code);
+      if (vox) { speakSystem(text, code, vox, idx, total, my, then); return; }
+      /* 有些 WebView 明明能播，getVoices() 却是空的（安卓上很常见）。
+         这种情况别急着判死刑：先不带 voice 让系统自己挑，真报错再退回自研。 */
+      if (SS && ENGINE === 'auto') {
+        speakSystem(text, code, null, idx, total, my, then, function () {
+          if (my !== Q.token) return;
+          synthOnce(text, code, idx, total, my, then);
+        });
+        return;
+      }
+      if (ENGINE === 'system') {
+        notify('error', { message: '这台设备没能用上系统语音，可在「发音引擎」里切到自研合成' });
+        return;
+      }
+    }
+    synthOnce(text, code, idx, total, my, then);
+  }
+
+  /* 对外：把任意长的文字拆句逐句播出 */
+  T.speakSegments = function (segs, code) {
+    if (typeof segs === 'string') segs = splitText(segs);
+    code = code || 'zh_CN';
+    if (!G.L[code]) code = 'en_US';
+    segs = (segs || []).filter(function (x) { return String(x || '').trim(); });
+    if (!segs.length) { notify('error', { message: '没有可读的文字' }); return null; }
+    Q.list = segs; Q.i = 0; Q.code = code; Q.token++;
+    var my = Q.token, total = segs.length;
+    function next() {
+      if (my !== Q.token) return;
+      if (Q.i >= Q.list.length) {
+        T.playing = false;
+        notify('end', { at: 1, dur: 1, seg: total, segs: total });
+        return;
+      }
+      var txt = Q.list[Q.i], idx = Q.i;
+      Q.i++;
+      if (idx > 0) {
+        /* 句间留一点缝，像真人换气 */
+        setTimeout(function () { if (my === Q.token) playOne(txt, Q.code, idx, total, my, next); }, 140);
+      } else {
+        playOne(txt, Q.code, idx, total, my, next);
+      }
+    }
+    next();
+    return { segments: total };
+  };
+
+  /* 兼容旧接口：T.speak(整段文字) → 内部自动拆句 */
+  T.speak = function (text, code, onState) {
+    T.stop();
+    if (onState) T.onState = onState;
+    return T.speakSegments(text, code);
   };
 
   T.languages = LANGS;

@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 bản beta nội bộ gộp thành một bản phát hành: tìm hạt giống 3D với góc nhìn công trình từ ngoài và từ trong, trình sửa chunk thực sự ghi lại tệp lưu (db Bedrock và region Java), mục kiến thức vanilla trên màn hình chính (lệnh, thức ăn, vũ khí và trang bị), giao diện đủ 33 ngôn ngữ và bộ máy đọc được làm lại.
+
+[1.2.9.7-beta3 · Tra seed và 3D thật trong trình sửa chunk]
+Mở thế giới là thấy seed và phạm vi đã khám phá, thêm bản xem trước 3D thật: 16 chunk xếp thành thế giới khối lập thể, kéo để xoay, phóng to đến mức thấy hoa văn từng khối, cắt mặt đất để xem hang động bên dưới.
+
+[1.2.9.7-beta4 · Bộ máy chiếu sáng tự phát triển LumenTrail v0.1]
+Bản xem trước 3D có bộ máy chiếu sáng riêng: hướng mặt trời, thời điểm trong ngày và đổ bóng đều chỉnh được, nhập được tệp cấu hình chiếu sáng.
+
+[1.2.9.7-beta5 · Tìm texture và khung hình trên máy yếu]
+Ba lớp dự phòng khi tìm texture: đọc blocks.json, nhận theo tên tệp và khớp mờ trong manifest. Máy yếu được thêm độ phân giải thích ứng, bóng chỉ tính một lần, khung hình hồi rõ rệt.
+
+[1.2.9.7-beta6 · Đốm và vệt đen nhỏ trong khung hình]
+Những chấm tối rải rác trong bản xem trước 3D là do mất mặt khi kết xuất. Bản này chỉ sửa đúng việc đó.
+
+[1.2.9.7-beta7 · Khắc phục texture kẹt 0/42]
+Trên điện thoại không đọc được texture thật nào, mọi khối đều thành màu thay thế. Bản này thêm cổng native Android «Tự tìm bản gốc», đọc texture thẳng từ gói cài game trong máy.
+
+[1.2.9.7-beta8 · Nới lỏng nhận diện gói bao]
+Một số gói giấu texture trong vỏ bọc, bản trước chỉ mở được một phần nhỏ. Nhận diện đã nới hơn, xóa cache giải nén cũ, nút Chẩn đoán hiện rõ đã đọc được gì.
+
+[1.2.9.7-beta9 · Nhận texture theo nội dung, không theo tên]
+Thay vì đoán theo tên, vài byte đầu quyết định mục đó là PNG hay JSON. Mọi thứ dưới textures/ hoặc không có phần mở rộng đều được đọc trước. Cache giải nén lên v4, giao diện hiện đã mở bao nhiêu gói bao.
+
+[1.2.9.7-beta10 · Tệp nào cũng làm gói texture được]
+.apk bị làm mờ trong trình chọn tệp Android. Vì apk chỉ là zip, giờ chọn được mọi tệp. Khi không khớp gì, chẩn đoán tự bật lên.
+
+[1.2.9.7-beta11 · Hỗ trợ gói cỡ GB]
+Bỏ giới hạn 600 MB. Texture được chọn ngay khi giải nén, mỗi lúc chỉ một ảnh trong bộ nhớ, nên gói trên 1 GB cũng không tràn.
+
+[1.2.9.7-beta12 · Ghi lại từng gói bao]
+Chẩn đoán ghi rõ tên, kích thước và số mục lấy ra từ mỗi gói bao. Khi số khớp còn hai hoặc ít hơn, nó tự bật lên.
+
+[1.2.9.7-beta13 · Mở được gói .brarchive]
+Mojang giấu texture trong vỏ nhị phân .brarchive. Bản này tự nhận định dạng, giải ra và ghép lại đúng thư mục gốc. Sáu ảnh được đọc trước song song, đổi góc nhìn không còn giật.
+
+[1.2.9.7-beta14 · Texture gốc tải qua native]
+Trang mở từ tệp cục bộ bị WebView coi là nguồn mờ, nên tải chéo nguồn bị chặn và báo «không có mạng». Giờ tải qua HTTP native, dùng nguồn truy cập được từ Trung Quốc đại lục.
+
+[1.2.9.7-beta15 · Không vẽ chunk rỗng nữa]
+Bản lưu chỉ có 297 chunk rải trên vùng gần như trống mà bản xem trước vẫn vẽ cả chỗ trống. Giờ chỉ vẽ chunk có dữ liệu thật, khung hình đã trở lại.
+
+[1.2.9.7-beta16 · Chọn mức chất lượng]
+Trước chỉ có một chế độ tự động và chỉ chạy khi bật chiếu sáng. Nay có mức thấp, chuẩn, cao, tụt khung hình thì tự giảm độ phân giải, và vẫn dùng được khi tắt chiếu sáng.
+
+[1.2.9.7-beta17 · Renderer native vào dex]
+Lớp GlNative mới vẽ 3D ở tầng native bằng EGL, GLES3 và SurfaceView. Khung hình nằm trên trang web, chuyển động mượt hơn và tốn ít pin hơn.
+
+[1.2.9.7-beta18 · Dùng chung một bộ tạo lưới]
+Dex Android và jar desktop giờ chạy cùng một lớp lưới, tính từng byte giống nhau. Tiện thể sửa lỗi thật là độ sáng lệch một bậc.
+
+[1.2.9.7-beta19 · Tự kiểm tra ngoài màn hình cho render native]
+Đường native chạy một lần trong ngữ cảnh ngoài màn hình trước khi hiển thị. Nút Tự kiểm tra native ghi rõ bước nào hỏng, không cần cắm máy hay đọc log.
+
+[1.2.9.7-beta20 · Đầu dò Vulkan tối giản]
+libmctbvk.so mới không vẽ gì. Nó chỉ chứng minh chuỗi từ NDK đến trang chạy được và báo tên, phiên bản thiết bị Vulkan thật của điện thoại.
+
+[1.2.9.7-beta21 · Sửa 61 fps giả, đầu dò Vulkan lên Windows]
+Android không còn hiện những con số như 61, đầu dò Vulkan đã có trên Windows, desktop và Android giờ dùng chung một bộ năng lực.
+
+[1.2.9.7-beta22 · Bảng tự kiểm tra và bộ đếm khung hình]
+Sửa hai lỗi: bấm tự kiểm tra mà dưới nút không hiện gì, và bộ đếm khung hình báo sai. Trên màn 60 Hz giờ ổn định 59/60.
+
+[1.2.9.7-beta23 · Sửa đọc điểm ảnh ở bước cuối tự kiểm tra]
+Bước cuối đọc nhầm framebuffer nên báo hỏng giả. Giờ đọc framebuffer mặc định của pbuffer, có glFinish hai đầu.
+
+[1.2.9.7-beta24 · Thêm tùy chọn nhà phát triển]
+Không cần sửa mã, không cần nhớ công tắc: bản đang cài tự phán đoán. Góc dưới bên trái có nút DEV, xem được kiểm tra môi trường và HUD gỡ lỗi.
+
+[1.2.9.7-beta25 · Bảng nhà phát triển lên màn hình chính]
+Bảng chuyển từ trình sửa chunk ra màn hình chính. Thêm thu thập log, ghi mạng và theo dõi tác vụ dài.
+
+[1.2.9.7-beta26 · Chỉ hệ thống gỡ lỗi]
+Logic chơi không đổi, chỉ sắp xếp lại cấu trúc bảng gỡ lỗi.
+
+[1.2.9.7-beta27 · Sửa lỗi từ chối clipboard, bảng lên 22 trang]
+Dòng «clipboard bị từ chối» đã hết, bảng nhà phát triển tăng từ 10 lên 22 trang: chẩn đoán, lưu trữ, trợ năng và thử nghiệm.
+
+[1.2.9.7-beta28 · Vulkan bị báo đỏ nhầm trong chẩn đoán]
+Dòng Vulkan đỏ dù nó chạy được. Phép kiểm tra đọc nhầm chỗ, giờ xem danh sách thiết bị thật.
+
+[1.2.9.7-beta29 · Công cụ tra seed]
+Thẻ đầu tiên trong trung tâm công cụ: tách khu Bedrock và Java, bắt buộc nhập seed, liệt kê cấu trúc và quần xã của phiên bản đã chọn kèm bản đồ.
+
+[1.2.9.7-beta30 · Java lên 1.26.4, 3D dùng lại texture của chunk]
+Mức trần Java nâng lên 1.26.4 và bản xem trước 3D dùng lại texture khối mà trình xem chunk đã lấy.
+
+[1.2.9.7-beta31 · Kích thước quần xã gần với game]
+Trong một nghìn khối, nhiễu cũ tách thành năm sáu quần xã nhỏ và địa hình đổi sau vài bước. Đã chỉnh lại tỉ lệ và ngưỡng của nhiễu khí hậu, quần xã giờ thành mảng lớn.
+
+[1.2.9.7-beta32 · Mỗi phiên bản game có cấu trúc và quần xã riêng]
+Không phải hai bộ mà mỗi số phiên bản một bộ: bản đã chọn chỉ hiện những gì nó thực sự có.
+
+[1.2.9.7-beta33 · Thêm Nether, End và đảo ngoài End]
+Bộ chọn chiều có thêm Nether, End và đảo ngoài End, mỗi nơi có cấu trúc và quần xã riêng: thành End không còn lẫn với thế giới trên.
+
+[1.2.9.7-beta34 · Sửa trực quan và bằng mã ngay trong ứng dụng]
+Tùy chọn nhà phát triển có thêm trang: ghép khối để dựng tính năng hoặc viết mã thuần. Nhấn tải, ứng dụng tự khởi động lại vào bản mới mà không làm sập hệ thống.
+
+[1.2.9.7-beta35 · Có thể ép backend 3D; Android có Vulkan]
+Tùy chọn nhà phát triển có thêm trang kết xuất: theo hệ thống, ép OpenGL ES 3D (OpenGL 3D trên hai nền còn lại) hoặc ép Vulkan 3D. Trên Android là bộ kết xuất Vulkan gốc viết bằng C qua JNI, trên máy tính ANGLE chuyển sang Vulkan. Hai lần xác nhận khi khởi động sẽ tự lùi an toàn nếu driver từ chối.
+
+[1.2.9.7-beta36 · Bản xem trước 3D lấp đầy toàn bộ vùng]
+Lấy mẫu theo vùng: 32 chunk vẽ 1024×1024 khối, tối đa 4096. Nút Mặt cắt và thanh trượt mới cho thấy các lớp đất và quặng; cử chỉ được làm lại.
+
+[1.2.9.7-beta37 · Công trình nhìn từ ngoài và từ trong]
+Chạm vào cột để xoay vỏ; chế độ Bên trong nâng mái và bỏ các bức tường gần, thấy giường, rương, bàn chế tạo và bệ triệu hồi. 21 loại: làng, đền, dinh thự, thành phố cổ.
+
+[1.2.9.7-beta38 · Trình sửa thực sự đổi tệp lưu]
+Xoá cả chunk hoặc một lớp, đặt một khối, lấp đầy lớp hay phần rồi xuất bản lưu mới. Khối lấy từ 1907 ID chính thức; luôn lưu ra tệp mới và mọi thay đổi được đọc lại để kiểm.
+
+[1.2.9.7-beta39 · Bản lưu Java và kiến thức lệnh]
+Bản lưu Java mở, sửa và xuất được với Overworld, Nether và End cùng định dạng 1.13–1.17 và 1.18+; 1.12 chỉ đọc. Thêm 83 lệnh Java và 80 lệnh Bedrock kèm ví dụ.
+
+[1.2.9.7-beta40 · Kiến thức thành một mục thật sự]
+Trung tâm công cụ tách thành Mục và Công cụ, thẻ mục có nhãn xanh và đếm riêng; bên trong có ba tầng: chủ đề, phiên bản, nội dung.
+
+[1.2.9.7-beta41 · Kiến thức thành nút trên màn hình chính]
+Màn hình chính có bốn nút và Kiến thức mở thẳng mục; trung tâm công cụ trở lại chỉ còn 24 công cụ ngoại tuyến.
+
+[1.2.9.7-beta42 · Kiến thức thức ăn và hết bị tắt tính năng sau cập nhật]
+44 món vanilla trong 8 nhóm với độ đói, độ no, cách lấy và hiệu ứng. Lỗi cũ tắt tính năng sau khi cập nhật đã được sửa và tiện ích bị tắt sẽ trở lại.
+
+[1.2.9.7-beta43 · Cài đặt sống sót qua cập nhật]
+Ngắt dòng, giao diện và ngôn ngữ cũng được lưu vào tệp của ứng dụng và đọc khi khởi động; chỉ bổ sung phần thiếu, không ghi đè.
+
+[1.2.9.7-beta44 · Mục vũ khí và trang bị]
+49 món trong 10 nhóm: thu gọn hiện sát thương hoặc phòng thủ, độ bền và cách lấy; mở ra hiện tốc độ tấn công, phòng thủ bốn phần, sửa chữa và phù phép.
+
+[1.2.9.7-beta45 · Biểu tượng vanilla cho thức ăn và trang bị]
+Mỗi mục có biểu tượng 16×16 lấy khi chạy từ bản sao mở của tài nguyên chính thức; không nhúng texture, 93 tên đã kiểm không có 404.
+
+[1.2.9.7-beta46 · Biểu tượng hiện lại trong mục kiến thức]
+Nguồn ảnh từ 2 lên 7, bản sao trong nước đứng đầu, nguồn chết bị bỏ qua; dùng thẻ img trực tiếp, ưu tiên phần đang thấy, song song 8.
+
+[1.2.9.7-beta47 · Sửa giọng đọc lúng búng và tạp âm]
+Bốn nguyên nhân đo được: bộ lọc 3,2 kHz cắt phụ âm, tiếng thở luôn chạy, tổng hợp cả bài một lần làm máy đơ và âm lượng thấp. Nay đọc từng câu và chọn được bộ máy giọng nói.

@@ -1,5 +1,5 @@
 /* MC工具箱 PWA 离线缓存（构建时生成） */
-const CACHE = 'mctoolbox-1.2.9.4r13';
+const CACHE = 'mctoolbox-1.2.9.7';
 const FILES = [
   "./icon-512.png",
   "./icon-192.png",
@@ -103,7 +103,10 @@ const FILES = [
   "./js/tts/tts.js",
   "./js/i18n-fallback.js",
   "./js/version-gate.js",
+  "./js/app-version.js",
+  "./js/prefs.js",
   "./js/tools-chunkedit.js",
+  "./js/tools-knowledge.js",
   "./js/nbt-inline.js",
   "./js/ext/fflate.min.js",
   "./js/tools-worldtext.js",
@@ -119,6 +122,19 @@ const FILES = [
   "./tools/chunkedit/app.js",
   "./tools/chunkedit/index.html",
   "./tools/chunkedit/src/chunk-edit.js",
+  "./tools/chunkedit/src/bnbt.js",
+  "./tools/chunkedit/src/deflate.js",
+  "./tools/chunkedit/src/java-edit.js",
+  "./tools/knowledge/index.html",
+  "./tools/knowledge/app.js",
+  "./tools/knowledge/style.css",
+  "./tools/knowledge/data/commands-java.js",
+  "./tools/knowledge/data/commands-bedrock.js",
+  "./tools/knowledge/data/foods-java.js",
+  "./tools/knowledge/data/foods-bedrock.js",
+  "./tools/knowledge/data/gears-java.js",
+  "./tools/knowledge/data/gears-bedrock.js",
+  "./tools/knowledge/icons.js",
   "./tools/chunkedit/style.css",
   "./tools/worldtext/index.html",
   "./tools/worldtext/app.js",

@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+35 iç test sürümünün tamamı bir arada: 3D önizlemeli seed sorgusu, Java 1.26.4'e kadar, sürüme göre yapılar ve biyomlar, Nether ve End boyutları, uygulama içinde özellik düzenleme ve değiştirilebilir 3D arka uç.
+
+[1.2.9.5-beta1 · Geri düğmesi ve belge kaydırma düzeltildi]
+İki geri bildirim düzeltildi: belge açıldıktan sonra geri düğmesi yoktu ve aynı ekrandaki birden çok belge kaymıyordu. İkisinin arkasındaki iki risk de kapatıldı. Android ve Windows o sırada gerçek cihazda denenmemişti.

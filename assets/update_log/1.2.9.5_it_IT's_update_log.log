@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+Le 35 versioni di test interne raccolte: ricerca seed con anteprima 3D, Java fino a 1.26.4, strutture e biomi per versione, dimensioni Nether ed End, modifica di funzioni nell'app e backend 3D commutabile.
+
+[1.2.9.5-beta1 · Corretti pulsante indietro e scorrimento documenti]
+Corrette due segnalazioni: nessun pulsante indietro dopo l'apertura di un documento e più documenti sulla stessa schermata non scorrevano. Chiusi anche i due rischi sottostanti. Android e Windows non erano stati provati su dispositivo reale.

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.2.9.4';
+  var VERSION = '1.2.9.7-beta3';
   function t(x) { return window.MCBE_T ? window.MCBE_T(x) : x; }
   var BRIDGE = window.MCStudio || {};
   var GRAPH_KEY = 'mctoolbox.studio.graph.v2';
@@ -636,7 +636,7 @@
     root.id = 'msRoot';
     root.innerHTML = '<div class="ms-shell" role="dialog" aria-label="脚本工坊">' +
       '<div class="ms-head">' +
-        '<div class="ms-title">' + '脚本工坊' + ' <small>' + '1.2.9.4 · 可视化 + 内置 Python' + '</small></div>' +
+        '<div class="ms-title">' + '脚本工坊' + ' <small>' + '1.2.9.7-beta3 · 内测 · 可视化 + 内置 Python' + '</small></div>' +
         '<div class="ms-tabs">' +
           '<button class="ms-tab on" data-tab="visual">可视化编程</button>' +
           '<button class="ms-tab" data-tab="code">普通编程</button>' +

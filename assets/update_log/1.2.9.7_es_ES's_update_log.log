@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 betas internas reunidas en una sola versión: búsqueda de semillas en 3D con vista exterior e interior de estructuras, editor de chunks que reescribe de verdad las partidas (db de Bedrock y region de Java), sección de conocimiento vanilla en la pantalla principal (comandos, comida, armas y equipo), interfaz completa en 33 idiomas y motor de voz rehecho.
+
+[1.2.9.7-beta3 · Semilla y 3D real en el editor de chunks]
+Al abrir un mundo ya se ve su semilla y el área explorada, más una vista 3D real: 16 chunks apilados como un mundo de bloques sólido, arrastrar para girar, acercar hasta ver la textura de cada bloque y cortar el suelo para mirar las cuevas.
+
+[1.2.9.7-beta4 · Motor de iluminación propio LumenTrail v0.1]
+La vista 3D recibe su propio motor de iluminación: dirección del sol, hora del día y proyección de sombras son ajustables, y se pueden importar archivos de configuración de iluminación.
+
+[1.2.9.7-beta5 · Búsqueda de texturas y fluidez en móviles modestos]
+Tres respaldos para encontrar texturas: leer blocks.json, reconocer por nombre de archivo y coincidencia aproximada en el manifiesto. Los equipos modestos ganan resolución adaptativa y las sombras se calculan una sola vez.
+
+[1.2.9.7-beta6 · Pequenos puntos y manchas negras en la vista]
+Los puntos oscuros dispersos en la vista 3D venían de caras que se perdían al renderizar. Esta versión solo corrige eso.
+
+[1.2.9.7-beta7 · Arreglar texturas atascadas en 0/42]
+En el móvil no se leía ninguna textura real y todos los bloques caían en un color sustituto. Esta versión añade una entrada nativa de Android, «Buscar vanilla», que lee las texturas del paquete del juego.
+
+[1.2.9.7-beta8 · Detección de contenedores más flexible]
+Algunos paquetes esconden texturas dentro de contenedores y la versión anterior solo extraía una parte. La detección es más flexible, las cachés viejas se descartan y un botón de Diagnóstico muestra qué se leyó.
+
+[1.2.9.7-beta9 · Texturas reconocidas por contenido, no por nombre]
+En lugar de adivinar por el nombre, los primeros bytes deciden si una entrada es PNG o JSON. Todo lo que está bajo textures/ o sin extensión se lee primero. La caché sube a v4 y la interfaz muestra cuántos contenedores se abrieron.
+
+[1.2.9.7-beta10 · Cualquier archivo sirve como paquete de texturas]
+Los .apk salían en gris en el selector de Android. Como un apk es un zip, ahora se puede elegir cualquier archivo. Si no hay coincidencias, el diagnóstico se abre solo.
+
+[1.2.9.7-beta11 · Paquetes de varios GB admitidos]
+Se eliminó el límite de 600 MB. Las texturas se eligen mientras se descomprime, con una sola imagen en memoria, así que un paquete de más de 1 GB no revienta.
+
+[1.2.9.7-beta12 · Cada contenedor queda registrado]
+El diagnóstico anota nombre, tamaño y cuántas entradas salieron de cada contenedor. Si las coincidencias bajan a dos o menos, se abre solo.
+
+[1.2.9.7-beta13 · Contenedores .brarchive extraídos]
+Mojang esconde texturas en contenedores binarios .brarchive. Esta versión reconoce el formato, lo extrae y reconstruye las carpetas originales. Se precargan seis imágenes en paralelo, sin tirones al cambiar de vista.
+
+[1.2.9.7-beta14 · Texturas vanilla descargadas de forma nativa]
+Una página abierta desde un archivo local cuenta como origen opaco y las descargas cruzadas se bloquean como «sin red». Ahora se descarga por HTTP nativo, con una fuente accesible desde China continental.
+
+[1.2.9.7-beta15 · Los chunks vacíos ya no se dibujan]
+La partida tenía solo 297 chunks dispersos en una zona casi vacía y la vista dibujaba también los huecos. Ahora solo se dibujan los chunks con datos reales y la fluidez volvió.
+
+[1.2.9.7-beta16 · Ajustes de calidad seleccionables]
+Solo había un modo automático y funcionaba únicamente con la iluminación activada. Ahora hay bajo, estándar y alto, la resolución baja sola al perder fotogramas y también funciona sin iluminación.
+
+[1.2.9.7-beta17 · Renderizador nativo añadido al dex]
+Una nueva clase GlNative dibuja 3D en la capa nativa con EGL, GLES3 y un SurfaceView. La vista queda encima de la página, la animación es más fluida y consume menos batería.
+
+[1.2.9.7-beta18 · Un solo generador de mallas compartido]
+El dex de Android y el jar de escritorio ejecutan ahora la misma clase de mallas y calculan byte a byte igual. De paso se corrigió un fallo real en el que el brillo iba un paso desviado.
+
+[1.2.9.7-beta19 · Autoprueba fuera de pantalla del render nativo]
+La ruta nativa se ejecuta una vez en un contexto fuera de pantalla antes de mostrarse. Un botón de Autoprueba nativa indica exactamente qué paso falló, sin cable ni revisar registros.
+
+[1.2.9.7-beta20 · Sonda Vulkan mínima]
+La nueva libmctbvk.so no dibuja nada. Solo demuestra que la cadena del NDK a la página funciona e informa el nombre y la versión reales del dispositivo Vulkan del teléfono.
+
+[1.2.9.7-beta21 · Falsos 61 fps corregidos, sonda Vulkan en Windows]
+En Android ya no aparecen cifras como 61, la sonda Vulkan llega a Windows y escritorio y Android comparten ahora las mismas capacidades.
+
+[1.2.9.7-beta22 · Panel de autoprueba y contador de fotogramas]
+Dos fallos corregidos: no aparecía nada bajo el botón tras la autoprueba y el contador marcaba mal. En pantallas de 60 Hz se mantiene en 59/60.
+
+[1.2.9.7-beta23 · Lectura de píxeles del autotest corregida]
+El último paso leía el framebuffer equivocado y daba un fallo falso. Ahora lee el framebuffer por defecto del pbuffer, con glFinish a ambos lados.
+
+[1.2.9.7-beta24 · Opciones de desarrollador añadidas]
+Sin tocar código ni memorizar interruptores: la versión instalada lo decide sola. Aparece un botón DEV abajo a la izquierda con comprobaciones de entorno y un HUD de depuración.
+
+[1.2.9.7-beta25 · Panel de desarrollador en la pantalla principal]
+El panel sale del editor de chunks y pasa a la pantalla principal. Se añaden captura de registros, registro de red y vigilancia de tareas largas.
+
+[1.2.9.7-beta26 · Solo el sistema de depuración]
+La lógica de juego no se tocó, solo se ordenó la estructura del panel de depuración.
+
+[1.2.9.7-beta27 · Rechazo del portapapeles corregido, panel de 22 páginas]
+La línea «portapapeles rechazado» desaparece y el panel de desarrollador pasa de 10 a 22 páginas: diagnóstico, almacenamiento, accesibilidad y experimentos.
+
+[1.2.9.7-beta28 · Vulkan marcado en rojo por error en el diagnóstico]
+La línea de Vulkan salía en rojo aunque funcionaba. La comprobación leía lo incorrecto y ahora mira la lista real de dispositivos.
+
+[1.2.9.7-beta29 · Herramienta de búsqueda de semillas]
+Primera tarjeta del centro de herramientas: secciones Bedrock y Java separadas, la semilla es obligatoria y lista estructuras y biomas de la versión elegida con mapa.
+
+[1.2.9.7-beta30 · Java hasta 1.26.4, el 3D reutiliza texturas de chunks]
+El techo de Java sube a 1.26.4 y la vista 3D reutiliza las texturas de bloque que el visor de chunks ya obtuvo, sin hacer otro juego.
+
+[1.2.9.7-beta31 · Tamaño de biomas más parecido al juego]
+En mil bloques el ruido antiguo partía en cinco o seis biomas minúsculos y el terreno cambiaba cada pocos pasos. Se reajustaron escala y umbrales del ruido climático: ahora los biomas son extensiones grandes.
+
+[1.2.9.7-beta32 · Cada versión del juego con sus estructuras y biomas]
+No dos conjuntos sino uno por número de versión: la versión elegida solo muestra lo que realmente contiene.
+
+[1.2.9.7-beta33 · Añadidos el Nether, el End y las islas exteriores]
+El selector de dimensión gana el Nether, el End y las islas exteriores, cada uno con sus estructuras y biomas: las ciudades del End ya no se mezclan con el mundo superior.
+
+[1.2.9.7-beta34 · Edición visual y por código dentro de la app]
+Las opciones de desarrollador ganan una página: montar funciones conectando bloques o escribir código puro. Al pulsar cargar, la app se reinicia sola con lo nuevo sin tumbar el sistema.
+
+[1.2.9.7-beta35 · Se puede forzar el backend 3D; Vulkan en Android]
+Las opciones de desarrollador ganan una página de renderizado: seguir al sistema, forzar OpenGL ES 3D (OpenGL 3D en las otras dos) o forzar Vulkan 3D. En Android es un motor Vulkan nativo escrito en C con JNI, en escritorio ANGLE pasa a Vulkan. Dos confirmaciones al arrancar revierten con seguridad si el driver lo rechaza.
+
+[1.2.9.7-beta36 · La vista 3D llena todo el rango]
+El muestreo sigue al rango: 32 chunks dibujan 1024×1024 bloques, hasta 4096. Botón Corte y control de corte para ver estratos y menas; gestos rehechos, un dedo gira, dos hacen zoom.
+
+[1.2.9.7-beta37 · Estructuras por fuera y por dentro]
+Toca una columna para girar el exterior; Interior levanta el techo y quita las paredes cercanas y se ven camas, cofres, mesas y generadores. 21 tipos: aldeas, templos, mansiones, ciudades antiguas y del End.
+
+[1.2.9.7-beta38 · Editor que modifica de verdad las partidas]
+Vaciar el chunk o una capa, poner un bloque, rellenar una capa o sección y exportar una partida nueva. Bloques de los 1907 ID oficiales; siempre archivo nuevo y cada cambio se relee y verifica.
+
+[1.2.9.7-beta39 · Partidas Java y conocimiento de comandos]
+Las partidas Java se abren, editan y exportan con Overworld, Nether y End y los formatos 1.13–1.17 y 1.18+; 1.12 solo lectura. Nuevo: 83 comandos Java y 80 de Bedrock con sintaxis y ejemplos.
+
+[1.2.9.7-beta40 · El conocimiento es una sección real]
+El centro de herramientas se divide en Secciones y Herramientas, las tarjetas llevan distintivo azul y el recuento va aparte; dentro hay tres niveles: tema, edición y contenido.
+
+[1.2.9.7-beta41 · El conocimiento pasa a botón de inicio]
+La pantalla principal tiene cuatro botones y Conocimiento abre la sección directamente; el centro vuelve a tener solo las 24 herramientas sin conexión.
+
+[1.2.9.7-beta42 · Conocimiento de comida y fin de funciones desactivadas]
+Los 44 alimentos vanilla en 8 grupos con hambre, saturación, obtención y efectos. Se corrige el viejo fallo que apagaba funciones tras actualizar y las extensiones desactivadas vuelven.
+
+[1.2.9.7-beta43 · Los ajustes sobreviven a las actualizaciones]
+Ajuste de línea, tema e idioma se guardan también en un archivo de la app y se leen al arrancar; solo se rellena lo que falta, sin sobrescribir, y la escritura se fusiona.
+
+[1.2.9.7-beta44 · Sección de armas y equipo]
+49 objetos en 10 grupos: plegado muestra daño o protección, durabilidad y obtención; desplegado, velocidad de ataque, protección de las cuatro piezas, reparación y encantamientos. Las diferencias de Bedrock se indican.
+
+[1.2.9.7-beta45 · Iconos vanilla para comida y equipo]
+Cada entrada muestra un icono 16×16 obtenido en ejecución del espejo abierto de los recursos oficiales; sin texturas incluidas, 93 nombres sin ningún 404 y, sin conexión, la inicial.
+
+[1.2.9.7-beta46 · Iconos visibles otra vez en el conocimiento]
+Fuentes de imagen de 2 a 7, espejo local primero y fuentes caídas omitidas; etiquetas img directas, primero lo visible, concurrencia 8 y aviso arriba si falla todo.
+
+[1.2.9.7-beta47 · Voz confusa y ruido corregidos]
+Cuatro causas medidas y corregidas: filtro de 3,2 kHz que cortaba consonantes, soplo constante, síntesis de golpe que bloqueaba el móvil y volumen bajo. Ahora frase por frase y con selector de motor de voz.

@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+Alle 35 interne testversjoner samlet: seed-søk med 3D-forhåndsvisning, Java til 1.26.4, strukturer og biomer per versjon, Nether- og End-dimensjoner, funksjonsredigering i appen og utskiftbar 3D-backend.
+
+[1.2.9.5-beta1 · Tilbake-knapp og dokumentrulling rettet]
+To rapporter rettet: ingen tilbake-knapp etter at et dokument er åpnet, og flere dokumenter på samme skjerm kunne ikke rulles. De to bakenforliggende risikoene ble også lukket. Android og Windows ble ikke kjørt på ekte enhet den gangen.

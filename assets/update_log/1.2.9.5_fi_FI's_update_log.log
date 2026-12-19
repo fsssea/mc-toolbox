@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+Kaikki 35 sisäistä testiversiota koottuna: seed-haku 3D-esikatselulla, Java 1.26.4:ään, rakenteet ja biomit versioittain, Nether- ja End-ulottuvuudet, toimintojen muokkaus sovelluksessa ja vaihdettava 3D-taustaosa.
+
+[1.2.9.5-beta1 · Takaisin-painike ja asiakirjojen vieritys korjattu]
+Kaksi palautetta korjattu: asiakirjan avaamisen jälkeen ei ollut takaisin-painiketta, eikä useita asiakirjoja samalla näytöllä voinut vierittää. Myös kaksi taustalla olevaa riskiä suljettiin. Androidia ja Windowsia ei tuolloin ajettu oikealla laitteella.

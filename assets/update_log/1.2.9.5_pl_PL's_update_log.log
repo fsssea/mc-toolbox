@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+Wszystkie 35 wewnętrznych wersji testowych zebrane: wyszukiwanie seeda z podglądem 3D, Java do 1.26.4, struktury i biomy per wersja, wymiary Nether i End, edycja funkcji w aplikacji i przełączalny backend 3D.
+
+[1.2.9.5-beta1 · Naprawiono przycisk wstecz i przewijanie dokumentów]
+Naprawiono dwie zgłoszenia: brak przycisku wstecz po otwarciu dokumentu oraz brak przewijania kilku dokumentów na jednym ekranie. Zamknięto też dwa kryjące się za tym zagrożenia. Android i Windows nie były wtedy testowane na urządzeniu.

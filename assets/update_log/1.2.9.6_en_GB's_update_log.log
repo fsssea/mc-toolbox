@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.6 update log
+All 35 internal test builds collected: seed lookup with 3D preview, Java up to 1.26.4, per-version structures and biomes, Nether and End dimensions, in-app feature editing and the switchable 3D backend.
+
+[1.2.9.6-beta2 · The second internal build]
+Verification only, not published. If the features do not hold up the whole build can be dropped, and release 1.2.9.4 is unaffected.

@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 dahili beta tek sürümde: yapıları dışarıdan ve içeriden gösteren 3D tohum araması, kayıtları gerçekten yeniden yazan chunk düzenleyici (Bedrock db ve Java region), ana ekranda vanilla bilgi bölümü (komutlar, yemek, silahlar ve ekipman), 33 dilde eksiksiz arayüz ve baştan yazılan konuşma motoru.
+
+[1.2.9.7-beta3 · Chunk düzenleyicide seed sorgusu ve gerçek 3D]
+Dünya açılınca seed ve keşfedilen alan görünüyor, ayrıca gerçek 3D önizleme var: 16 chunk katı bir blok dünyası olarak yığılıyor, sürükleyerek döndürülüyor, sonuna kadar yakınlaşınca her bloğun kendi dokusu görünüyor, zemini kesip altındaki mağaralara bakılabiliyor.
+
+[1.2.9.7-beta4 · Kendi ışık motoru LumenTrail v0.1]
+3D önizlemeye kendi ışık motoru eklendi: güneş yönü, günün saati ve gölge düşürme ayarlanabiliyor, ışık yapılandırma dosyaları içe aktarılabiliyor.
+
+[1.2.9.7-beta5 · Doku bulma ve düşük cihazlarda kare hızı]
+Doku aramaya üç yedek katman: blocks.json okuma, dosya adından tanıma, manifestte yakın eşleşme. Düşük cihazlarda uyarlanır çözünürlük var, gölgeler bir kez hesaplanıyor, kare hızı belirgin şekilde geri geldi.
+
+[1.2.9.7-beta6 · Görüntüdeki küçük siyah noktalar ve lekeler]
+3D önizlemede dağınık koyu noktalar, çizim sırasında kaybolan yüzeylerden geliyordu. Bu sürüm yalnızca bunu düzeltiyor.
+
+[1.2.9.7-beta7 · 0/42 tekstur sorununun çözümü]
+Telefonda hiç gerçek doku okunmuyordu, tüm bloklar yedek renge düşüyordu. Bu sürüm, dokuları doğrudan telefondaki oyun paketinden okuyan «Vanilla'yı otomatik bul» adlı Android yerel girişini ekliyor.
+
+[1.2.9.7-beta8 · Sarmalayıcı algılama gevşetildi]
+Bazı paketler dokuları sarmalayıcı kaplar içine saklıyor, önceki sürüm yalnızca küçük bir kısmını açıyordu. Algılama gevşetildi, eski açma önbellekleri atıldı, Tanılama düğmesi ne okunduğunu gösteriyor.
+
+[1.2.9.7-beta9 · Dokular addan değil içerikten tanınıyor]
+Addan tahmin etmek yerine ilk baytlar girişin PNG mi JSON mu olduğuna karar veriyor. textures/ altındaki veya uzantısız her şey önce okunuyor. Açma önbelleği v4'e çıktı, arayüz kaç sarmalayıcı açıldığını gösteriyor.
+
+[1.2.9.7-beta10 · Her dosya doku paketi olabilir]
+Android dosya seçicide .apk dosyaları gri görünüyordu. apk aslında bir zip olduğu için artık her dosya seçilebiliyor. Eşleşme sıfırsa tanılama kendiliğinden açılıyor.
+
+[1.2.9.7-beta11 · Gigabayt boyutlu paketler destekleniyor]
+600 MB sınırı kalktı. Dokular açma sırasında seçiliyor, bellekte tek görsel var, bu yüzden 1 GB üstü paket de patlatmıyor.
+
+[1.2.9.7-beta12 · Her sarmalayıcı kaydediliyor]
+Tanılama her sarmalayıcının adını, boyutunu ve kaç giriş çıktığını yazıyor. Eşleşme ikiye ya da altına düşünce kendiliğinden açılıyor.
+
+[1.2.9.7-beta13 · .brarchive açıldı]
+Mojang dokuları .brarchive ikili kaplarına saklıyor. Bu sürüm biçimi tanıyıp çıkarıyor ve özgün klasörleri yeniden kuruyor. Altı görsel paralel ön yükleniyor, görünüm değişimi takılmıyor.
+
+[1.2.9.7-beta14 · Vanilla dokular yerel olarak indiriliyor]
+Yerel dosyadan açılan sayfa WebView için opak kaynak sayılır, bu yüzden siteler arası indirmeler engellenir ve «ağ yok» olarak görünür. Artık indirme yerel HTTP ile yapılıyor ve anakara Çin'den erişilebilen bir kaynak kullanılıyor.
+
+[1.2.9.7-beta15 · Boş chunk'lar artık çizilmiyor]
+Kayıtta yalnızca 297 chunk vardı ve çoğu alan boştu, önizleme boşlukları da çiziyordu. Artık yalnızca gerçek verisi olan chunk'lar çiziliyor, kare hızı geri geldi.
+
+[1.2.9.7-beta16 · Seçilebilir kalite kademeleri]
+Yalnızca bir otomatik mod vardı ve sadece ışık açıkken çalışıyordu. Artık düşük, standart ve yüksek var, kare düşünce çözünürlük kendiliğinden iniyor ve ışık kapalıyken de çalışıyor.
+
+[1.2.9.7-beta17 · Yerel renderer dex'e eklendi]
+Yeni GlNative sınıfı EGL, GLES3 ve SurfaceView ile 3D'yi yerel katmanda çiziyor. Görüntü sayfanın üstünde duruyor, animasyon daha akıcı ve pil daha az gidiyor.
+
+[1.2.9.7-beta18 · İki tarafta tek mesh üretici]
+Android dex ile masaüstü jar artık aynı mesh sınıfını çalıştırıyor ve bayt bayt aynı hesaplıyor. Parlaklığın bir kademe kaydığı gerçek hata da bu arada giderildi.
+
+[1.2.9.7-beta19 · Yerel çizim için ekran dışı öz test]
+Yerel yol ekrana çıkmadan önce ekran dışı bağlamda bir kez çalışır. Yerel öz test düğmesi hangi adımın düştüğünü doğrudan yazar, kablo ve kayıt okumak gerekmez.
+
+[1.2.9.7-beta20 · Asgari Vulkan sonda]
+Yeni libmctbvk.so hiçbir şey çizmiyor. Yalnızca NDK'dan sayfaya zincirin çalıştığını kanıtlıyor ve telefonun gerçek Vulkan aygıt adını ve sürümünü bildiriyor.
+
+[1.2.9.7-beta21 · Sahte 61 fps düzeltildi, Vulkan sonda Windows'ta]
+Android'de artık 61 gibi sayılar görünmüyor, Vulkan sonda Windows'a ulaştı ve masaüstü ile Android aynı yetenek kümesini paylaşıyor.
+
+[1.2.9.7-beta22 · Öz test paneli ve kare sayacı]
+İki sorun giderildi: öz testten sonra düğmenin altında hiçbir şey çıkmıyordu ve kare sayacı yanlış gösteriyordu. 60 Hz ekranlarda 59/60 civarında sabitleniyor.
+
+[1.2.9.7-beta23 · Öz testte piksel okuma düzeltildi]
+Son adım yanlış framebuffer'ı okuyup sahte hata veriyordu. Artık pbuffer varsayılan framebuffer'ını okuyor, iki yanında glFinish var.
+
+[1.2.9.7-beta24 · Geliştirici seçenekleri eklendi]
+Kod değiştirmek ya da anahtar ezberlemek gerekmiyor: kurulu sürüm kendi karar veriyor. Sol altta DEV düğmesi çıkıyor; ortam denetimi ve hata ayıklama HUD'u var.
+
+[1.2.9.7-beta25 · Geliştirici paneli ana ekranda]
+Panel chunk düzenleyiciden çıkıp ana ekrana geldi. Günlük toplama, ağ kaydı ve uzun görev izleme eklendi.
+
+[1.2.9.7-beta26 · Yalnızca hata ayıklama sistemi]
+Oynanış mantığına dokunulmadı, sadece hata ayıklama panelinin yapısı düzenlendi.
+
+[1.2.9.7-beta27 · Pano reddi düzeltildi, panel 22 sayfaya çıktı]
+Günlükteki «pano reddedildi» satırı gitti ve geliştirici paneli 10 sayfadan 22 sayfaya çıktı: tanılama, depolama, erişilebilirlik ve deneyler.
+
+[1.2.9.7-beta28 · Cihaz tanılamasında Vulkan yanlış işaretlendi]
+Vulkan çalıştığı hâlde satır kırmızıydı. Denetim yanlış yere bakıyordu, artık gerçek aygıt listesine bakıyor.
+
+[1.2.9.7-beta29 · Seed sorgu aracı]
+Araç merkezinin ilk kartı: Bedrock ve Java bölümleri ayrı, seed girmeden arama yapılmıyor ve seçilen sürümün yapıları ile biyomları haritayla listeleniyor.
+
+[1.2.9.7-beta30 · Java 1.26.4'e çıktı, 3D chunk dokularını kullanıyor]
+Java üst sınırı 1.26.4 oldu ve 3D önizleme, chunk görüntüleyicinin zaten aldığı blok dokularını yeniden kullanıyor.
+
+[1.2.9.7-beta31 · Biyom boyutu oyuna yaklaştırıldı]
+Bin blok içinde eski gürültü beş altı küçük biyoma bölünüyor, arazi birkaç adımda değişiyordu. İklim gürültüsünün ölçeği ve eşikleri yeniden ayarlandı, biyomlar artık büyük parçalar hâlinde.
+
+[1.2.9.7-beta32 · Her oyun sürümüne kendi yapıları ve biyomları]
+İki takım değil, sürüm numarası başına bir takım: seçilen sürüm yalnızca gerçekten içerdiklerini gösteriyor.
+
+[1.2.9.7-beta33 · Nether, End ve dış End adaları eklendi]
+Boyut seçicisine Nether, End ve dış End adaları geldi; her biri kendi yapı ve biyomlarına sahip. End şehirleri artık ana dünyayla karışmıyor.
+
+[1.2.9.7-beta34 · Uygulama içinde görsel ve kod düzenleme]
+Geliştirici seçeneklerine yeni sayfa geldi: blokları bağlayarak görsel kurmak ya da doğrudan saf kod yazmak. Yükle'ye basınca uygulama kendini yeniden başlatıp yeni sürüme geçiyor, sistemi çökertmiyor.
+
+[1.2.9.7-beta35 · 3D arka ucu zorlanabilir; Android'de Vulkan]
+Geliştirici seçeneklerine işleme sayfası geldi: sistemi izle, OpenGL ES 3D'yi zorla (diğer iki uçta OpenGL 3D) veya Vulkan 3D'yi zorla. Android'de bu, C ile yazılmış JNI üzerinden çalışan yerel Vulkan işleyicisi; masaüstünde ANGLE Vulkan'a geçiyor. Sürücü reddederse iki açılış onayı güvenle geri alıyor.
+
+[1.2.9.7-beta36 · 3D önizleme tüm aralığı dolduruyor]
+Örnekleme aralığı izliyor: 32 chunk 1024×1024 blok çiziyor, en fazla 4096. Yeni Kesit düğmesi ve kaydırıcı katmanları ve cevherleri gösteriyor; hareketler yenilendi.
+
+[1.2.9.7-beta37 · Yapılar dışarıdan ve içeriden]
+Bir sütuna dokunup kabuğu döndürün; İç kipinde çatı kalkar, yakın duvarlar kalkar ve yataklar, sandıklar, çalışma tezgahları, spawnerlar görünür. Köy, tapınak, konak, antik şehir dahil 21 tür.
+
+[1.2.9.7-beta38 · Kaydı gerçekten değiştiren düzenleyici]
+Chunk'ı veya bir katmanı temizle, blok koy, katman ya da bölüm doldur ve yeni kayıt olarak dışa aktar. Bloklar resmi 1907 ID'den; kayıt her zaman yeni dosyaya, her değişiklik geri okunup doğrulanır.
+
+[1.2.9.7-beta39 · Java kayıtları ve komut bilgisi]
+Java kayıtları Overworld, Nether ve End boyutlarıyla, 1.13–1.17 ve 1.18+ biçimleriyle açılıp düzenlenip dışa aktarılıyor; 1.12 yalnızca okunur. 83 Java ve 80 Bedrock komutu örnekleriyle eklendi.
+
+[1.2.9.7-beta40 · Bilgi gerçek bir bölüm oluyor]
+Araç merkezi Bölümler ve Araçlar olarak ayrıldı, bölüm kartlarında mavi rozet var, sayım ayrı tutuluyor; içinde üç katman: konu, sürüm, içerik.
+
+[1.2.9.7-beta41 · Bilgi ana ekran düğmesi oldu]
+Ana ekranda dört düğme var, Bilgi bölümü doğrudan açıyor; araç merkezinde yine yalnızca 24 çevrimdışı araç var.
+
+[1.2.9.7-beta42 · Yemek bilgisi ve güncellemenin fonksiyon kapatması bitti]
+44 vanilla yemek 8 grupta; açlık, doyma, elde etme ve etki yazıyor. Güncellemeden sonra fonksiyonları kapatan eski hata düzeltildi, devre dışı eklentiler geri geliyor.
+
+[1.2.9.7-beta43 · Ayarlar güncellemelerden sağ çıkıyor]
+Satır kaydırma, tema ve dil uygulamanın kendi dosyasına da yazılıyor ve açılışta okunuyor; yalnızca eksik olan tamamlanıyor, üzerine yazılmıyor.
+
+[1.2.9.7-beta44 · Silah ve ekipman bölümü]
+10 grupta 49 eşya: kapalıyken hasar veya koruma, dayanıklılık ve elde etme; açıkken saldırı hızı, dört parçanın koruması, tamir malzemesi ve büyüler.
+
+[1.2.9.7-beta45 · Yemek ve ekipmana vanilla simgeler]
+Her satırda çalışma anında resmi kaynakların açık aynasından alınan 16×16 simge var; dokular pakete gömülmüyor, 93 ad doğrulandı, 404 yok.
+
+[1.2.9.7-beta46 · Bilgi bölümünde simgeler yeniden görünüyor]
+Görsel kaynağı 2'den 7'ye çıktı, yerel ayna ilk sırada, ölü kaynaklar atlanıyor; doğrudan img etiketi, önce görünenler, eşzamanlılık 8.
+
+[1.2.9.7-beta47 · Anlaşılmaz konuşma ve gürültü düzeltildi]
+Dört ölçülen neden: 3,2 kHz filtre ünsüzleri kesiyordu, nefes gürültüsü sürekli çalıyordu, tüm metni tek seferde sentezlemek telefonu kilitliyordu ve ses düzeyi düşüktü. Artık cümle cümle ve seçilebilir konuşma motoru.

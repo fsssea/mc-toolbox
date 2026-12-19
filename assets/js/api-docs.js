@@ -93,14 +93,16 @@
 
   root.innerHTML = `
   <style>
-    :host{all:initial}
+    /* 宿主是浅色主题，变量会继承进来把深色面板冲成白底、签名变浅蓝看不清。
+       这里把面板用的一套色值固定在 shadow 内，恢复原设计的深色代码文档样式。 */
+    :host{all:initial;--panel:#151a22;--fg:#e8edf5;--sub:#96a0b0;--line:#2c3340;--input:#10141c;--code:#0d1117;--hover:#1b2330}
     *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
     .fab{position:static;right:auto;bottom:auto;z-index:9999;display:flex;max-width:100%;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;border:1px solid var(--line,#2c3340);background:var(--panel,#151a22);color:var(--fg,#e8edf5);font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
     .fab:active{transform:scale(.97)}
     .fab .dot{width:8px;height:8px;border-radius:50%;background:#4c9bff}
     .mask{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
     .mask.on{display:flex}
-    .panel{position:relative;width:min(980px,100%);height:min(86dvh,900px);display:flex;flex-direction:column;min-height:0;background:var(--panel,#151a22);color:var(--fg,#e8edf5);border:1px solid var(--line,#2c3340);border-radius:16px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+    .panel{position:relative;width:min(980px,100%);height:86vh;max-height:900px;display:flex;flex-direction:column;min-height:0;background:var(--panel,#151a22);color:var(--fg,#e8edf5);border:1px solid var(--line,#2c3340);border-radius:16px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.4)}
     .head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line,#2c3340)}
     .head h2{font-size:17px;margin:0;flex:0 0 auto}
     .head .count{font-size:12px;color:var(--sub,#96a0b0);white-space:nowrap}
@@ -120,10 +122,11 @@
     .empty{padding:30px 16px;text-align:center;color:var(--sub,#96a0b0);font-size:13px}
     .detail{position:absolute;inset:0;background:var(--panel,#151a22);display:none;flex-direction:column;z-index:2}
     .detail.on{display:flex}
-    .detail .dh{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line,#2c3340)}
-    .detail .dh b{font-size:15px;word-break:break-word}
+    .detail .dh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#2c3340);flex:0 0 auto}
+    .detail .dh b{font-size:14.5px;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .backbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:9px;border:1px solid #2f7df6;background:rgba(47,125,246,.14);color:#8fc0ff;font-size:13px;cursor:pointer}
     .detail .db{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
-    .sig{font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--code,#0d1117);border:1px solid var(--line,#2c3340);border-radius:10px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;color:#9ecbff}
+    .sig{font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;background:#0d1117;border:1px solid #2c3340;border-radius:10px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;color:#9ecbff}
     .desc{margin-top:12px;font-size:13px;line-height:1.7;color:var(--fg,#e8edf5)}
     .meta{margin-top:10px;font-size:12px;color:var(--sub,#96a0b0)}
     .acts{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line,#2c3340)}
@@ -131,19 +134,19 @@
     .btn.pri{background:#2f7df6;border-color:#2f7df6;color:#fff}
     .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#2f7df6;color:#fff;padding:8px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:10001}
     .toast.on{opacity:1}
-    @media (max-width:600px){.panel{height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border-radius:14px}.mask{padding:12px}.head h2{font-size:15px}.fab{padding:9px 12px;font-size:12px}}
+    @media (max-width:600px){.panel{height:calc(100vh - 24px);max-height:none;border-radius:14px}.mask{padding:12px}.head h2{font-size:15px}.fab{padding:9px 12px;font-size:12px}}
   </style>
   <button class="fab" id="fab"><span class="dot"></span>API 文档</button>
   <div class="mask" id="mask">
-    <div class="panel">
+    <div class="panel" id="panel">
       <div class="head"><h2>Script API 文档</h2><span class="count" id="count"></span><span class="sp"></span><button class="x" id="close">×</button></div>
       <div class="search"><input id="q" placeholder="搜索 API、事件、方法，例如 getBlock / blockBreak"></div>
       <div class="cats" id="cats"></div>
       <div class="list" id="list"></div>
       <div class="detail" id="detail">
-        <div class="dh"><b id="dname"></b><span class="sp" style="flex:1"></span><button class="x" id="dback">×</button></div>
+        <div class="dh"><button class="backbtn" id="dback" aria-label="返回列表"><span aria-hidden="true">←</span> 返回</button><b id="dname"></b></div>
         <div class="db"><div class="sig" id="dsig"></div><div class="desc" id="ddesc"></div><div class="meta" id="dmeta"></div></div>
-        <div class="acts"><button class="btn pri" id="dcopy">复制签名</button><button class="btn" id="dclose">关闭</button></div>
+        <div class="acts"><button class="btn" id="dcopy">复制签名</button><button class="btn pri" id="dclose">返回列表</button></div>
       </div>
     </div>
   </div>
@@ -202,11 +205,27 @@
     setTimeout(function () { t.classList.remove('on'); }, 1400);
   }
 
-  $('fab').onclick = function () {
+  function fitPanel() {
+    var p = $('panel');
+    if (!p) return;
+    var vv = window.visualViewport;
+    var h = (vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight);
+    var w = (vv && vv.width) ? vv.width : (window.innerWidth || document.documentElement.clientWidth);
+    // 小屏留 24px 边距，大屏封顶 900px；至少 320px，避免某些 WebView 把高度算成 0
+    var lim = w <= 600 ? 24 : 40;
+    p.style.height = Math.max(320, Math.min(h - lim, 900)) + 'px';
+    p.style.maxHeight = p.style.height;
+  }
+  function openPanel() {
     mask.classList.add('on');
-    $('q').focus();
+    fitPanel();
     render();
-  };
+    if (window.innerWidth > 720) $('q').focus();
+  }
+  $('fab').onclick = openPanel;
+  window.addEventListener('resize', function () { if (mask.classList.contains('on')) fitPanel(); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { if (mask.classList.contains('on')) fitPanel(); }, 250); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (mask.classList.contains('on')) fitPanel(); });
   function close() { mask.classList.remove('on'); $('detail').classList.remove('on'); }
   $('close').onclick = close;
   $('dclose').onclick = close;
@@ -234,10 +253,8 @@
     if (e.key === 'Escape' && mask.classList.contains('on')) { close(); e.preventDefault(); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      mask.classList.add('on');
-      $('q').focus();
-      render();
+      openPanel();
     }
   });
-  window.mcOpenApiDocs = function () { mask.classList.add('on'); render(); };
+  window.mcOpenApiDocs = function () { openPanel(); };
 })();

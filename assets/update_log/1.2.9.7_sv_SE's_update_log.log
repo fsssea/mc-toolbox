@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 interna betor samlade i en version: 3D-sökning på seed med vy av strukturer utifrån och inifrån, en chunk-redigerare som verkligen skriver om sparfilerna (Bedrock-db och Java-region), en vanilla-kunskapssektion på startskärmen (kommandon, mat, vapen och utrustning), ett komplett gränssnitt på 33 språk och en omgjord talsyntes.
+
+[1.2.9.7-beta3 · Seed-sökning och riktig 3D i chunk-redigeraren]
+När en värld öppnas syns seed och utforskat område, plus en riktig 3D-förhandsvisning: 16 chunkar staplade till en solid blockvärld, dra för att rotera, zooma tills varje blocks textur syns, och skär bort marken för att se grottor under.
+
+[1.2.9.7-beta4 · Egen ljusmotor LumenTrail v0.1]
+3D-förhandsvisningen får en egen ljusmotor: solriktning, tid på dygnet och skuggkastning går att ställa in, och ljuskonfigurationsfiler kan importeras.
+
+[1.2.9.7-beta5 · Texturuppslag och bildfrekvens på svaga enheter]
+Tre skyddsnät för att hitta texturer: läsa blocks.json, känna igen på filnamn och luddig matchning i manifestet. Svaga enheter får adaptiv upplösning och skuggor beräknas bara en gång.
+
+[1.2.9.7-beta6 · Små svarta prickar och fläckar i bilden]
+De utspridda mörka prickarna i 3D-förhandsvisningen kom från ytor som tappades vid renderingen. Den här versionen åtgärdar bara det.
+
+[1.2.9.7-beta7 · Texturer fastnade på 0/42]
+På telefoner lästes ingen riktig textur, så varje block föll tillbaka på en ersättningsfärg. Det här bygget lägger till en inbyggd Android-ingång, Hitta vanilla, som läser texturer direkt ur spelpaketet.
+
+[1.2.9.7-beta8 · Lösare detektering av omslag]
+Vissa resurs paketerar texturer i omslag och förra bygget packade bara upp en liten del. Detekteringen är lösare nu, gamla uppackningscachar slängs och en Diagnostik-knapp visar vad som lästes.
+
+[1.2.9.7-beta9 · Texturer känns igen på innehåll, inte namn]
+I stället för att gissa på namnet avgör de första byten om en post är PNG eller JSON. Allt under textures/ eller utan ändelse läses först. Uppackningscachen går till v4 och gränssnittet visar hur många omslag som öppnats.
+
+[1.2.9.7-beta10 · Vilken fil som helst som texturpaket]
+.apk-filer var gråa i Androids filväljare. Eftersom en apk bara är en zip går nu vilken fil som helst att välja. Vid noll träffar öppnas diagnostiken själv.
+
+[1.2.9.7-beta11 · Paket på flera gigabyte stöds]
+Gränsen på 600 MB är borta. Texturer väljs medan paketet packas upp, bara en bild i minnet, så ett paket över 1 GB spränger inget.
+
+[1.2.9.7-beta12 · Varje omslag loggas]
+Diagnostiken skriver namn, storlek och antal poster per omslag. Vid två träffar eller färre öppnas den själv.
+
+[1.2.9.7-beta13 · .brarchive-omslag uppackade]
+Mojang gömmer texturer i binära .brarchive-omslag. Det här bygget känner igen formatet, packar upp och bygger tillbaka originalmapparna. Sex bilder förhämtas parallellt, inga hack vid vybyte.
+
+[1.2.9.7-beta14 · Vanilla-texturer hämtas nativt]
+En sida som öppnats från en lokal fil räknas som opakt ursprung i WebView, så korsdomännedladdningar blockeras och visas som ”inget nätverk”. Nedladdningen går nu via inbyggd HTTP, med en källa som nås från Fastlandskina.
+
+[1.2.9.7-beta15 · Tomma chunkar ritas inte längre]
+Sparfilen hade bara 297 chunkar utspridda i ett nästan tomt område och förhandsvisningen ritade även tomrummen. Nu ritas bara chunkar med riktig data och bildfrekvensen är tillbaka.
+
+[1.2.9.7-beta16 · Valbara kvalitetslägen]
+Det fanns bara ett automatiskt läge och det fungerade bara med ljuset på. Nu finns låg, standard och hög, upplösningen sänks automatiskt vid tappade bildrutor och det fungerar även med ljuset av.
+
+[1.2.9.7-beta17 · Nativ renderare i dexen]
+En ny klass GlNative ritar 3D på den inbyggda nivån med EGL, GLES3 och en SurfaceView. Vyn ligger över sidan, animationen flyter bättre och batteriet räcker längre.
+
+[1.2.9.7-beta18 · En mesh-generator delad av båda]
+Android-dexen och desktop-jaren kör nu samma mesh-klass och räknar byte för byte lika. En riktig bugg där ljusstyrkan låg ett steg fel åtgärdades samtidigt.
+
+[1.2.9.7-beta19 · Självtest utanför skärmen för nativ rendering]
+Den inbyggda vägen körs en gång i en offscreen-kontext innan den visas. Knappen Självtest nativt skriver exakt vilket steg som fallerade, utan kabel eller loggläsning.
+
+[1.2.9.7-beta20 · Minimal Vulkan-sond]
+Den nya libmctbvk.so ritar ingenting. Den bevisar bara att kedjan från NDK till sidan fungerar och rapporterar telefonens riktiga Vulkan-enhetsnamn och version.
+
+[1.2.9.7-beta21 · Falska 61 fps fixade, Vulkan-sond i Windows]
+På Android visas inte längre siffror som 61, Vulkan-sonden når Windows och skrivbord och Android delar nu samma kapacitet.
+
+[1.2.9.7-beta22 · Självtestpanel och bildräknare]
+Två problem lösta: inget syntes under knappen efter självtestet och bildräknaren visade fel. På 60 Hz-skärmar ligger den stabilt på 59/60.
+
+[1.2.9.7-beta23 · Pixelläsning i självtestet rättad]
+Sista steget läste fel framebuffer och rapporterade ett falskt fel. Nu läser det pbufferns standard-framebuffer, med glFinish på båda sidor.
+
+[1.2.9.7-beta24 · Utvecklaralternativ tillagda]
+Ingen kod att ändra och inga reglage att minnas: den installerade versionen avgör själv. Längst ner till vänster dyker en DEV-knapp upp med miljökontroll och felsöknings-HUD.
+
+[1.2.9.7-beta25 · Utvecklarpanelen på huvudskärmen]
+Panelen flyttade från chunk-redigeraren till huvudskärmen. Loggupptagning, nätverksregistrering och bevakning av långa uppgifter tillkom.
+
+[1.2.9.7-beta26 · Endast felsökningssystemet]
+Spellogiken är orörd, bara strukturen i felsökningspanelen städades.
+
+[1.2.9.7-beta27 · Urklippsavslag fixat, panelen till 22 sidor]
+Raden ”urklipp nekades” är borta och utvecklarpanelen växer från 10 till 22 sidor: diagnostik, lagring, tillgänglighet och experiment.
+
+[1.2.9.7-beta28 · Vulkan felmarkerades i diagnostiken]
+Vulkan-raden var röd trots att det fungerade. Kontrollen läste fel sak och tittar nu på den riktiga enhetslistan.
+
+[1.2.9.7-beta29 · Seed-sökverktyg]
+Första kortet i verktygscentret: separata avsnitt för Bedrock och Java, seed krävs och strukturer och biomer för vald version listas med karta.
+
+[1.2.9.7-beta30 · Java till 1.26.4, 3D återanvänder chunktexturer]
+Java-taket höjs till 1.26.4 och 3D-förhandsvisningen återanvänder blocktexturerna som chunk-visaren redan hämtat.
+
+[1.2.9.7-beta31 · Biomstorlek närmare spelet]
+Inom tusen block delades den gamla brusningen i fem sex små biomer och terrängen byttes varannan steg. Klimatbrusets skala och trösklar ställdes om, nu kommer biomer i stora fält.
+
+[1.2.9.7-beta32 · Varje spelversion med egna strukturer och biomer]
+Inte två uppsättningar utan en per versionsnummer: vald version visar bara det den verkligen innehåller.
+
+[1.2.9.7-beta33 · Nether, End och yttre End-öar tillagda]
+Dimensionsväljaren får Nether, End och yttre End-öar, var med egna strukturer och biomer: End-städer blandas inte längre med övervärlden.
+
+[1.2.9.7-beta34 · Visuell och kodredigering i appen]
+Utvecklaralternativen får en sida: bygga funktioner genom att koppla block eller skriva ren kod. Tryck på ladda och appen startar om själv i den nya versionen utan att krascha systemet.
+
+[1.2.9.7-beta35 · 3D-backend kan tvingas; Vulkan på Android]
+Utvecklaralternativen får en renderingssida: följ systemet, tvinga OpenGL ES 3D (OpenGL 3D på de andra två) eller tvinga Vulkan 3D. På Android är det en inbyggd Vulkan-renderare skriven i C via JNI, på skrivbordet växlar ANGLE till Vulkan. Två startbekräftelser faller tillbaka säkert om drivrutinen vägrar.
+
+[1.2.9.7-beta36 · 3D-förhandsvisningen fyller hela området]
+Provtagningen följer området: 32 chunkar ritar 1024×1024 block, upp till 4096. Ny knapp Snitt och reglage visar lager och malm; gester omgjorda, ett finger roterar, två zoomar.
+
+[1.2.9.7-beta37 · Strukturer utifrån och inifrån]
+Tryck på en pelare för att rotera skalet; Inifrån lyfter taket och tar bort närmaste väggar så sängar, kistor, arbetsbänkar och spawners syns. 21 typer: byar, tempel, herrgårdar, forntida städer, End-städer.
+
+[1.2.9.7-beta38 · Redigerare som verkligen ändrar sparfilen]
+Töm hela chunken eller ett lager, sätt ett block, fyll ett lager eller en sektion och exportera en ny sparfil. Block från de officiella 1907 ID:na; spara gör alltid ny fil och varje ändring läses tillbaka.
+
+[1.2.9.7-beta39 · Java-sparfiler och kommando kunskap]
+Java-sparfiler öppnas, redigeras och exporteras med Overworld, Nether och End samt formaten 1.13–1.17 och 1.18+; 1.12 bara läsning. Nytt: 83 Java- och 80 Bedrock-kommandon med syntax och exempel.
+
+[1.2.9.7-beta40 · Kunskap blir en riktig sektion]
+Verktygscentret delas i Sektioner och Verktyg, sektionskorten får blå märkning och räkningen hålls åtskild; inne finns tre nivåer: tema, utgåva, innehåll.
+
+[1.2.9.7-beta41 · Kunskap flyttar till startskärmen]
+Startskärmen har fyra knappar och Kunskap öppnar sektionen direkt; verktygscentret har åter bara de 24 offlineverktygen.
+
+[1.2.9.7-beta42 · Matkunskap och uppdateringar stänger inte av funktioner]
+Alla 44 vanilla-matvaror i 8 grupper med hunger, mättnad, källa och effekt. Den gamla buggen där uppdateringar stängde av funktioner är lagad och avstängda tillägg kommer tillbaka.
+
+[1.2.9.7-beta43 · Inställningar överlever uppdateringar]
+Radbrytning, tema och språk sparas också i appens egen fil och läses vid start; bara det som saknas fylls i, aldrig överskrivs, och skrivningar slås samman.
+
+[1.2.9.7-beta44 · Sektion vapen och utrustning]
+49 föremål i 10 grupper: ihopfällt skada eller skydd, hållbarhet och källa; utfällt attackhastighet, skydd för alla fyra delar, reparationsmaterial och förtrollningar. Bedrock-skillnader är markerade.
+
+[1.2.9.7-beta45 · Vanilla-ikoner för mat och utrustning]
+Varje post visar en 16×16-ikon som hämtas vid körning från den öppna spegeln av de officiella resurserna; texturer ingår inte, alla 93 namn kontrollerade utan 404, offline visas begynnelsebokstaven.
+
+[1.2.9.7-beta46 · Ikonerna syns igen i kunskapssektionen]
+Bildservrar från 2 till 7, inhemsk spegel först och döda servrar hoppas över; direkta img-taggar, synliga ikoner först, parallellitet till 8 och en rad högst upp om allt fallerar.
+
+[1.2.9.7-beta47 · Sluddrigt tal och brus lagade]
+Fyra uppmätta orsaker åtgärdade: 3,2 kHz-filtret skar bort konsonanter, andningsbrus låg på hela tiden, allt syntetiserades på en gång och volymen var för låg. Nu mening för mening och val av röstmotor.

@@ -21,19 +21,33 @@
         return id === 'air' || id === 'cave_air' || id === 'void_air';
     }
 
-    function readStorage(bytes, offset) {
-        if (offset >= bytes.length) throw new Error('子区块被截断');
+    /* lenient = true 时，被截断/不完整的记录不再直接抛错，而是返回能读出来的部分，
+     * 由上层决定「这一段是碎片，显示成未知」还是「完全空的段」。 */
+    function readStorage(bytes, offset, lenient) {
+        if (offset >= bytes.length) {
+            if (lenient) return { bits: 0, indices: null, palette: [], offset: offset, truncated: true };
+            throw new Error('子区块被截断');
+        }
         const header = bytes[offset];
         offset += 1;
-        if ((header & 1) !== 0) throw new Error('子区块使用运行时编号');
+        if ((header & 1) !== 0) {
+            if (lenient) return { bits: 0, indices: null, palette: [], offset: offset, truncated: true, runtime: true };
+            throw new Error('子区块使用运行时编号');
+        }
         const bits = header >> 1;
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
         let indices = null;
-        if (bits > 16) throw new Error('子区块位数 ' + bits);
+        if (bits > 16) {
+            if (lenient) return { bits: 0, indices: null, palette: [], offset: offset, truncated: true };
+            throw new Error('子区块位数 ' + bits);
+        }
         if (bits > 0) {
             const perWord = Math.floor(32 / bits);
             const words = Math.ceil(4096 / perWord);
-            if (offset + words * 4 > bytes.length) throw new Error('子区块被截断');
+            if (offset + words * 4 > bytes.length) {
+                if (lenient) return { bits: bits, indices: null, palette: [], offset: bytes.length, truncated: true };
+                throw new Error('子区块被截断');
+            }
             indices = new Uint16Array(4096);
             const mask = bits === 16 ? 0xffff : (1 << bits) - 1;
             for (let i = 0; i < 4096; i++) {
@@ -45,13 +59,32 @@
         }
         let paletteSize = 1;
         if (bits > 0) {
-            if (offset + 4 > bytes.length) throw new Error('子区块调色板被截断');
+            if (offset + 4 > bytes.length) {
+                if (lenient) return { bits: bits, indices: indices, palette: [], offset: bytes.length, truncated: true };
+                throw new Error('子区块调色板被截断');
+            }
             paletteSize = view.getInt32(offset, true);
             offset += 4;
-            if (paletteSize < 1 || paletteSize > 4096) throw new Error('子区块调色板大小 ' + paletteSize);
+            if (paletteSize < 1 || paletteSize > 4096) {
+                if (lenient) return { bits: bits, indices: indices, palette: [], offset: offset, truncated: true };
+                throw new Error('子区块调色板大小 ' + paletteSize);
+            }
         }
         const read = NBT.readRoots(bytes, paletteSize, offset);
-        if (read.tags.length !== paletteSize) throw new Error('子区块调色板不完整');
+        if (read.tags.length !== paletteSize) {
+            if (lenient) {
+                const partial = read.tags.map(function (tag) {
+                    const fields = tag.v;
+                    const states = NBT.child(fields, 'states');
+                    const stateText = states && states.t === NBT.T.COMPOUND
+                        ? states.v.map(function (field) { return field.n + '=' + field.v; }).join(', ')
+                        : '';
+                    return { name: NBT.str(fields, 'name') || '', states: stateText };
+                });
+                return { bits: bits, indices: indices, palette: partial, offset: read.offset, truncated: true };
+            }
+            throw new Error('子区块调色板不完整');
+        }
         const palette = read.tags.map(function (tag) {
             const fields = tag.v;
             const states = NBT.child(fields, 'states');
@@ -79,8 +112,13 @@
         24: 'minecraft:sandstone',
     };
 
-    function decodeLegacy(bytes) {
-        if (bytes.length < 1 + 4096) throw new Error('旧子区块太短');
+    function decodeLegacy(bytes, lenient) {
+        if (bytes.length < 1 + 4096) {
+            if (!lenient) throw new Error('旧子区块太短');
+            const blocks = new Uint8Array(4096);
+            blocks.set(bytes.subarray(1, 1 + 4096));
+            return { legacy: true, blocks: blocks, truncated: true };
+        }
         return { legacy: true, blocks: bytes.subarray(1, 1 + 4096) };
     }
 
@@ -89,14 +127,33 @@
         return id ? 'legacy:' + id : 'minecraft:air';
     }
 
-    function decodeSubchunk(bytes) {
-        if (!bytes || bytes.length < 2) throw new Error('空的子区块');
+    /* lenient=true：把「读不完整」的记录当成碎片——能读多少读多少，
+     * 读不出来的位置标记为未知，由调用方画成灰格，而不是让整块变成空白。 */
+    function decodeSubchunk(bytes, lenient) {
+        if (!bytes || bytes.length < 2) {
+            if (!lenient) throw new Error('空的子区块');
+            const v = bytes && bytes.length ? bytes[0] : 0;
+            /* 只剩一个版本号字节：信息不足，标成未知而不是空气 */
+            if (v === 8 || v === 9) {
+                return { empty: false, unknown: true, version: v, layers: [], palette: [], indices: null, bits: 0 };
+            }
+            return { empty: true, version: v, layers: [], palette: [], indices: null, bits: 0 };
+        }
         const version = bytes[0];
-        if (version === 1) return decodeLegacy(bytes);
-        if (version !== 8 && version !== 9) throw new Error('不支持的子区块版本 ' + version);
-        if (version === 9 && bytes.length < 3) throw new Error('子区块被截断');
+        if (version === 1) return decodeLegacy(bytes, lenient);
+        if (version !== 8 && version !== 9) {
+            if (!lenient) throw new Error('不支持的子区块版本 ' + version);
+            return { empty: false, unknown: true, version: version, layers: [], palette: [], indices: null, bits: 0 };
+        }
+        if (version === 9 && bytes.length < 3) {
+            if (!lenient) throw new Error('子区块被截断');
+            return { empty: false, unknown: true, version: version, layers: [], palette: [], indices: null, bits: 0 };
+        }
         const storages = bytes[1];
-        if (!storages) throw new Error('子区块没有存储层');
+        if (!storages) {
+            /* storages=0 在真实存档里表示「整段都是空气」 */
+            return { empty: true, version: version, layers: [], palette: [], indices: null, bits: 0 };
+        }
         let offset = 2;
         let sectionY = null;
         if (version === 9) {
@@ -104,12 +161,15 @@
             offset = 3;
         }
         const layers = [];
+        let truncated = false;
         for (let i = 0; i < storages; i++) {
-            const layer = readStorage(bytes, offset);
+            const layer = readStorage(bytes, offset, lenient);
             layers.push(layer);
             offset = layer.offset;
+            if (layer.truncated) truncated = true;
         }
         const first = layers[0];
+        const usable = !!first && !!(first.legacy || first.indices || first.palette.length);
         return {
             version: version,
             sectionY: sectionY,
@@ -117,22 +177,34 @@
             bits: first.bits,
             indices: first.indices,
             palette: first.palette,
+            truncated: truncated,
+            /* 一个方块都没读出来 → 这段就是碎片 */
+            unknown: !!truncated && !usable,
         };
     }
 
     function sample(group) {
-        if (!group || !group.parts || !group.parts.size) return { columns: null, failed: true };
+        if (!group || !group.parts || !group.parts.size) return { columns: null, failed: true, parts: 0, unknown: [] };
         const decoded = [];
         let ok = 0;
+        const unknown = [];
         group.parts.forEach(function (bytes, index) {
             try {
-                decoded.push({ index: index, storage: decodeSubchunk(bytes) });
-                ok++;
+                const storage = decodeSubchunk(bytes, true);
+                if (storage.unknown) {
+                    unknown.push(index);
+                    decoded.push({ index: index, error: true });
+                } else {
+                    decoded.push({ index: index, storage: storage });
+                    if (!storage.empty) ok++;
+                }
             } catch (e) {
+                unknown.push(index);
                 decoded.push({ index: index, error: true });
             }
         });
-        if (!ok) return { columns: null, failed: true };
+        /* 全是碎片时不再直接返回 failed：把碎片画成未知格，至少能看出区块在哪 */
+        if (!decoded.length) return { columns: null, failed: true, parts: group.parts.size, unknown: unknown };
         decoded.sort(function (a, b) { return b.index - a.index; });
         const columns = new Array(256);
         for (let x = 0; x < 16; x++) {
@@ -140,7 +212,7 @@
                 let found = null;
                 for (let s = 0; s < decoded.length && !found; s++) {
                     const layer = decoded[s];
-                    if (!layer.storage) continue;
+                    if (!layer.storage || layer.storage.empty) continue;
                     const base = layer.index * 16;
                     for (let y = 15; y >= 0 && !found; y--) {
                         const storage = layer.storage;
@@ -167,6 +239,10 @@
                         found = { x: x, z: z, y: base + y, name: name, states: states, color: color };
                     }
                 }
+                if (!found && unknown.length) {
+                    /* 这一列落在碎片段里：标成未知，颜色用灰蓝 */
+                    found = { x: x, z: z, y: null, name: '', states: '', color: '#3b4757', unknown: true };
+                }
                 columns[z * 16 + x] = found;
             }
         }
@@ -174,10 +250,10 @@
             for (let x = 0; x < 16; x++) {
                 const here = columns[z * 16 + x];
                 const north = columns[(z - 1) * 16 + x];
-                if (here && north && north.y > here.y) here.color = shade(here.color, 0.84);
+                if (here && north && here.y != null && north.y != null && north.y > here.y) here.color = shade(here.color, 0.84);
             }
         }
-        return { columns: columns, failed: false };
+        return { columns: columns, failed: !ok && !unknown.length, parts: group.parts.size, unknown: unknown };
     }
 
     function shade(hex, factor) {

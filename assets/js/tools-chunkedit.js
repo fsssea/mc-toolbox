@@ -110,7 +110,7 @@
         frame.dataset.ready = '1';
         send();
       });
-      frame.src = 'tools/chunkedit/index.html?embed=1&v=1.2.9.4';
+      frame.src = 'tools/chunkedit/index.html?embed=1&v=1.2.9.7';
     }
   };
 

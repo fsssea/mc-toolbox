@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 belső béta egyetlen verzióban: 3D magkeresés kívülről és belülről nézett struktúrákkal, chunk-szerkesztő, amely valóban átírja a mentéseket (Bedrock-db és Java-region), vanilla tudástár a főképernyőn (parancsok, étel, fegyverek és felszerelés), teljes 33 nyelvű felület és újraépített beszédmotor.
+
+[1.2.9.7-beta3 · Seed keresés és igazi 3D a chunk szerkesztőben]
+A világ megnyitásakor látszik a seed és a felfedezett terület, valamint igazi 3D előnézet: 16 chunk tömör blokkvilággá rakva, húzással forgatható, maximális nagyításnál minden blokk saját mintája látszik, a talaj levágható, hogy lássuk a barlangokat.
+
+[1.2.9.7-beta4 · Saját világítási motor LumenTrail v0.1]
+A 3D előnézet saját világítási motort kapott: a nap iránya, a napszak és az árnyékvetés állítható, világítási konfigurációs fájlok importálhatók.
+
+[1.2.9.7-beta5 · Textúrakeresés és képkockaszám gyenge gépeken]
+Három tartalék szint a textúrák keresésére: blocks.json olvasása, fájlnév alapján felismerés és közelítő egyeztetés a manifesztben. A gyenge gépek adaptív felbontást kapnak, az árnyékok csak egyszer számolódnak.
+
+[1.2.9.7-beta6 · Apró fekete pontok és foltok a képen]
+A 3D előnézet szétszórt sötét pontjai a rendereléskor elveszett lapokból jöttek. Ez a build csak ezt javítja.
+
+[1.2.9.7-beta7 · A 0/42 textúra hiba javítása]
+Telefonon egyetlen valódi textúra sem töltődött be, minden blokk helyettesítő színt kapott. Ez a build Android natív belépőt ad, „Vanilla keresése”, amely közvetlenül a játékcsomagból olvassa a textúrákat.
+
+[1.2.9.7-beta8 · Lazább burkolatfelismerés]
+Egyes csomagok burkolatokba rejtik a textúrákat, az előző build csak kis részüket bontotta ki. A felismerés lazább lett, a régi kibontási gyorsítótár törlődik, a Diagnosztika gomb pedig megmutatja, mit sikerült olvasni.
+
+[1.2.9.7-beta9 · Textúrák tartalom, nem név alapján]
+A névből tippelés helyett az első bájtok döntik el, PNG-e vagy JSON. Minden, ami textures/ alatt van vagy nincs kiterjesztése, előbb olvasódik. A kibontási gyorsítótár v4-re lép, a felület mutatja, hány burkolat nyílt meg.
+
+[1.2.9.7-beta10 · Bármely fájl lehet textúracsomag]
+Az .apk fájlok szürkék voltak az Android választóban. Mivel az apk csak egy zip, most bármely fájl kiválasztható. Nulla találatnál a diagnosztika magától megnyílik.
+
+[1.2.9.7-beta11 · Gigabájtos csomagok támogatása]
+A 600 MB-os korlát megszűnt. A textúrák kibontás közben választódnak ki, egyszerre csak egy kép van a memóriában, így az 1 GB feletti csomag sem robban fel.
+
+[1.2.9.7-beta12 · Minden burkolat naplózva]
+A diagnosztika kiírja minden burkolat nevét, méretét és a kinyert bejegyzések számát. Két vagy kevesebb találatnál magától megnyílik.
+
+[1.2.9.7-beta13 · .brarchive burkolatok kibontva]
+A Mojang bináris .brarchive konténerekbe rejti a textúrákat. Ez a build felismeri a formátumot, kinyeri és visszaépíti az eredeti mappákat. Hat kép töltődik párhuzamosan, a nézetváltás nem akadozik.
+
+[1.2.9.7-beta14 · Vanilla textúrák natív letöltéssel]
+A helyi fájlból megnyitott oldal a WebView számára átlátszatlan eredet, ezért a tartományok közötti letöltés blokkolódik és „nincs hálózat” hibát ad. A letöltés most natív HTTP-n megy, a szárazföldi Kínából is elérhető forrásból.
+
+[1.2.9.7-beta15 · Az üres chunkok már nem rajzolódnak]
+A mentésben csak 297 chunk volt egy többnyire üres területen, a nézet mégis kirajzolta az üres helyeket is. Most csak a valódi adattal bíró chunkok rajzolódnak, a képkockaszám visszatért.
+
+[1.2.9.7-beta16 · Választható minőségi szintek]
+Csak egy automatikus mód volt, és az is csak bekapcsolt világításnál működött. Most alacsony, normál és magas van, képkockavesztésnél a felbontás magától csökken, és világítás nélkül is működik.
+
+[1.2.9.7-beta17 · Natív renderelő a dexben]
+Az új GlNative osztály EGL, GLES3 és SurfaceView segítségével natív rétegen rajzol 3D-t. A nézet az oldal fölött van, az animáció gördülékenyebb, az akku tovább bírja.
+
+[1.2.9.7-beta18 · Egy mesh-generátor mindkét oldalon]
+Az Android dex és az asztali jar most ugyanazt a mesh osztályt futtatja és bájtra azonosan számol. Mellé javult egy valódi hiba, ahol a fényerő egy fokozattal eltért.
+
+[1.2.9.7-beta19 · Képernyőn kívüli önteszt a natív rajzoláshoz]
+A natív útvonal a megjelenés előtt egyszer offscreen környezetben lefut. A Natív önteszt gomb kiírja, melyik lépés bukott el, kábel és naplóolvasás nélkül.
+
+[1.2.9.7-beta20 · Minimális Vulkan szonda]
+Az új libmctbvk.so semmit sem rajzol. Csak azt bizonyítja, hogy az NDK-tól az oldalig tartó lánc működik, és kiírja a telefon valódi Vulkan eszköznevét és verzióját.
+
+[1.2.9.7-beta21 · Hamis 61 fps javítva, Vulkan szonda Windowson]
+Androidon már nem jelennek meg 61-hez hasonló számok, a Vulkan szonda elérte a Windowst, az asztali és az Android oldal pedig azonos képességeket kapott.
+
+[1.2.9.7-beta22 · Önteszt panel és képkockaszámláló]
+Két hiba javítva: az önteszt után semmi nem jelent meg a gomb alatt, és a képkockaszámláló rosszat mutatott. 60 Hz-es kijelzőn 59/60 körül stabil.
+
+[1.2.9.7-beta23 · Az önteszt pixelolvasása javítva]
+Az utolsó lépés rossz framebuffert olvasott és hamis hibát jelzett. Most a pbuffer alapértelmezett framebufferét olvassa, mindkét oldalon glFinish-sel.
+
+[1.2.9.7-beta24 · Fejlesztői beállítások hozzáadva]
+Nem kell kódot módosítani és kapcsolókat megjegyezni: a telepített verzió magától eldönti. Bal alul megjelenik a DEV gomb környezetellenőrzéssel és hibakereső HUD-dal.
+
+[1.2.9.7-beta25 · Fejlesztői panel a főképernyőn]
+A panel a chunk szerkesztőből a főképernyőre került. Naplógyűjtés, hálózati rögzítés és hosszú feladatok figyelése került bele.
+
+[1.2.9.7-beta26 · Csak a hibakereső rendszer]
+A játékmenet logikája érintetlen, csak a hibakereső panel szerkezete rendeződött.
+
+[1.2.9.7-beta27 · Vágólap-elutasítás javítva, panel 22 oldalra]
+A „vágólap elutasítva” sor eltűnt, a fejlesztői panel 10 oldalról 22 oldalra nőtt: diagnosztika, tárhely, akadálymentesítés és kísérletek.
+
+[1.2.9.7-beta28 · A Vulkan tévesen piros a diagnosztikában]
+A Vulkan sor piros volt, pedig működött. Az ellenőrzés rosszat olvasott, most a valódi eszközlistát nézi.
+
+[1.2.9.7-beta29 · Seed kereső eszköz]
+Az eszközközpont első kártyája: külön Bedrock és Java rész, seed nélkül nem keres, a kiválasztott verzió struktúráit és biomjait térképpel listázza.
+
+[1.2.9.7-beta30 · Java 1.26.4-ig, a 3D chunk-textúrákat használ]
+A Java felső határa 1.26.4-re nőtt, a 3D előnézet pedig a chunk-nézegető által már beszerzett blokktextúrákat használja.
+
+[1.2.9.7-beta31 · A biomok mérete közelebb a játékhoz]
+Ezer blokkon belül a régi zaj öt-hat apró biomra esett szét és pár lépésenként változott a táj. Az éghajlati zaj léptékét és küszöbeit átállítottuk, a biomok most nagy foltokban jönnek.
+
+[1.2.9.7-beta32 · Minden játékverziónak saját struktúrák és biomok]
+Nem két készlet, hanem egy-egy verziószámonként: a kiválasztott verzió csak azt mutatja, ami valóban van benne.
+
+[1.2.9.7-beta33 · Nether, End és külső End-szigetek hozzáadva]
+A dimenzióválasztóba bekerült a Nether, az End és a külső End-szigetek, mindegyik saját struktúrákkal és biomokkal: az End városai már nem keverednek a felszíni világgal.
+
+[1.2.9.7-beta34 · Vizuális és kódos szerkesztés az appban]
+A fejlesztői beállítások kaptak egy oldalt: blokkok összekötésével vizuálisan építeni vagy tiszta kódot írni. Betöltésre az app magától újraindul az új verzióba, a rendszer nem omlik össze.
+
+[1.2.9.7-beta35 · A 3D háttér kényszeríthető; Vulkan Androidon]
+A fejlesztői beállítások kaptak egy megjelenítési oldalt: rendszert követ, OpenGL ES 3D kényszerítése (a másik két platformon OpenGL 3D) vagy Vulkan 3D kényszerítése. Androidon ez C-ben írt natív Vulkan renderelő JNI-n keresztül, asztali gépen az ANGLE vált Vulkanra. Két indítási megerősítés biztonságosan visszaáll, ha az illesztőprogram elutasítja.
+
+[1.2.9.7-beta36 · A 3D előnézet kitölti a teljes tartományt]
+A mintavétel követi a tartományt: 32 chunk 1024×1024 blokkot rajzol, legfeljebb 4096-ot. Új Metszet gomb és csúszka mutatja a rétegeket és érceket; gesztusok újratervezve.
+
+[1.2.9.7-beta37 · Struktúrák kívülről és belülről]
+Koppints egy oszlopra és forgasd a héjat; Belül felemeli a tetőt és eltünteti a közeli falakat, így ágyak, ládák, munkaasztalok és spawnerek látszanak. 21 típus: falvak, templomok, kúriák, ősi városok.
+
+[1.2.9.7-beta38 · Szerkesztő, amely tényleg módosítja a mentést]
+Ürítsd ki a chunkot vagy egy réteget, rakj le egy blokkot, tölts ki réteget vagy szakaszt, majd exportálj új mentést. Blokkok az 1907 hivatalos ID-ból; mentés mindig új fájlba, minden változás visszaolvasva.
+
+[1.2.9.7-beta39 · Java mentések és parancstudás]
+A Java mentések megnyithatók, szerkeszthetők és exportálhatók Overworld, Nether és End dimenzióval, 1.13–1.17 és 1.18+ formátumban; 1.12 csak olvasás. Új: 83 Java és 80 Bedrock parancs példákkal.
+
+[1.2.9.7-beta40 · A tudás valódi szekció lesz]
+Az eszközközpont Szekciókra és Eszközökre válik, a szekciókártyákon kék jelvény, a számlálás külön; belül három szint: téma, kiadás, tartalom.
+
+[1.2.9.7-beta41 · A tudás a főképernyő gombja lesz]
+A főképernyőn négy gomb van, a Tudás közvetlenül nyitja a szekciót; az eszközközpontban ismét csak a 24 offline eszköz.
+
+[1.2.9.7-beta42 · Ételtudás és a frissítés már nem kapcsol ki funkciókat]
+44 vanilla étel 8 csoportban, éhség, telítettség, beszerzés és hatás adatokkal. Javítva a régi hiba, amely frissítés után kikapcsolta a funkciókat; a letiltott bővítmények visszatérnek.
+
+[1.2.9.7-beta43 · A beállítások túlélik a frissítést]
+A sortörés, téma és nyelv az alkalmazás saját fájljába is mentődik és indításkor visszaolvasódik; csak a hiányzó egészül ki, felülírás nincs.
+
+[1.2.9.7-beta44 · Fegyverek és felszerelés szekció]
+49 tárgy 10 csoportban: összecsukva sebzés vagy védelem, tartósság és beszerzés; kinyitva támadási sebesség, mind a négy rész védelme, javítás és bűbájok.
+
+[1.2.9.7-beta45 · Vanilla ikonok az ételhez és felszereléshez]
+Minden elem 16×16 ikont kap, futás közben a hivatalos erőforrások nyílt tükréről; textúrák nincsenek beépítve, 93 név ellenőrizve 404 nélkül.
+
+[1.2.9.7-beta46 · Az ikonok újra látszanak a tudásszekcióban]
+Képszerverek 2-ről 7-re, a hazai tükör elöl, a halottak kihagyva; közvetlen img tagek, a látható elemek előre, párhuzamosság 8.
+
+[1.2.9.7-beta47 · A zavaros beszéd és a zaj javítva]
+Négy mért ok: a 3,2 kHz-es szűrő levágra a mássalhangzókat, a légzészaj folyamatosan szólt, az egyben szintetizálás lefagyasztotta a telefont, a hangerő alacsony volt. Most mondatonként, választható beszédmotorral.

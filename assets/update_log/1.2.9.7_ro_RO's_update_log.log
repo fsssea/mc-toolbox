@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 de beta interne reunite într-o singură versiune: căutare de seed în 3D cu vedere a structurilor din exterior și interior, editor de chunk-uri care rescrie efectiv salvările (db Bedrock și region Java), secțiune de cunoștințe vanilla pe ecranul principal (comenzi, mâncare, arme și echipament), interfață completă în 33 de limbi și motor vocal refăcut.
+
+[1.2.9.7-beta3 · Căutare seed și 3D real în editorul de chunk-uri]
+La deschiderea unei lumi se văd seed-ul și zona explorată, plus o previzualizare 3D reală: 16 chunk-uri stivuite într-o lume de blocuri solidă, trage pentru rotire, apropie până vezi textura fiecărui bloc și taie solul ca să vezi peșterile.
+
+[1.2.9.7-beta4 · Motor de iluminare propriu LumenTrail v0.1]
+Previzualizarea 3D primește propriul motor de iluminare: direcția soarelui, ora din zi și proiecția umbrelor sunt reglabile, iar fișierele de configurare a iluminării pot fi importate.
+
+[1.2.9.7-beta5 · Căutare texturi și fluiditate pe dispozitive modeste]
+Trei niveluri de rezervă pentru găsirea texturilor: citirea blocks.json, recunoașterea după numele fișierului și potrivire aproximativă în manifest. Dispozitivele modeste primesc rezoluție adaptivă, iar umbrele se calculează o singură dată.
+
+[1.2.9.7-beta6 · Puncte și pete negre mici în imagine]
+Punctele întunecate împrăștiate din previzualizarea 3D proveneau din fețe pierdute la randare. Această versiune rezolvă doar asta.
+
+[1.2.9.7-beta7 · Rezolvat texturile blocate la 0/42]
+Pe telefon nu se citea nicio textură reală, așa că fiecare bloc lua o culoare de substituție. Această versiune adaugă o intrare nativă Android, „Găsește vanilla”, care citește texturile direct din pachetul jocului.
+
+[1.2.9.7-beta8 · Detectare mai permisivă a containerelor]
+Unele pachete ascund texturile în containere, iar versiunea anterioară extrăgea doar o parte. Detectarea e mai permisivă, cache-urile vechi sunt aruncate, iar butonul Diagnostic arată ce s-a citit.
+
+[1.2.9.7-beta9 · Texturi recunoscute după conținut, nu după nume]
+În loc să ghicească după nume, primii octeți decid dacă intrarea e PNG sau JSON. Tot ce e sub textures/ sau fără extensie e citit mai întâi. Cache-ul trece la v4, iar interfața arată câte containere s-au deschis.
+
+[1.2.9.7-beta10 · Orice fișier ca pachet de texturi]
+Fișierele .apk erau gri în selectorul Android. Cum un apk este doar un zip, acum se poate alege orice fișier. La zero potriviri, diagnosticul se deschide singur.
+
+[1.2.9.7-beta11 · Pachete de ordinul gigabaiților acceptate]
+Limita de 600 MB a dispărut. Texturile sunt alese în timpul dezarhivării, o singură imagine în memorie, așa că un pachet peste 1 GB nu mai crapă.
+
+[1.2.9.7-beta12 · Fiecare container în jurnal]
+Diagnosticul notează numele, mărimea și câte intrări au ieșit din fiecare container. La două potriviri sau mai puțin se deschide singur.
+
+[1.2.9.7-beta13 · Containere .brarchive extrase]
+Mojang ascunde texturile în containere binare .brarchive. Această versiune recunoaște formatul, extrage și reface folderele originale. Șase imagini sunt preîncărcate în paralel, fără smucituri la schimbarea vederii.
+
+[1.2.9.7-beta14 · Texturi vanilla descărcate nativ]
+O pagină deschisă dintr-un fișier local are origine opacă pentru WebView, așa că descărcările cross-origin sunt blocate și apar ca „fără rețea”. Descărcarea merge acum prin HTTP nativ, cu o sursă accesibilă din China continentală.
+
+[1.2.9.7-beta15 · Chunk-urile goale nu mai sunt desenate]
+Salvarea avea doar 297 chunk-uri împrăștiate într-o zonă aproape goală, iar previzualizarea desena și golurile. Acum se desenează doar chunk-urile cu date reale și fluiditatea a revenit.
+
+[1.2.9.7-beta16 · Profiluri de calitate selectabile]
+Era doar un mod automat și funcționa numai cu iluminarea pornită. Acum există jos, standard și ridicat, rezoluția scade singură la pierderea cadrelor și merge și cu iluminarea oprită.
+
+[1.2.9.7-beta17 · Render nativ adăugat în dex]
+O clasă nouă GlNative desenează 3D la nivel nativ cu EGL, GLES3 și SurfaceView. Vizualizarea stă deasupra paginii, animația e mai fluidă și bateria ține mai mult.
+
+[1.2.9.7-beta18 · Un singur generator de mesh comun]
+Dex-ul Android și jar-ul desktop rulează acum aceeași clasă de mesh și calculează octet cu octet la fel. S-a reparat și un bug real în care luminozitatea era decalată cu un nivel.
+
+[1.2.9.7-beta19 · Autotest offscreen pentru randarea nativă]
+Calea nativă rulează o dată într-un context offscreen înainte de afișare. Butonul Autotest nativ scrie exact ce pas a eșuat, fără cablu și fără citirea jurnalelor.
+
+[1.2.9.7-beta20 · Sondă Vulkan minimală]
+Noua libmctbvk.so nu desenează nimic. Doar demonstrează că lanțul de la NDK la pagină funcționează și raportează numele și versiunea reale ale dispozitivului Vulkan al telefonului.
+
+[1.2.9.7-beta21 · Cei 61 fps falși corectați, sondă Vulkan pe Windows]
+Pe Android nu mai apar valori ca 61, sonda Vulkan ajunge pe Windows, iar desktopul și Androidul au acum același set de capabilități.
+
+[1.2.9.7-beta22 · Panou autotest și contor de cadre]
+Două probleme rezolvate: nu apărea nimic sub buton după autotest și contorul arăta greșit. Pe ecrane de 60 Hz rămâne stabil la 59/60.
+
+[1.2.9.7-beta23 · Citirea pixelilor din autotest corectată]
+Ultimul pas citea framebufferul greșit și raporta o eroare falsă. Acum citește framebufferul implicit al pbuffer-ului, cu glFinish pe ambele părți.
+
+[1.2.9.7-beta24 · Adăugate opțiuni pentru dezvoltatori]
+Fără modificări de cod și fără comutatoare de reținut: versiunea instalată decide singură. Jos în stânga apare un buton DEV cu verificări de mediu și HUD de depanare.
+
+[1.2.9.7-beta25 · Panou de dezvoltator pe ecranul principal]
+Panoul a ieșit din editorul de chunk-uri pe ecranul principal. S-au adăugat captura de jurnale, înregistrarea rețelei și urmărirea sarcinilor lungi.
+
+[1.2.9.7-beta26 · Doar sistemul de depanare]
+Logica de joc a rămas neatinsă, doar structura panoului de depanare a fost ordonată.
+
+[1.2.9.7-beta27 · Refuz clipboard rezolvat, panou la 22 de pagini]
+Linia „clipboard refuzat” a dispărut, iar panoul de dezvoltator crește de la 10 la 22 de pagini: diagnostic, stocare, accesibilitate și experimente.
+
+[1.2.9.7-beta28 · Vulkan marcat eronat în diagnostic]
+Linia Vulkan era roșie deși funcționa. Verificarea citea altceva și acum se uită la lista reală de dispozitive.
+
+[1.2.9.7-beta29 · Instrument de căutare seed]
+Primul card din centrul de unelte: secțiuni separate Bedrock și Java, seed-ul e obligatoriu și listează structurile și biomii versiunii alese, cu hartă.
+
+[1.2.9.7-beta30 · Java până la 1.26.4, 3D refolosește texturile din chunk]
+Plafonul Java urcă la 1.26.4, iar previzualizarea 3D refolosește texturile de bloc deja obținute de vizualizatorul de chunk-uri.
+
+[1.2.9.7-beta31 · Dimensiunea biomilor mai aproape de joc]
+Pe o mie de blocuri zgomotul vechi se împărțea în cinci-șase biomi minusculi și terenul se schimba la fiecare câțiva pași. Scara și pragurile zgomotului climatic au fost reacordate, biomii vin acum în suprafețe mari.
+
+[1.2.9.7-beta32 · Fiecare versiune a jocului cu structuri și biomi proprii]
+Nu două seturi, ci unul per număr de versiune: versiunea aleasă arată doar ce conține cu adevărat.
+
+[1.2.9.7-beta33 · Adăugate Nether, End și insulele exterioare]
+Selectorul de dimensiuni primește Nether, End și insulele exterioare, fiecare cu structuri și biomi proprii: orașele End nu se mai amestecă cu lumea de suprafață.
+
+[1.2.9.7-beta34 · Editare vizuală și prin cod în aplicație]
+Opțiunile de dezvoltator primesc o pagină: construiești funcții conectând blocuri sau scrii cod pur. La încărcare, aplicația se repornește singură în versiunea nouă fără să dărâme sistemul.
+
+[1.2.9.7-beta35 · Backendul 3D poate fi forțat; Vulkan pe Android]
+Opțiunile de dezvoltator primesc o pagină de randare: urmează sistemul, forțează OpenGL ES 3D (OpenGL 3D pe celelalte două) sau forțează Vulkan 3D. Pe Android este un renderer Vulkan nativ scris în C prin JNI, pe desktop ANGLE trece pe Vulkan. Două confirmări la pornire revin în siguranță dacă driverul refuză.
+
+[1.2.9.7-beta36 · Previzualizarea 3D umple tot intervalul]
+Eșantionarea urmează intervalul: 32 de chunk-uri desenează 1024×1024 blocuri, până la 4096. Buton Secțiune și cursorul de tăiere arată straturi și minereuri; gesturi refăcute.
+
+[1.2.9.7-beta37 · Structuri pe din afară și pe dinăuntru]
+Atinge o coloană pentru a roti învelișul; Interior ridică acoperișul și scoate pereții apropiați, arătând paturi, cufere, mese de lucru și spawnere. 21 de tipuri: sate, temple, conace, orașe străvechi.
+
+[1.2.9.7-beta38 · Editor care chiar modifică salvarea]
+Golește chunk-ul sau un strat, pune un bloc, umple un strat sau o secțiune și exportă o salvare nouă. Blocuri din cele 1907 ID-uri oficiale; salvare mereu în fișier nou, fiecare modificare e recitită.
+
+[1.2.9.7-beta39 · Salvări Java și cunoașterea comenzilor]
+Salvările Java se deschid, se editează și se exportă cu Overworld, Nether și End și formatele 1.13–1.17 și 1.18+; 1.12 doar citire. Nou: 83 de comenzi Java și 80 Bedrock cu exemple.
+
+[1.2.9.7-beta40 · Cunoașterea devine o secțiune reală]
+Centrul de unelte se împarte în Secțiuni și Unelte, cardurile au insignă albastră și numărătoarea e separată; în interior trei niveluri: temă, ediție, conținut.
+
+[1.2.9.7-beta41 · Cunoașterea devine buton pe ecranul principal]
+Ecranul principal are patru butoane, iar Cunoaștere deschide secțiunea direct; centrul de unelte revine la cele 24 de unelte offline.
+
+[1.2.9.7-beta42 · Cunoașterea mâncării și sfârșitul funcțiilor oprite]
+44 de alimente vanilla în 8 grupuri cu foame, sațietate, sursă și efect. Este corectat vechiul defect care oprea funcții după actualizare; extensiile oprite revin.
+
+[1.2.9.7-beta43 · Setările supraviețuiesc actualizărilor]
+Împărțirea rândurilor, tema și limba se salvează și în fișierul aplicației și se citesc la pornire; se completează doar ce lipsește, fără suprascriere.
+
+[1.2.9.7-beta44 · Secțiunea arme și echipament]
+49 de obiecte în 10 grupuri: pliat arată daune sau protecție, durabilitate și sursă; extins arată viteza de atac, protecția celor patru piese, reparația și farmecele.
+
+[1.2.9.7-beta45 · Pictograme vanilla pentru mâncare și echipament]
+Fiecare intrare are o pictogramă 16×16 luată la rulare din oglinda deschisă a resurselor oficiale; texturile nu sunt incluse, 93 nume verificate fără niciun 404.
+
+[1.2.9.7-beta46 · Pictogramele se văd din nou în cunoștințe]
+Sursele de imagini de la 2 la 7, oglinda locală prima, cele moarte sărite; etichete img directe, cele vizibile primele, concurență 8.
+
+[1.2.9.7-beta47 · Vocea încâlcită și zgomotul corectate]
+Patru cauze măsurate: filtrul de 3,2 kHz tăia consoanele, zgomotul de respirație rula continuu, sinteza dintr-o dată bloca telefonul și volumul era mic. Acum propoziție cu propoziție și motor vocal selectabil.

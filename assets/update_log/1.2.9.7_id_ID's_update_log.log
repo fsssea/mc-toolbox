@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 beta internal digabung jadi satu rilis: pencarian seed 3D dengan tampilan struktur dari luar dan dalam, editor chunk yang benar-benar menulis ulang save (db Bedrock dan region Java), bagian pengetahuan vanilla di layar utama (perintah, makanan, senjata dan perlengkapan), antarmuka lengkap 33 bahasa dan mesin suara yang dibangun ulang.
+
+[1.2.9.7-beta3 · Cari seed dan 3D sungguhan di editor chunk]
+Membuka dunia langsung menampilkan seed dan area yang dijelajahi, plus pratinjau 3D sungguhan: 16 chunk ditumpuk jadi dunia blok padat, seret untuk memutar, perbesar sampai terlihat tekstur tiap blok, dan potong tanah untuk melihat gua di bawahnya.
+
+[1.2.9.7-beta4 · Mesin pencahayaan sendiri LumenTrail v0.1]
+Pratinjau 3D kini punya mesin pencahayaan sendiri: arah matahari, waktu hari, dan bayangan bisa diatur, serta berkas konfigurasi pencahayaan bisa diimpor.
+
+[1.2.9.7-beta5 · Pencarian tekstur dan frame rate di perangkat lemah]
+Tiga lapis cadangan untuk mencari tekstur: baca blocks.json, kenali dari nama berkas, dan cocokkan longgar di manifes. Perangkat lemah dapat resolusi adaptif dan bayangan dihitung sekali, frame rate jelas membaik.
+
+[1.2.9.7-beta6 · Titik dan bercak hitam kecil di layar]
+Titik gelap yang tersebar di pratinjau 3D berasal dari permukaan yang hilang saat render. Versi ini hanya memperbaiki itu.
+
+[1.2.9.7-beta7 · Mengatasi tekstur mentok 0/42]
+Di ponsel tidak ada tekstur asli yang terbaca, semua blok jadi warna pengganti. Versi ini menambah pintu masuk native Android, Cari vanilla, yang membaca tekstur langsung dari paket game di ponsel.
+
+[1.2.9.7-beta8 · Deteksi pembungkus lebih longgar]
+Sebagian paket menyembunyikan tekstur di dalam wadah pembungkus dan versi sebelumnya hanya membuka sebagian kecil. Deteksi kini lebih longgar, cache buka lama dibuang, dan tombol Diagnostik menunjukkan apa yang benar-benar terbaca.
+
+[1.2.9.7-beta9 · Tekstur dikenali dari isi, bukan nama]
+Alih-alih menebak dari nama, beberapa byte pertama menentukan apakah entri itu PNG atau JSON. Semua di bawah textures/ atau tanpa ekstensi dibaca lebih dulu. Cache buka naik ke v4 dan antarmuka menunjukkan berapa wadah pembungkus yang dibuka.
+
+[1.2.9.7-beta10 · Berkas apa pun bisa jadi paket tekstur]
+.apk tampil abu-abu di pemilih berkas Android. Karena apk hanya zip, kini berkas apa pun bisa dipilih. Bila tidak ada yang cocok, diagnostik terbuka sendiri.
+
+[1.2.9.7-beta11 · Paket berukuran GB didukung]
+Batas 600 MB dihapus. Tekstur dipilih sambil mengekstrak, hanya satu gambar di memori, jadi paket di atas 1 GB tidak meledak.
+
+[1.2.9.7-beta12 · Setiap wadah pembungkus dicatat]
+Diagnostik menulis nama, ukuran, dan berapa entri yang keluar dari tiap wadah. Bila kecocokan tinggal dua atau kurang, diagnostik terbuka sendiri.
+
+[1.2.9.7-beta13 · .brarchive dibuka]
+Mojang menyembunyikan tekstur dalam wadah biner .brarchive. Versi ini mengenali formatnya, mengekstrak, dan menyusun ulang folder aslinya. Enam gambar dimuat di muka secara paralel, ganti tampilan tidak tersendat.
+
+[1.2.9.7-beta14 · Tekstur vanilla diunduh lewat native]
+Halaman dari berkas lokal dianggap asal buram oleh WebView, jadi unduhan lintas asal diblokir dan muncul sebagai «tidak ada jaringan». Kini unduhan lewat HTTP native, dengan sumber yang bisa diakses dari Tiongkok daratan.
+
+[1.2.9.7-beta15 · Chunk kosong tidak digambar lagi]
+Save hanya punya 297 chunk tersebar di area yang hampir kosong dan pratinjau ikut menggambar bagian kosong. Kini hanya chunk berisi data nyata yang digambar, frame rate kembali.
+
+[1.2.9.7-beta16 · Preset kualitas bisa dipilih]
+Dulu hanya ada satu mode otomatis dan hanya bekerja saat pencahayaan menyala. Sekarang ada rendah, standar, dan tinggi, resolusi turun sendiri saat frame turun, dan tetap bekerja walau pencahayaan mati.
+
+[1.2.9.7-beta17 · Renderer native masuk ke dex]
+Kelas baru GlNative menggambar 3D di lapisan native dengan EGL, GLES3, dan SurfaceView. Tampilan berada di atas halaman, animasi lebih mulus dan baterai lebih hemat.
+
+[1.2.9.7-beta18 · Satu pembuat mesh untuk dua sisi]
+Dex Android dan jar desktop kini menjalankan kelas mesh yang sama dan menghitung byte demi byte identik. Bug nyata di mana kecerahan bergeser satu tingkat juga ikut diperbaiki.
+
+[1.2.9.7-beta19 · Uji mandiri offscreen untuk render native]
+Jalur native dijalankan sekali di konteks offscreen sebelum tampil. Tombol Uji mandiri native menulis persis langkah mana yang gagal, tanpa kabel dan tanpa membaca log.
+
+[1.2.9.7-beta20 · Sonda Vulkan minimal]
+libmctbvk.so baru tidak menggambar apa pun. Hanya membuktikan rantai dari NDK ke halaman berjalan dan melaporkan nama serta versi perangkat Vulkan asli ponsel.
+
+[1.2.9.7-beta21 · 61 fps palsu diperbaiki, sonda Vulkan di Windows]
+Di Android tidak lagi muncul angka seperti 61, sonda Vulkan sampai ke Windows, dan desktop serta Android kini berbagi kemampuan yang sama.
+
+[1.2.9.7-beta22 · Panel uji mandiri dan penghitung frame]
+Dua masalah diperbaiki: tidak ada yang muncul di bawah tombol setelah uji mandiri dan penghitung frame salah. Di layar 60 Hz kini stabil di 59/60.
+
+[1.2.9.7-beta23 · Pembacaan piksel uji mandiri diperbaiki]
+Langkah terakhir membaca framebuffer yang salah dan melaporkan gagal palsu. Kini membaca framebuffer bawaan pbuffer, dengan glFinish di kedua sisi.
+
+[1.2.9.7-beta24 · Opsi pengembang ditambahkan]
+Tanpa ubah kode dan tanpa menghafal sakelar: versi terpasang menilai sendiri. Muncul tombol DEV di kiri bawah dengan pemeriksaan lingkungan dan HUD debug.
+
+[1.2.9.7-beta25 · Panel pengembang di layar utama]
+Panel pindah dari editor chunk ke layar utama. Ditambahkan perekaman log, catatan jaringan, dan pemantauan tugas panjang.
+
+[1.2.9.7-beta26 · Hanya sistem debug]
+Logika permainan tidak disentuh, hanya struktur panel debug yang dirapikan.
+
+[1.2.9.7-beta27 · Penolakan papan klip diperbaiki, panel jadi 22 halaman]
+Baris «papan klip ditolak» hilang dan panel pengembang naik dari 10 ke 22 halaman: diagnostik, penyimpanan, aksesibilitas, dan eksperimen.
+
+[1.2.9.7-beta28 · Vulkan salah ditandai di diagnostik]
+Baris Vulkan merah padahal berjalan. Pemeriksaannya membaca hal yang salah dan kini melihat daftar perangkat sebenarnya.
+
+[1.2.9.7-beta29 · Alat pencarian seed]
+Kartu pertama di pusat alat: bagian Bedrock dan Java terpisah, seed wajib diisi, dan struktur serta bioma versi terpilih ditampilkan dengan peta.
+
+[1.2.9.7-beta30 · Java sampai 1.26.4, 3D memakai tekstur chunk]
+Batas atas Java naik ke 1.26.4 dan pratinjau 3D memakai ulang tekstur blok yang sudah diambil penampil chunk.
+
+[1.2.9.7-beta31 · Ukuran bioma mendekati game]
+Dalam seribu blok, derau lama pecah jadi lima enam bioma kecil dan medan berganti tiap beberapa langkah. Skala dan ambang derau iklim disetel ulang, bioma kini datang dalam bentang besar.
+
+[1.2.9.7-beta32 · Setiap versi game dengan struktur dan bioma sendiri]
+Bukan dua set melainkan satu per nomor versi: versi terpilih hanya menampilkan yang benar-benar ada di dalamnya.
+
+[1.2.9.7-beta33 · Ditambahkan Nether, End, dan pulau luar End]
+Pemilih dimensi mendapat Nether, End, dan pulau luar End, masing-masing dengan struktur dan bioma sendiri: kota End tak lagi bercampur dengan dunia atas.
+
+[1.2.9.7-beta34 · Penyuntingan visual dan kode di dalam aplikasi]
+Opsi pengembang mendapat halaman: menyusun fitur dengan menghubungkan blok atau menulis kode murni. Tekan muat, aplikasi restart sendiri ke versi baru tanpa membuat sistem crash.
+
+[1.2.9.7-beta35 · Backend 3D bisa dipaksa; Vulkan di Android]
+Opsi pengembang mendapat halaman render: ikuti sistem, paksa OpenGL ES 3D (OpenGL 3D di dua platform lain) atau paksa Vulkan 3D. Di Android ini renderer Vulkan native berbasis C lewat JNI, di desktop ANGLE beralih ke Vulkan. Dua konfirmasi saat mulai kembali dengan aman jika driver menolak.
+
+[1.2.9.7-beta36 · Pratinjau 3D memenuhi seluruh rentang]
+Pengambilan sampel mengikuti rentang: 32 chunk menggambar 1024×1024 blok, hingga 4096. Tombol Irisan dan penggeser baru memperlihatkan lapisan dan bijih; gestur dibuat ulang.
+
+[1.2.9.7-beta37 · Struktur dari luar dan dari dalam]
+Ketuk kolom untuk memutar cangkang; mode Dalam mengangkat atap dan menghapus dinding terdekat sehingga tampak tempat tidur, peti, meja kerja dan spawner. 21 jenis: desa, kuil, mansion, kota kuno.
+
+[1.2.9.7-beta38 · Editor yang benar-benar mengubah save]
+Kosongkan chunk atau satu lapisan, taruh blok, isi lapisan atau bagian, lalu ekspor save baru. Blok dari 1907 ID resmi; penyimpanan selalu ke berkas baru dan setiap perubahan dibaca ulang.
+
+[1.2.9.7-beta39 · Save Java dan pengetahuan perintah]
+Save Java bisa dibuka, diedit dan diekspor dengan Overworld, Nether dan End serta format 1.13–1.17 dan 1.18+; 1.12 hanya baca. Ditambah 83 perintah Java dan 80 Bedrock dengan contoh.
+
+[1.2.9.7-beta40 · Pengetahuan jadi bagian sungguhan]
+Pusat alat dibagi jadi Bagian dan Alat, kartu bagian punya lencana biru dan hitungannya terpisah; di dalam tiga tingkat: topik, edisi, isi.
+
+[1.2.9.7-beta41 · Pengetahuan jadi tombol di layar utama]
+Layar utama punya empat tombol dan Pengetahuan langsung membuka bagian; pusat alat kembali hanya 24 alat offline.
+
+[1.2.9.7-beta42 · Pengetahuan makanan dan berhentinya fitur mati setelah update]
+44 makanan vanilla dalam 8 kelompok dengan rasa lapar, kenyang, cara dapat dan efek. Bug lama yang mematikan fitur setelah update sudah diperbaiki dan ekstensi yang nonaktif kembali.
+
+[1.2.9.7-beta43 · Pengaturan bertahan dari update]
+Bungkus baris, tema dan bahasa juga disimpan di berkas aplikasi dan dibaca saat mulai; hanya yang kurang diisi, tidak ditimpa.
+
+[1.2.9.7-beta44 · Bagian senjata dan perlengkapan]
+49 item dalam 10 kelompok: tertutup menampilkan damage atau proteksi, daya tahan dan cara dapat; terbuka menampilkan kecepatan serang, proteksi empat bagian, perbaikan dan enchant.
+
+[1.2.9.7-beta45 · Ikon vanilla untuk makanan dan perlengkapan]
+Setiap entri punya ikon 16×16 yang diambil saat berjalan dari cermin terbuka aset resmi; tekstur tidak dibundel, 93 nama diperiksa tanpa 404.
+
+[1.2.9.7-beta46 · Ikon tampil lagi di bagian pengetahuan]
+Sumber gambar dari 2 jadi 7, cermin dalam negeri lebih dulu dan sumber mati dilewati; tag img langsung, yang terlihat dulu, paralel 8.
+
+[1.2.9.7-beta47 · Suara tidak jelas dan derau diperbaiki]
+Empat penyebab terukur: filter 3,2 kHz memotong konsonan, derau napas berbunyi terus, sintesis sekaligus membuat ponsel macet dan volume terlalu rendah. Kini per kalimat dan bisa pilih mesin suara.

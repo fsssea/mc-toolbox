@@ -1,6 +1,6 @@
 /* 版本门禁：服务端 version.json 可永久停用指定版本（例如能绕过 API Key 的 1.2.1）。 */
 (function () {
-  var CUR = '1.2.9.4';
+  var CUR = '1.2.9.7';
   var SRC = 'https://mctoolbox.pages.dev/version.json';
   function cmp(a, b) {
     var x = String(a).split('.'), y = String(b).split('.');

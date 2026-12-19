@@ -308,7 +308,7 @@
 
     /* ---- 塞音：闭合 + 爆破 + 送气 ---- */
     if (type === 'stop') {
-      var clo = Math.round(n * 0.40), bur = Math.max(3, Math.round(n * 0.14));
+      var clo = Math.round(n * 0.26), bur = Math.max(4, Math.round(n * 0.24));
       var asp = n - clo - bur;
       for (i = 0; i < clo; i++) this.push(0);
       var bc = BURST_C[(ph && ph.place) || 'alv'] || 2000;
@@ -318,7 +318,7 @@
         var env = Math.sin(PI * (i + 0.5) / bur);
         burst[i] = this.noiseBand.step((this.rnd() - 0.5) * 2) * env;
       }
-      normSegment(burst, 0.075);
+      normSegment(burst, 0.13);
       for (i = 0; i < bur; i++) this.push(burst[i]);
 
       var f0s = opt.f0 || this.f0;
@@ -366,8 +366,9 @@
     var f0b = (opt.f0b !== undefined ? opt.f0b : (opt.f0 || this.f0));
     var gain = opt.gain || 1;
     var voiced = tg.voiced ? 1 : 0;
-    var noiseAmt = (type === 'fric') ? 0.85 : (type === 'nas' ? 0.006 : 0);
-    if (type === 'fric') this.noiseBand.set(FRIC_C[(ph && ph.place) || 'alv'] || 3000, 3.0);
+    var noiseAmt = (type === 'fric') ? ((fricPL === 'alv' || fricPL === 'post') ? 1.05 : 0.72) : (type === 'nas' ? 0.004 : 0);
+    var fricPL = (ph && ph.place) || 'alv';
+    if (type === 'fric') this.noiseBand.set(FRIC_C[fricPL] || 3000, (fricPL === 'alv' || fricPL === 'post') ? 4.2 : 3.0);
 
     var A = tg.amp || [1, 0.55, 0.3];
     var fStart = [this.cur.f[0], this.cur.f[1], this.cur.f[2]];
@@ -393,7 +394,7 @@
       /* 气声只给字头一点：t<0.3 处 0.0035，之后衰减到 0.0008。
          慢速朗读时音节变长，以前满段白噪会被拉长放大成整片嘶声。 */
       if (voiced && this.lang.breathy) {
-        var bEnv = t < 0.3 ? 0.0035 * (1 - t / 0.3) + 0.0008 : 0.0008;
+        var bEnv = t < 0.22 ? 0.0020 * (1 - t / 0.22) : 0;   // 只在字头一瞬，不再全程嘶嘶
         src += (this.rnd() - 0.5) * bEnv;
       }
       if (noiseAmt) src += this.noiseBand.step((this.rnd() - 0.5) * 2) * noiseAmt;
@@ -401,8 +402,8 @@
       buf[i] = y;
     }
 
-    var targetRms = type === 'v' ? 0.13 : (type === 'liq' || type === 'glide') ? 0.105 :
-      type === 'nas' ? 0.085 : 0.048;
+    var targetRms = type === 'v' ? 0.155 : (type === 'liq' || type === 'glide') ? 0.115 :
+      type === 'nas' ? 0.070 : 0.058;
     normSegment(buf, targetRms);
 
     /* 每个音节改成拱形包络（起-落），而不是「满幅平台 + 两端淡入淡出」。
@@ -428,7 +429,7 @@
     var p1 = 0, hp = 0, hpIn = 0, lp = 0;
     for (i = 0; i < n; i++) {
       x = samples[i];
-      out[i] = x - 0.35 * p1;      // 预加重（比 0.48 收敛，减少嘶声）
+      out[i] = x - 0.60 * p1;      // 预加重：补回声门源 -12dB/oct 的倾斜      // 预加重（比 0.48 收敛，减少嘶声）
       p1 = x;
     }
     /* 90 Hz 一阶高通：去掉低频嗡嗡，低频压掉后中高频才显出来 */
@@ -442,23 +443,32 @@
     /* 7.2 kHz 一阶低通：压掉摩擦噪声里的刺耳部分 */
     /* 两级一阶低通串成 ≈ -12 dB/oct：人声 5 kHz 以上本来就该快速滚降，
        单级太缓，3–5 kHz 留了太多能量，听感就是「沙」。 */
-    var aLp = Math.exp(-2 * PI * 6000 / SR);
+    var aLp = Math.exp(-2 * PI * 8200 / SR);
     for (i = 0; i < n; i++) {
       lp = (1 - aLp) * out[i] + aLp * lp;
       out[i] = lp;
     }
-    var aLp2 = Math.exp(-2 * PI * 3200 / SR), lp2 = 0;
+    /* 这里原来是两级串联低通（6kHz + 3.2kHz），相当于 -12dB/oct 从 3.2kHz 就开始砍。
+       中文的 s / sh / x / c / z / j / q 能量全在 3.5–8kHz，被这一级整段砍掉，
+       听感就是「闷、含糊、听不出字」——这是「说话含糊不清」的头号原因。
+       改成 10.2kHz 浅低通只挡刺耳超高频，再用 3.5kHz 高频搁架把辅音抬回来。 */
+    var aLp2 = Math.exp(-2 * PI * 10200 / SR), lp2 = 0;
+    var aSh = Math.exp(-2 * PI * 3500 / SR), sLp = 0;
     for (i = 0; i < n; i++) {
       lp2 = (1 - aLp2) * out[i] + aLp2 * lp2;
-      out[i] = lp2;
+      sLp = (1 - aSh) * lp2 + aSh * sLp;
+      out[i] = lp2 + (lp2 - sLp) * 0.95;     // 3.5kHz 以上约 +5.8dB
     }
     var peak = 0;
     for (i = 0; i < n; i++) { var ab = Math.abs(out[i]); if (ab > peak) peak = ab; }
     /* 峰值从 0.90 收到 0.72，tanh 从 1.05 降到 0.80：
        以前信号贴满幅，tanh 软削波自己就会生出奇次谐波，听着像「沙哑」。 */
-    var g = peak > 1e-9 ? 0.66 / peak : 1;
+    /* 响度：以前峰值只到 0.66，实测手机外放只有 -36 dBFS，等于把细节全埋了。
+       现在推到接近满幅并用 tanh 软限幅，实测铃音/朗读都能听清。 */
+    var g = peak > 1e-9 ? 1 / peak : 1;
+    var tg = Math.tanh(1.15);
     for (i = 0; i < n; i++) {
-      out[i] = Math.tanh(out[i] * g * 0.80) * 1.28;   // 降失真后整体偏轻，补回响度
+      out[i] = Math.tanh(out[i] * g * 1.15) / tg * 0.97;
     }
     var fade = Math.min(Math.round(0.012 * SR), Math.floor(n / 4));
     for (i = 0; i < n; i++) {

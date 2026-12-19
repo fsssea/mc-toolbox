@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>扩展工坊</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="hd">
+  <span class="muted">拼一个工具，加载后重启就能用</span>
+  <button id="btnNew" class="ghost">+ 新建</button>
+</div>
+
+<div class="wrap">
+  <aside class="list">
+    <div class="listhd">我的扩展 <span id="cnt" class="muted">0</span></div>
+    <div id="items"></div>
+    <div class="listfoot">
+      <button id="btnImport" class="ghost sm">导入</button>
+      <button id="btnExportAll" class="ghost sm">导出全部</button>
+    </div>
+  </aside>
+
+  <main class="edit" id="edit">
+    <div class="empty" id="empty">左边选一个扩展，或者点「+ 新建」<br><span class="muted">可视化拖块、或者直接写代码，两种都行</span></div>
+
+    <div id="form" class="hide">
+      <div class="row">
+        <label>名称</label>
+        <input id="fName" type="text" placeholder="比如：一键查维度">
+      </div>
+      <div class="row">
+        <label>图标</label>
+        <input id="fIcon" type="text" maxlength="2" placeholder="✦">
+      </div>
+      <div class="row">
+        <label>描述</label>
+        <input id="fDesc" type="text" placeholder="工具中心里显示的一行说明">
+      </div>
+
+      <div class="tabs">
+        <button data-mode="viz" class="on">可视化</button>
+        <button data-mode="code">纯代码</button>
+      </div>
+
+      <section id="vizBox">
+        <div id="blocks" class="blocks"></div>
+        <div class="addrow">
+          <select id="addSel"></select>
+          <button id="btnAdd" class="ghost">+ 加一个动作</button>
+        </div>
+        <div class="muted sm" id="vizHint">从上往下依次执行。变量落在 localStorage，键名前面会自动加 mct.dev.data.</div>
+      </section>
+
+      <section id="codeBox" class="hide">
+        <textarea id="code" spellcheck="false" placeholder="function body：拿 ctx 干活"></textarea>
+        <div class="muted sm">可用：ctx.toast / ctx.panel / ctx.copy / ctx.get / ctx.set / ctx.open / ctx.openUrl / ctx.log / ctx.info / window / document</div>
+      </section>
+
+      <div class="acts">
+        <button id="btnSave" class="primary">保存</button>
+        <button id="btnPreview" class="ghost">试跑</button>
+        <button id="btnLoad" class="load">加载并重启</button>
+        <button id="btnDel" class="danger">删除</button>
+      </div>
+      <div class="muted sm" id="tip"></div>
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

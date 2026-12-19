@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 interne bèta's samengevoegd tot één versie: 3D-zoeken op seed met aanzicht van buiten en binnen, een chunk-editor die werelden echt herschrijft (Bedrock-db en Java-region), een vanilla-kennissectie op het hoofdscherm (commando's, eten, wapens en uitrusting), een volledige interface in 33 talen en een opnieuw gebouwde spraakmotor.
+
+[1.2.9.7-beta3 · Seed zoeken en echt 3D in de chunk-editor]
+Bij het openen van een wereld zie je meteen de seed en het verkende gebied, plus een echte 3D-voorbeeldweergave: 16 chunks gestapeld tot een massieve blokkenwereld, slepen om te draaien, inzoomen tot je de textuur van elk blok ziet, en de grond weg snijden om grotten te bekijken.
+
+[1.2.9.7-beta4 · Eigen lichtengine LumenTrail v0.1]
+De 3D-voorbeeldweergave krijgt een eigen lichtengine: zonsrichting, tijdstip en schaduwprojectie zijn instelbaar, en lichtconfiguratiebestanden kunnen worden geïmporteerd.
+
+[1.2.9.7-beta5 · Textuurherkenning en framerate op zwakke toestellen]
+Drie vangnetten bij het zoeken naar texturen: blocks.json lezen, herkennen aan bestandsnaam en fuzzy matching in het manifest. Zwakke toestellen krijgen adaptieve resolutie en schaduwen worden één keer berekend.
+
+[1.2.9.7-beta6 · Kleine zwarte puntjes en vlekken in beeld]
+De verspreide donkere puntjes in de 3D-voorbeeldweergave kwamen van vlakken die bij het renderen wegvielen. Deze build lost alleen dat op.
+
+[1.2.9.7-beta7 · Texturen vast op 0/42 opgelost]
+Op telefoons werd geen echte textuur gelezen, elk blok viel terug op een vervangkleur. Deze build voegt een native Android-ingang toe, Vanilla automatisch zoeken, die texturen direct uit het spelpakket leest.
+
+[1.2.9.7-beta8 · Ruimere detectie van wrappers]
+Sommige resourcepacks verstoppen texturen in wrapper-containers en de vorige build pakte maar een deel uit. De detectie is ruimer, oude uitpakcaches worden weggegooid en een Diagnose-knop toont wat er echt is gelezen.
+
+[1.2.9.7-beta9 · Texturenen herkend aan inhoud, niet aan naam]
+In plaats van gokken op naam bepalen de eerste bytes of een item PNG of JSON is. Alles onder textures/ of zonder extensie wordt eerst gelezen. De uitpakcache gaat naar v4 en de interface toont hoeveel wrappers zijn geopend.
+
+[1.2.9.7-beta10 · Elk bestand kan een texturenpakket zijn]
+.apk-bestanden waren grijs in de Android-kiezer. Een apk is gewoon een zip, dus nu is elk bestand kiesbaar. Bij nul treffers opent de diagnose vanzelf.
+
+[1.2.9.7-beta11 · Pakketten van gigabytes ondersteund]
+De grens van 600 MB is weg. Texturenen worden tijdens het uitpakken gekozen, één afbeelding tegelijk in het geheugen, dus een pakket boven 1 GB loopt niet vast.
+
+[1.2.9.7-beta12 · Elke wrapper vastgelegd]
+De diagnose schrijft naam, grootte en aantal uitgepakte items per wrapper. Bij twee of minder treffers opent hij vanzelf.
+
+[1.2.9.7-beta13 · .brarchive-containers uitgepakt]
+Mojang verstopt texturen in binaire .brarchive-containers. Deze build herkent het formaat, pakt het uit en bouwt de originele mappen terug. Zes afbeeldingen worden parallel voorgeladen, geen haperingen meer.
+
+[1.2.9.7-beta14 · Vanilla-texturen native opgehaald]
+Een pagina die uit een lokaal bestand is geopend geldt voor WebView als opaque origin, dus cross-origin downloads worden geblokkeerd en verschijnen als ‘geen netwerk’. Ophalen gaat nu via native HTTP, met een bron die vanuit vasteland-China bereikbaar is.
+
+[1.2.9.7-beta15 · Lege chunks worden niet meer getekend]
+De save had maar 297 chunks verspreid over een vrijwel leeg gebied en de preview tekende de gaten ook. Nu worden alleen chunks met echte data getekend en is de framerate terug.
+
+[1.2.9.7-beta16 · Kiesbare kwaliteitsstanden]
+Er was één automatische stand en die werkte alleen met licht aan. Nu zijn er laag, standaard en hoog, de resolutie zakt vanzelf bij frameverlies en het werkt ook met licht uit.
+
+[1.2.9.7-beta17 · Native renderer in de dex]
+Een nieuwe klasse GlNative tekent 3D op de native laag met EGL, GLES3 en een SurfaceView. De view ligt boven de pagina, animatie is vloeiender en de accu gaat langer mee.
+
+[1.2.9.7-beta18 · Eén mesh-generator voor beide platformen]
+De Android-dex en de desktop-jar draaien nu dezelfde mesh-klasse en rekenen byte voor byte gelijk. Een echte bug waarbij de helderheid één stap verschoof is meteen opgelost.
+
+[1.2.9.7-beta19 · Offscreen-zelftest voor native rendering]
+Het native pad draait één keer in een offscreen-context voordat het op het scherm komt. Een knop Zelftest natief schrijft precies op welke stap faalde, zonder kabel of logs.
+
+[1.2.9.7-beta20 · Minimale Vulkan-sonde]
+De nieuwe libmctbvk.so tekent niets. Het bewijst alleen dat de keten van NDK naar pagina werkt en meldt de echte Vulkan-apparaatnaam en versie van de telefoon.
+
+[1.2.9.7-beta21 · Nepne 61 fps opgelost, Vulkan-sonde op Windows]
+Op Android verschijnen geen getallen als 61 meer, de Vulkan-sonde bereikt Windows en desktop en Android delen nu dezelfde mogelijkheden.
+
+[1.2.9.7-beta22 · Zelftestpaneel en frameteller]
+Twee problemen opgelost: na de zelftest verscheen niets onder de knop en de frameteller gaf een verkeerde waarde. Op 60Hz-schermen blijft hij rond 59/60.
+
+[1.2.9.7-beta23 · Pixeluitlezing van zelftest gecorrigeerd]
+De laatste stap las de verkeerde framebuffer en meldde een valse fout. Nu leest hij de standaard-framebuffer van de pbuffer, met glFinish aan beide kanten.
+
+[1.2.9.7-beta24 · Ontwikkelaarsopties toegevoegd]
+Geen code aanpassen en geen schakelaars onthouden: de geïnstalleerde versie bepaalt het zelf. Linksonder verschijnt een DEV-knop met omgevingscontrole en debug-HUD.
+
+[1.2.9.7-beta25 · Ontwikkelaarspaneel op het hoofdscherm]
+Het paneel verhuisde uit de chunk-editor naar het hoofdscherm. Logvastlegging, netwerkregistratie en het volgen van langdurige taken zijn toegevoegd.
+
+[1.2.9.7-beta26 · Alleen het debugsysteem]
+De spellogica is ongemoeid, alleen de structuur van het debugpaneel is opgeruimd.
+
+[1.2.9.7-beta27 · Klembordweigering opgelost, paneel naar 22 pagina's]
+De regel ‘klembord geweigerd’ is weg en het ontwikkelaarspaneel groeit van 10 naar 22 pagina's: diagnose, opslag, toegankelijkheid en experimenten.
+
+[1.2.9.7-beta28 · Vulkan ten onrechte rood in diagnose]
+De Vulkan-regel stond rood terwijl het werkte. De controle keek naar het verkeerde en kijkt nu naar de echte apparatenlijst.
+
+[1.2.9.7-beta29 · Seed-zoektool]
+Eerste kaart in het hulpmiddelencentrum: aparte secties voor Bedrock en Java, een seed is verplicht en de structuren en biomen van de gekozen versie worden met kaart getoond.
+
+[1.2.9.7-beta30 · Java tot 1.26.4, 3D hergebruikt chunk-texturen]
+De Java-bovengrens gaat naar 1.26.4 en de 3D-voorbeeldweergave hergebruikt de bloktexturen die de chunk-viewer al ophaalde.
+
+[1.2.9.7-beta31 · Bioomgrootte dichter bij het spel]
+Binnen duizend blok viel het oude ruispatroon uiteen in vijf of zes kleine biomen en veranderde het landschap elke paar stappen. Schaal en drempels van de klimaatruis zijn bijgesteld, biomen zijn nu grote lappen.
+
+[1.2.9.7-beta32 · Elke spelversie met eigen structuren en biomen]
+Niet twee sets maar één per versienummer: de gekozen versie toont alleen wat er echt in zit.
+
+[1.2.9.7-beta33 · Nether, End en buitenste End-eilanden toegevoegd]
+De dimensiekeuze krijgt de Nether, de End en de buitenste End-eilanden, elk met eigen structuren en biomen: End-steden lopen niet meer door de bovenwereld.
+
+[1.2.9.7-beta34 · Visueel en met code bewerken in de app]
+De ontwikkelaarsopties krijgen een pagina: functies bouwen door blokken te verbinden of gewoon code schrijven. Op laden drukken en de app herstart zichzelf in de nieuwe build zonder het systeem te laten crashen.
+
+[1.2.9.7-beta35 · 3D-backend te forceren; Vulkan op Android]
+De ontwikkelaarsopties krijgen een renderpagina: systeem volgen, OpenGL ES 3D forceren (OpenGL 3D op de andere twee) of Vulkan 3D forceren. Op Android is dat een native Vulkan-renderer in C via JNI, op de desktop schakelt ANGLE naar Vulkan. Twee bevestigingen bij het starten vallen veilig terug als de driver weigert.
+
+[1.2.9.7-beta36 · 3D-voorbeeld vult het hele bereik]
+De bemonstering volgt het bereik: 32 chunks tekenen 1024×1024 blokken, tot 4096. Nieuwe knop Doorsnede en schuifregelaar tonen lagen en ertsen; gebaren opnieuw, één vinger draait, twee zoomen.
+
+[1.2.9.7-beta37 · Bouwwerken van buiten en binnen]
+Tik op een kolom om de schil te draaien; Binnen licht het dak en de nabije muren weg, zodat bedden, kisten, werkbanken en spawners zichtbaar zijn. 21 soorten: dorpen, tempels, landhuizen, oude steden, End-steden.
+
+[1.2.9.7-beta38 · Editor die werelden echt aanpast]
+Leeg de chunk of een laag, plaats één blok, vul een laag of sectie en exporteer een nieuwe wereld. Blokken uit de officiële 1907 ID's; opslaan maakt altijd een nieuw bestand en elke wijziging wordt teruggelezen.
+
+[1.2.9.7-beta39 · Java-werelden en commandokennis]
+Java-werelden openen, bewerken en exporteren met Overworld, Nether en End en de indelingen 1.13–1.17 en 1.18+; 1.12 alleen lezen. Nieuw: 83 Java- en 80 Bedrock-commando's met syntaxis en voorbeelden.
+
+[1.2.9.7-beta40 · Kennis wordt een echte sectie]
+Het gereedschapscentrum splitst in Secties en Gereedschap, sectiekaarten krijgen een blauw label en de telling loopt apart; binnenin drie niveaus: thema, editie, inhoud.
+
+[1.2.9.7-beta41 · Kennis als knop op het hoofdscherm]
+Het hoofdscherm heeft vier knoppen en Kennis opent de sectie direct; het gereedschapscentrum heeft weer alleen de 24 offline tools.
+
+[1.2.9.7-beta42 · Voedselkennis en updates schakelen niets meer uit]
+Alle 44 vanilla-voedselitems in 8 groepen met honger, verzadiging, herkomst en effect. De oude fout dat updates functies uitzetten is verholpen en uitgeschakelde extensies komen terug.
+
+[1.2.9.7-beta43 · Schakelaars overleven updates]
+Automatische regelafbreking, thema en taal worden ook in een bestand van de app bewaard en bij het starten teruggelezen; alleen ontbrekende waarden worden aangevuld, nooit overschreven.
+
+[1.2.9.7-beta44 · Sectie wapens en uitrusting]
+49 items in 10 groepen: ingeklapt schade of bescherming, duurzaamheid en herkomst; uitgeklapt aanvalssnelheid, bescherming van alle vier delen, reparatiemateriaal en betoveringen. Bedrock-verschillen zijn gemarkeerd.
+
+[1.2.9.7-beta45 · Vanilla-pictogrammen voor eten en uitrusting]
+Elk item toont een 16×16-pictogram dat tijdens het draaien van de open spiegel van de officiële assets komt; texturen zitten niet in de app, alle 93 namen gecontroleerd met 0 fouten, offline de beginletter.
+
+[1.2.9.7-beta46 · Pictogrammen weer zichtbaar in de kennissectie]
+Beeldservers van 2 naar 7, de binnenlandse spiegel vooraan en dode servers overgeslagen; directe img-tags, zichtbare items eerst, gelijktijdigheid naar 8, melding bovenin als alles faalt.
+
+[1.2.9.7-beta47 · Binnensmonds praten en ruis verholpen]
+Vier gemeten oorzaken verholpen: 3,2 kHz-filter sneed Chinese medeklinkers weg, ademruis liep altijd mee, synthese in één keer liep vast en het volume was te laag. Nu zin voor zin en keuze uit drie spraakmotoren.

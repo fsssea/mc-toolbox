@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+Gom đủ 35 bản thử nội bộ: tra seed kèm xem trước 3D, Java tới 1.26.4, cấu trúc và quần xã theo từng phiên bản, chiều Nether và End, sửa tính năng ngay trong ứng dụng và backend 3D chuyển được.
+
+[1.2.9.5-beta1 · Sửa nút quay lại và cuộn tài liệu]
+Sửa hai phản hồi: mở tài liệu xong không có nút quay lại, và nhiều tài liệu trên cùng màn hình không cuộn được. Hai rủi ro ẩn phía sau cũng được chặn. Android và Windows lúc đó chưa chạy thử trên máy thật.

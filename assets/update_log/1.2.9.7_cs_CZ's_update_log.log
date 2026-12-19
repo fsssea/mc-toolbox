@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 interních bet v jedné verzi: 3D hledání seedu s pohledem na struktury zvenku i zevnitř, editor chunků, který opravdu přepisuje uložené světy (db Bedrocku a region Javy), sekce vanilla znalostí na hlavní obrazovce (příkazy, jídlo, zbraně a výbava), kompletní rozhraní ve 33 jazycích a přestavěný hlasový engine.
+
+[1.2.9.7-beta3 · Hledání seedu a skutečné 3D v editoru chunků]
+Po otevření světa je hned vidět seed a prozkoumaná oblast, navíc skutečný 3D náhled: 16 chunků naskládaných do pevného blokového světa, tažením otáčíte, přiblížíte až na texturu každého bloku a odříznutím terénu uvidíte jeskyně pod ním.
+
+[1.2.9.7-beta4 · Vlastní osvětlovací engine LumenTrail v0.1]
+3D náhled dostal vlastní osvětlovací engine: směr slunce, denní doba i vrhání stínů jsou nastavitelné a konfigurace osvětlení lze importovat.
+
+[1.2.9.7-beta5 · Hledání textur a snímková frekvence na slabých zařízeních]
+Tři záložní úrovně hledání textur: číst blocks.json, rozpoznat podle názvu souboru a přibližně párovat v manifestu. Slabá zařízení dostala adaptivní rozlišení, stíny se počítají jednou.
+
+[1.2.9.7-beta6 · Drobné černé tečky a skvrny v obraze]
+Rozptýlené tmavé tečky v 3D náhledu vznikaly ztracenými plochami při vykreslování. Toto sestavení opravuje jen to.
+
+[1.2.9.7-beta7 · Textury zaseknuté na 0/42]
+V telefonech se nenačetla žádná skutečná textura, každý blok skončil u náhradní barvy. Toto sestavení přidává nativní vstup Androidu „Najít vanilla“, který čte textury přímo z balíčku hry.
+
+[1.2.9.7-beta8 · Volnější rozpoznávání obalů]
+Některé balíčky skrývají textury v obalech a předchozí sestavení rozbalilo jen malou část. Rozpoznávání je volnější, staré mezipaměti se zahazují a tlačítko Diagnostika ukáže, co se přečetlo.
+
+[1.2.9.7-beta9 · Textury rozpoznané podle obsahu, ne názvu]
+Místo hádání podle názvu rozhodují první bajty, zda je položka PNG nebo JSON. Vše pod textures/ nebo bez přípony se čte nejdřív. Mezipaměť přechází na v4 a rozhraní ukazuje, kolik obalů se otevřelo.
+
+[1.2.9.7-beta10 · Libovolný soubor jako balíček textur]
+Soubory .apk byly v Androidu šedé. Protože apk je jen zip, teď lze vybrat jakýkoli soubor. Při nule shod se diagnostika otevře sama.
+
+[1.2.9.7-beta11 · Podpora paketů o velikosti gigabajtů]
+Limit 600 MB zmizel. Textury se vybírají při rozbalování, v paměti je vždy jen jeden obrázek, takže balíček nad 1 GB nic nepřeteče.
+
+[1.2.9.7-beta12 · Každý obal v logu]
+Diagnostika zapíše název, velikost a počet vytažených položek každého obalu. Při dvou a méně shodách se otevře sama.
+
+[1.2.9.7-beta13 · Obaly .brarchive rozbaleny]
+Mojang skrývá textury v binárních obalech .brarchive. Toto sestavení formát rozpozná, vytáhne obsah a složí původní složky. Šest obrázků se načítá paralelně, přepínání pohledu neškube.
+
+[1.2.9.7-beta14 · Vanilla textury stahovány nativně]
+Stránka otevřená z místního souboru má pro WebView neprůhledný původ, takže stahování napříč doménami se blokuje a hlásí „žádná síť“. Stahování jde nyní přes nativní HTTP se zdrojem dostupným z pevninské Číny.
+
+[1.2.9.7-beta15 · Prázdné chunky se už nekreslí]
+Uložení mělo jen 297 chunků roztroušených v téměř prázdné oblasti a náhled kreslil i prázdná místa. Teď se kreslí jen chunky s daty a snímková frekvence je zpět.
+
+[1.2.9.7-beta16 · Volitelné profily kvality]
+Byl jen jeden automatický režim a fungoval pouze se zapnutým osvětlením. Teď jsou nízká, standardní a vysoká, rozlišení samo klesá při ztrátě snímků a funguje i bez osvětlení.
+
+[1.2.9.7-beta17 · Nativní renderer v dexu]
+Nová třída GlNative kreslí 3D nativně přes EGL, GLES3 a SurfaceView. Pohled leží nad stránkou, animace je plynulejší a baterie vydrží déle.
+
+[1.2.9.7-beta18 · Jeden generátor sítě pro obě platformy]
+Androidí dex a desktopový jar nyní běží stejnou třídu sítě a počítají bajt po bajtu stejně. Zároveň byl opraven skutečný bug, kdy jas ujížděl o jeden stupeň.
+
+[1.2.9.7-beta19 · Offscreen samotest nativního vykreslování]
+Nativní cesta se před zobrazením jednou spustí v offscreen kontextu. Tlačítko Nativní samotest vypíše, který krok selhal, bez kabelu a čtení logů.
+
+[1.2.9.7-beta20 · Minimální Vulkan sonda]
+Nová libmctbvk.so nic nekreslí. Jen dokazuje, že řetěz od NDK ke stránce funguje, a hlásí skutečný název a verzi Vulkan zařízení telefonu.
+
+[1.2.9.7-beta21 · Falešných 61 fps opraveno, Vulkan sonda ve Windows]
+Na Androidu se už neobjevují čísla jako 61, Vulkan sonda dorazila do Windows a desktop a Android mají nyní stejné možnosti.
+
+[1.2.9.7-beta22 · Panel samotestu a počítadlo snímků]
+Opraveny dvě věci: po samotestu se pod tlačítkem nic neobjevilo a počítadlo snímků ukazovalo špatně. Na 60Hz displejích drží 59/60.
+
+[1.2.9.7-beta23 · Opraveno čtení pixelů v samotestu]
+Poslední krok četl špatný framebuffer a hlásil falešnou chybu. Nyní čte výchozí framebuffer pbufferu, s glFinish po obou stranách.
+
+[1.2.9.7-beta24 · Přidány možnosti pro vývojáře]
+Bez úprav kódu a bez pamatování přepínačů: nainstalovaná verze to pozná sama. Vlevo dole se objeví tlačítko DEV s kontrolou prostředí a ladicím HUD.
+
+[1.2.9.7-beta25 · Panel vývojáře na hlavní obrazovce]
+Panel se přesunul z editoru chunků na hlavní obrazovku. Přibyl sběr logů, záznam sítě a sledování dlouhých úloh.
+
+[1.2.9.7-beta26 · Pouze ladicí systém]
+Herní logika zůstala nedotčena, jen se srovnala struktura ladicího panelu.
+
+[1.2.9.7-beta27 · Odmítnutí schránky opraveno, panel na 22 stránek]
+Řádek „schránka odmítnuta” zmizel a panel vývojáře roste z 10 na 22 stránek: diagnostika, úložiště, přístupnost a experimenty.
+
+[1.2.9.7-beta28 · Vulkan chybně označen v diagnostice]
+Řádek Vulkan byl červený, i když fungoval. Kontrola četla špatnou věc a nyní se dívá na skutečný seznam zařízení.
+
+[1.2.9.7-beta29 · Nástroj hledání seedu]
+První karta v centru nástrojů: oddělené sekce Bedrock a Java, seed je povinný a struktury a biomy zvolené verze se vypíší s mapou.
+
+[1.2.9.7-beta30 · Java do 1.26.4, 3D používá textury chunků]
+Strop Javy se zvedá na 1.26.4 a 3D náhled znovu používá textury bloků, které už prohlížeč chunků získal.
+
+[1.2.9.7-beta31 · Velikost biomů blíž hře]
+Na tisíci blocích se starý šum dělil na pět šest drobných biomů a terén se měnil každých pár kroků. Měřítko a prahy klimatického šumu byly přenastaveny, biomy nyní tvoří velké plochy.
+
+[1.2.9.7-beta32 · Každá verze hry s vlastními strukturami a biomy]
+Ne dvě sady, ale jedna na číslo verze: zvolená verze ukáže jen to, co skutečně obsahuje.
+
+[1.2.9.7-beta33 · Přidán Nether, End a vnější End ostrovy]
+Výběr dimenze dostal Nether, End a vnější End ostrovy, každý s vlastními strukturami a biomy: města Endu se už nemíchají s horním světem.
+
+[1.2.9.7-beta34 · Vizuální i kódové úpravy v aplikaci]
+Možnosti pro vývojáře dostaly stránku: sestavovat funkce propojováním bloků nebo psát čistý kód. Po stisku načíst se aplikace sama restartuje do nové verze, aniž by shodila systém.
+
+[1.2.9.7-beta35 · 3D backend lze vynutit; Vulkan na Androidu]
+Možnosti pro vývojáře dostaly stránku vykreslování: podle systému, vynutit OpenGL ES 3D (na dalších dvou OpenGL 3D) nebo vynutit Vulkan 3D. Na Androidu jde o nativní Vulkan renderer psaný v C přes JNI, na počítači ANGLE přepne na Vulkan. Dvě potvrzení při startu se bezpečně vrátí, pokud ovladač odmítne.
+
+[1.2.9.7-beta36 · 3D náhled vyplní celý rozsah]
+Vzorkování sleduje rozsah: 32 chunků kreslí 1024×1024 bloků, až 4096. Nové tlačítko Řez a posuvník ukážou vrstvy a rudy; gesta předělána.
+
+[1.2.9.7-beta37 · Struktury zvenku i zevnitř]
+Klepněte na sloupec a otáčejte pláštěm; Uvnitř zvedne střechu a odstraní blízké stěny, takže jsou vidět postele, truhly, pracovní stoly a spawnery. 21 typů včetně vesnic, chrámů, sídel a starověkých měst.
+
+[1.2.9.7-beta38 · Editor, který svět opravdu mění]
+Vymažte chunk nebo vrstvu, položte blok, vyplňte vrstvu či sekci a exportujte nový svět. Bloky z 1907 oficiálních ID; uložení vždy do nového souboru a každá změna se čte zpět.
+
+[1.2.9.7-beta39 · Světy Javy a znalost příkazů]
+Světy Javy lze otevřít, upravit a exportovat s Overworld, Nether a End a formáty 1.13–1.17 i 1.18+; 1.12 jen čtení. Přidáno 83 příkazů Javy a 80 Bedrocku s příklady.
+
+[1.2.9.7-beta40 · Znalosti jako skutečná sekce]
+Centrum nástrojů se dělí na Sekce a Nástroje, karty sekcí mají modrý štítek a počty jsou oddělené; uvnitř tři úrovně: téma, edice, obsah.
+
+[1.2.9.7-beta41 · Znalosti jako tlačítko na hlavní obrazovce]
+Hlavní obrazovka má čtyři tlačítka a Znalosti otevřou sekci přímo; centrum nástrojů má zpět jen 24 offline nástrojů.
+
+[1.2.9.7-beta42 · Znalosti o jídle a konec vypínání funkcí]
+44 vanilla potravin v 8 skupinách s hladem, sytostí, zdrojem a efektem. Opravena stará chyba, kdy aktualizace vypínala funkce; vypnutá rozšíření se vracejí.
+
+[1.2.9.7-beta43 · Nastavení přežijí aktualizace]
+Zalamování, téma a jazyk se ukládají i do souboru aplikace a čtou při startu; doplňuje se jen chybějící, nic se nepřepisuje.
+
+[1.2.9.7-beta44 · Sekce zbraní a výbavy]
+49 předmětů v 10 skupinách: sbalené ukáže poškození či ochranu, výdrž a zdroj; rozbalené rychlost útoku, ochranu čtyř částí, opravu a enchanty.
+
+[1.2.9.7-beta45 · Vanilla ikony pro jídlo a výbavu]
+Každá položka má ikonu 16×16 načítanou za běhu z otevřeného zrcadla oficiálních zdrojů; textury nejsou v balíčku, 93 názvů ověřeno bez 404.
+
+[1.2.9.7-beta46 · Ikony v sekci znalostí znovu vidět]
+Zdrojů obrázků z 2 na 7, domácí zrcadlo první, mrtvé se přeskakují; přímé tagy img, viditelné první, souběžnost na 8.
+
+[1.2.9.7-beta47 · Nezřetelná řeč a šum opraveny]
+Čtyři změřené příčiny: filtr 3,2 kHz odřezával souhlásky, dechový šum hrál pořád, syntéza najednou zasekla telefon a hlasitost byla nízká. Nyní věta po větě a volba hlasového enginu.

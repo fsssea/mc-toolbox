@@ -1,0 +1,137 @@
+MC Toolbox 1.2.9.7 update log
+45 wewnętrznych bet w jednej wersji: wyszukiwanie seeda w 3D z widokiem struktur z zewnątrz i wewnątrz, edytor chunków naprawdę przepisujący zapisy (db Bedrocka i region Javy), sekcja wiedzy vanilla na ekranie głównym (komendy, jedzenie, broń i ekwipunek), pełny interfejs w 33 językach i przebudowany silnik mowy.
+
+[1.2.9.7-beta3 · Podgląd seeda i prawdziwe 3D w edytorze chunków]
+Po otwarciu świata widać seed i zbadany obszar, a do tego prawdziwy podgląd 3D: 16 chunków ułożonych w bryłowy świat bloków, przeciąganie obraca, przy maksymalnym zbliżeniu widać teksturę każdego bloku, a ścięcie gruntu odsłania jaskinie.
+
+[1.2.9.7-beta4 · Własny silnik oświetlenia LumenTrail v0.1]
+Podgląd 3D dostaje własny silnik oświetlenia: kierunek słońca, pora dnia i rzucanie cieni są regulowane, można też importować pliki konfiguracji oświetlenia.
+
+[1.2.9.7-beta5 · Wyszukiwanie tekstur i płynność na słabych urządzeniach]
+Trzy poziomy zapasowe przy szukaniu tekstur: czytanie blocks.json, rozpoznawanie po nazwie pliku i dopasowanie przybliżone w manifeście. Słabsze urządzenia dostają adaptacyjną rozdzielczość, cienie liczone są raz, płynność wyraźnie wraca.
+
+[1.2.9.7-beta6 · Drobne czarne punkty i plamy w obrazie]
+Rozproszone ciemne punkty w podglądzie 3D brały się z gubionych ścian podczas renderowania. Ta wersja naprawia tylko to.
+
+[1.2.9.7-beta7 · Naprawa tekstur utkwionych na 0/42]
+Na telefonie nie odczytywano żadnej prawdziwej tekstury, więc każdy blok dostawał kolor zastępczy. Ta wersja dodaje natywne wejście Androida „Znajdź vanilla”, które czyta tekstury wprost z pakietu gry.
+
+[1.2.9.7-beta8 · Luźniejsze wykrywanie kontenerów]
+Niektóre paczki ukrywają tekstury w kontenerach, a poprzednia wersja rozpakowywała tylko część. Wykrywanie jest luźniejsze, stare cache są odrzucane, a przycisk Diagnostyka pokazuje, co odczytano.
+
+[1.2.9.7-beta9 · Tekstury rozpoznawane po zawartości, nie po nazwie]
+Zamiast zgadywać z nazwy, pierwsze bajty decydują, czy wpis to PNG czy JSON. Wszystko pod textures/ lub bez rozszerzenia czytane jest najpierw. Cache trafia do v4, a interfejs pokazuje, ile kontenerów otwarto.
+
+[1.2.9.7-beta10 · Dowolny plik jako paczka tekstur]
+Pliki .apk były wyszarzone w wyborze plików Androida. Skoro apk to zwykły zip, teraz można wybrać dowolny plik. Przy zerze trafień diagnostyka otwiera się sama.
+
+[1.2.9.7-beta11 · Obsługa pakietów wielogigabajtowych]
+Limit 600 MB zniknął. Tekstury wybiera się w trakcie rozpakowywania, w pamięci jest tylko jeden obraz, więc pakiet ponad 1 GB niczego nie przeciąży.
+
+[1.2.9.7-beta12 · Każdy kontener w logu]
+Diagnostyka zapisuje nazwę, rozmiar i liczbę wyciągniętych wpisów każdego kontenera. Przy dwóch lub mniej trafieniach otwiera się sama.
+
+[1.2.9.7-beta13 · Kontenery .brarchive rozpakowane]
+Mojang ukrywa tekstury w binarnych kontenerach .brarchive. Ta wersja rozpoznaje format, wyciąga zawartość i odtwarza oryginalne foldery. Sześć obrazów wczytuje się równolegle, zmiana widoku nie haczy.
+
+[1.2.9.7-beta14 · Tekstury vanilla pobierane natywnie]
+Strona otwarta z pliku lokalnego ma dla WebView nieprzejrzyste pochodzenie, więc pobieranie między domenami jest blokowane i wygląda jak „brak sieci”. Teraz idzie przez natywne HTTP, ze źródła dostępnego z Chin kontynentalnych.
+
+[1.2.9.7-beta15 · Puste chunki nie są już rysowane]
+Zapis miał tylko 297 chunków rozrzuconych po niemal pustym obszarze, a podgląd rysował też puste miejsca. Teraz rysowane są tylko chunki z danymi i płynność wróciła.
+
+[1.2.9.7-beta16 · Wybieralne profile jakości]
+Był tylko jeden tryb automatyczny i działał wyłącznie przy włączonym oświetleniu. Teraz są niski, standardowy i wysoki, rozdzielczość spada sama przy spadkach i działa też bez oświetlenia.
+
+[1.2.9.7-beta17 · Natywny renderer w dex]
+Nowa klasa GlNative rysuje 3D natywnie przez EGL, GLES3 i SurfaceView. Widok leży nad stroną, animacja jest płynniejsza, a bateria trzyma dłużej.
+
+[1.2.9.7-beta18 · Jeden generator siatki na obie platformy]
+Dex Androida i desktopowy jar uruchamiają teraz tę samą klasę siatki i liczą bajt w bajt tak samo. Przy okazji naprawiono prawdziwy błąd: jasność była przesunięta o jeden poziom.
+
+[1.2.9.7-beta19 · Samotest pozaekranowy renderowania natywnego]
+Ścieżka natywna uruchamia się raz w kontekście pozaekranowym przed wyświetleniem. Przycisk Samotest natywny wskazuje dokładnie, który krok zawiódł, bez kabla i czytania logów.
+
+[1.2.9.7-beta20 · Minimalna sonda Vulkan]
+Nowa libmctbvk.so nic nie rysuje. Dowodzi tylko, że łańcuch od NDK do strony działa, i podaje prawdziwą nazwę oraz wersję urządzenia Vulkan w telefonie.
+
+[1.2.9.7-beta21 · Fałszywe 61 fps naprawione, sonda Vulkan w Windows]
+Na Androidzie nie pojawiają się już liczby typu 61, sonda Vulkan trafiła do Windows, a desktop i Android mają teraz ten sam zestaw możliwości.
+
+[1.2.9.7-beta22 · Panel samotestu i licznik klatek]
+Naprawiono dwie rzeczy: po samoteście nic nie pojawiało się pod przyciskiem i licznik klatek kłamał. Na ekranach 60 Hz trzyma 59/60.
+
+[1.2.9.7-beta23 · Poprawiony odczyt pikseli w samoteście]
+Ostatni krok czytał niewłaściwy framebuffer i zgłaszał fałszywy błąd. Teraz czyta domyślny framebuffer pbuffer, z glFinish po obu stronach.
+
+[1.2.9.7-beta24 · Dodano opcje deweloperskie]
+Bez zmian w kodzie i bez zapamiętywania przełączników: zainstalowana wersja sama rozpoznaje. W lewym dolnym rogu pojawia się przycisk DEV z kontrolą środowiska i HUD-em debugowania.
+
+[1.2.9.7-beta25 · Panel deweloperski na ekranie głównym]
+Panel wyszedł z edytora chunków na ekran główny. Dodano przechwytywanie logów, zapis sieci i obserwację długich zadań.
+
+[1.2.9.7-beta26 · Tylko system debugowania]
+Logika gry nietknięta, uporządkowano jedynie strukturę panelu debugowania.
+
+[1.2.9.7-beta27 · Odmowa schowka naprawiona, panel na 22 strony]
+Linia „schowek odrzucony” zniknęła, a panel deweloperski rośnie z 10 do 22 stron: diagnostyka, pamięć, dostępność i eksperymenty.
+
+[1.2.9.7-beta28 · Vulkan błędnie oznaczony w diagnostyce]
+Linia Vulkan była czerwona, choć działała. Sprawdzenie czytało niewłaściwe dane, teraz patrzy na rzeczywistą listę urządzeń.
+
+[1.2.9.7-beta29 · Narzędzie wyszukiwania seeda]
+Pierwsza karta w centrum narzędzi: osobne sekcje Bedrock i Java, seed jest wymagany, a struktury i biomy wybranej wersji są listowane wraz z mapą.
+
+[1.2.9.7-beta30 · Java do 1.26.4, 3D używa tekstur chunków]
+Limit Java wzrasta do 1.26.4, a podgląd 3D używa tekstur bloków już pobranych przez przeglądarkę chunków, bez tworzenia drugiego zestawu.
+
+[1.2.9.7-beta31 · Rozmiar biomów bliższy grze]
+Na tysiącu bloków stary szum dawał pięć lub sześć drobnych biomów i teren zmieniał się co kilka kroków. Skalę i progi szumu klimatycznego przestrojono, biomy tworzą teraz duże obszary.
+
+[1.2.9.7-beta32 · Każda wersja gry z własnymi strukturami i biomami]
+Nie dwa zestawy, ale po jednym na numer wersji: wybrana wersja pokazuje tylko to, co naprawdę zawiera.
+
+[1.2.9.7-beta33 · Dodano Nether, End i zewnętrzne wyspy]
+W wyborze wymiaru pojawiły się Nether, End i zewnętrzne wyspy, każdy z własnymi strukturami i biomami: miasta Endu nie mieszają się już ze światem górnym.
+
+[1.2.9.7-beta34 · Edycja wizualna i kodem w aplikacji]
+Opcje deweloperskie zyskują stronę: budowanie funkcji z klocków albo pisanie czystego kodu. Po naciśnięciu wczytaj aplikacja sama się restartuje do nowej wersji i nie wywala systemu.
+
+[1.2.9.7-beta35 · Backend 3D można wymusić; Vulkan na Androidzie]
+Opcje deweloperskie zyskują stronę renderowania: zgodnie z systemem, wymuś OpenGL ES 3D (na pozostałych dwóch OpenGL 3D) lub wymuś Vulkan 3D. Na Androidzie to natywny renderer Vulkan napisany w C przez JNI, na komputerze ANGLE przełącza się na Vulkan. Dwie confirmacje przy starcie bezpiecznie wracają, gdy sterownik odmówi.
+
+[1.2.9.7-beta36 · Podgląd 3D wypełnia cały zakres]
+Próbkowanie idzie za zakresem: 32 chunki to 1024×1024 bloków, do 4096. Nowy przycisk Przekrój i suwak pokazują warstwy i rudy; gesty przebudowane.
+
+[1.2.9.7-beta37 · Struktury z zewnątrz i od środka]
+Dotknij kolumny, by obracać skorupę; Wnętrze podnosi dach i usuwa bliskie ściany, odsłaniając łóżka, skrzynie, stoły i spawnery. 21 typów, m.in. wioski, świątynie, rezydencje, starożytne miasta.
+
+[1.2.9.7-beta38 · Edytor naprawdę zmieniający zapis]
+Wyczyść chunk lub warstwę, postaw blok, wypełnij warstwę lub sekcję i wyeksportuj nowy zapis. Bloki z 1907 oficjalnych ID; zapis zawsze do nowego pliku, każda zmiana odczytywana i sprawdzana.
+
+[1.2.9.7-beta39 · Zapis Javy i wiedza o komendach]
+Zapisy Javy otwierają się, edytują i eksportują z Overworld, Nether i End oraz formatami 1.13–1.17 i 1.18+; 1.12 tylko odczyt. Dodano 83 komendy Javy i 80 Bedrocka z przykładami.
+
+[1.2.9.7-beta40 · Wiedza staje się osobną sekcją]
+Centrum narzędzi dzieli się na Sekcje i Narzędzia, karty sekcji mają niebieską plakietkę, liczniki są osobne; w środku trzy poziomy: temat, edycja, treść.
+
+[1.2.9.7-beta41 · Wiedza jako przycisk na ekranie głównym]
+Na ekranie głównym są cztery przyciski, a Wiedza otwiera sekcję wprost; centrum narzędzi wraca do 24 narzędzi offline.
+
+[1.2.9.7-beta42 · Wiedza o jedzeniu i koniec wyłączania funkcji]
+44 produkty vanilla w 8 grupach z głodem, nasyceniem, źródłem i efektem. Naprawiono stary błąd wyłączania funkcji po aktualizacji; wyłączone rozszerzenia wracają.
+
+[1.2.9.7-beta43 · Ustawienia przeżywają aktualizacje]
+Zawijanie wierszy, motyw i język zapisują się też w pliku aplikacji i są czytane przy starcie; uzupełniane są tylko braki, bez nadpisywania.
+
+[1.2.9.7-beta44 · Sekcja broni i ekwipunku]
+49 przedmiotów w 10 grupach: zwinięte pokazuje obrażenia lub ochronę, trwałość i źródło; rozwinięte szybkość ataku, ochronę czterech części, naprawę i zaklęcia.
+
+[1.2.9.7-beta45 · Ikony vanilla dla jedzenia i ekwipunku]
+Każdy wpis ma ikonę 16×16 pobieraną w czasie działania z otwartego lustra oficjalnych zasobów; tekstur nie ma w pakiecie, 93 nazwy sprawdzone bez 404.
+
+[1.2.9.7-beta46 · Ikony znowu widoczne w sekcji wiedzy]
+Źródła obrazów z 2 do 7, krajowe lustro pierwsze, martwe pomijane; bezpośrednie tagi img, widoczne najpierw, równoległość do 8.
+
+[1.2.9.7-beta47 · Bełkotliwa mowa i szum naprawione]
+Cztery zmierzone przyczyny: filtr 3,2 kHz odcinał spółgłoski, szum oddechu grał ciągle, synteza całości zawieszała telefon,głośność zbyt niska. Teraz zdanie po zdaniu i wybór silnika mowy.

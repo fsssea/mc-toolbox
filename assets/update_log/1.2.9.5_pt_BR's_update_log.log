@@ -1,0 +1,5 @@
+MC Toolbox 1.2.9.5 update log
+As 35 versões de teste internas reunidas: busca de seed com prévia 3D, Java até 1.26.4, estruturas e biomas por versão, dimensões do Nether e do End, edição de funções no app e backend 3D alternável.
+
+[1.2.9.5-beta1 · Botão voltar e rolagem de documentos corrigidos]
+Dois relatos corrigidos: sem botão voltar após abrir um documento, e vários documentos na mesma tela não rolavam. Os dois riscos por trás disso também foram fechados. Android e Windows não foram testados em aparelho real na época.

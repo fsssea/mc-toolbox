@@ -7,7 +7,7 @@ h1{font-size:19px;margin:0 0 4px;letter-spacing:.5px}
 h3{font-size:14.5px;margin:18px 0 8px;color:var(--h3)}
 main{padding:0 12px}
 .banner{display:none;margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--errbg);border:1px solid var(--errbd);color:var(--errtx);font-size:13px}
-.picker{position:relative}
+.picker{position:relative;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button{background:var(--btnbg);border:1px solid var(--btnbd);color:var(--btntx);font-size:13px;padding:9px 13px;border-radius:9px}
 button:active{background:var(--btnact)}
 button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
@@ -229,6 +229,7 @@ header{position:static;padding:14px 14px 0}
 .legenditem i{width:10px;height:10px;border-radius:2px;display:inline-block}
 
 .toolgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:10px 0}
+
 .toolcard{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px;color:var(--bright)}
 .toolcard b{font-size:13px}
 .toolcard span{font-size:11px;color:var(--muted3);line-height:1.4}
