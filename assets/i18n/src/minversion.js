@@ -1,19 +1,19 @@
 /*
- * 最低可用游戏版本估算
+ * Minimum supported game version estimation
  *
- * 附加包：取下面几项里最高的一个
- *   - manifest 的 min_engine_version（作者自己填的，常常偏低，只作参考）
- *   - 脚本 API：@minecraft/server 模块版本 → 首次正式提供它的游戏版本（官方对照表）
- *     使用 -beta 版本时，只能在对应的那一个游戏版本里开启“测试版 API”运行
- *   - items / blocks / entities 等文件的 format_version：游戏不加载 format_version 比自身新的文件
- * 存档：level.dat 的 MinimumCompatibleClientVersion（游戏自己写的，最准确）
+ * Add-on: take the highest of the following
+ * - the manifest's min_engine_version (author-supplied, often too low, for reference only)
+ * - script API: the @minecraft/server module version -> the game version that first shipped it (official mapping)
+ * With -beta versions the "beta APIs" experiment must be enabled and only the matching game version can run it
+ * - format_version of items / blocks / entities files: the game does not load files newer than itself
+ * Saves: MinimumCompatibleClientVersion in level.dat (written by the game, the most accurate source)
  */
 (function (NS) {
     'use strict';
 
-    // @minecraft/server 稳定版 → 游戏版本
-    // 1.0.0 ~ 1.17.0 来自官方文档 Script Versioning；之后按每个正式版 +1 推算，
-    // 已用文档里的 rc / beta 标签核对（如 2.2.0-beta.1.21.100-preview、2.12.0-beta.1.26.60-preview）
+    // @minecraft/server stable version -> game version
+    // 1.0.0 to 1.17.0 come from the official Script Versioning docs; later ones increment by one per stable release,
+    // cross-checked against the rc / beta tags in the docs (2.2.0-beta.1.21.100-preview, 2.12.0-beta.1.26.60-preview, ...)
     const SERVER_STABLE = [
         ['1.0.0', '1.19.70'], ['1.1.0', '1.19.80'], ['1.2.0', '1.20.0'], ['1.3.0', '1.20.10'], ['1.4.0', '1.20.20'],
         ['1.5.0', '1.20.30'], ['1.6.0', '1.20.40'], ['1.7.0', '1.20.50'], ['1.8.0', '1.20.60'], ['1.9.0', '1.20.70'],
@@ -30,20 +30,20 @@
         return m ? [Number(m[1]), Number(m[2] || 0), Number(m[3] || 0)] : null;
     }
     function cmp(a, b) {
-        // 26.10 这种新编号统一成 1.26.10 再比较
+        // New-style numbers such as 26.10 are normalised to 1.26.10 before comparing
         const n = (v) => (v[0] >= 26 && v[0] < 100) ? [1, v[0], v[1]] : v;
         a = n(a); b = n(b);
         for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i];
         return 0;
     }
-    /** 显示：1.26.10 → 26.10；1.21.90 → 1.21.90 */
+    /* * Display: 1.26.10 -> 26.10; 1.21.90 -> 1.21.90 */
     function label(v) {
         if (!v) return '';
         if (v[0] === 1 && v[1] >= 26) return `${v[1]}.${v[2]}`;
         return v.join('.');
     }
 
-    /** 脚本模块依赖 → { game, beta, newer } */
+    /* * Script module dependency -> { game, beta, newer } */
     function serverModuleGame(version) {
         const s = String(version || '').trim();
         const mv = parse(s);
@@ -52,19 +52,19 @@
         const idx = SERVER_STABLE.findIndex(([m]) => cmp(m, mv) === 0);
         if (!beta) {
             if (idx >= 0) return { game: SERVER_STABLE[idx][1] };
-            // 不在表里：比表里最新的还新 → 至少是最新已知版本之后；更旧的小版本取不超过它的最高一项
+            // Not in the table: newer than the newest entry -> at least past the newest known version; an older minor picks the highest entry not above it
             const last = SERVER_STABLE[SERVER_STABLE.length - 1];
             if (cmp(mv, last[0]) > 0) return { game: last[1], newer: true };
             let best = null;
             for (const [m, g] of SERVER_STABLE) if (cmp(m, mv) <= 0) best = g;
             return best ? { game: best } : null;
         }
-        // X.Y.0-beta 出现在 X.(Y-1).0 正式发布的那个游戏版本里（2.0.0-beta → 1.19.0 → 1.21.80）
+        // X.Y.0-beta ships in the game version released as X.(Y-1).0 (2.0.0-beta -> 1.19.0 -> 1.21.80)
         let prev = null;
         for (const [m, g] of SERVER_STABLE) if (cmp(m, mv) < 0) prev = g;
         if (!prev) return null;
         const last = SERVER_STABLE[SERVER_STABLE.length - 1];
-        // 比“最新稳定版 +1”还新的测试版：表里还没有对应的游戏版本
+        // A beta newer than "latest stable + 1": no matching game version in the table yet
         const next = [last[0][0], last[0][1] + 1, 0];
         return { game: prev, beta: true, newer: cmp(mv, next) > 0 };
     }
@@ -77,14 +77,14 @@
         const basis = [];
         let best = null, beta = null;
         const bump = (v, b) => { basis.push(b); if (v && (!best || cmp(v, best) > 0)) best = v; };
-        // min_engine_version：取最高的一个
+        // min_engine_version: take the highest one
         let eng = null, engFile = '';
         for (const { path, manifest } of manifests) {
             const v = manifest && manifest.header && parse(manifest.header.min_engine_version);
             if (v && (!eng || cmp(v, eng) > 0)) { eng = v; engFile = path; }
         }
         if (eng) bump(eng, { k: 'engine', v: label(eng), file: engFile });
-        // 脚本 API
+        // Script API
         let scr = null, scrMod = '', scrNewer = false;
         for (const { path, manifest } of manifests) {
             for (const d of (manifest && manifest.dependencies) || []) {
@@ -109,7 +109,7 @@
     }
 
     /**
-     * 可能的版本上限：查找已知在新版本里失效的写法（只做提示）
+     * Possible upper bound: look for patterns known to break in newer versions (advisory only)
      * @param {{manifests:{path:string,manifest:object}[], files:{file:string, kind:string, data:object}[]}} input
      * @returns {{v:number[], label:string, why:string, files:string[]}[]}
      */
@@ -121,7 +121,7 @@
             if (!e) { e = { v, label: label(v), why, files: [] }; out.push(e); }
             if (file && !e.files.includes(file)) e.files.push(file);
         };
-        // 1. 旧脚本模块名（mojang-minecraft 等）：改名为 @minecraft/server 后新版本不再识别
+        // 1. Old script module names (mojang-minecraft, ...) were renamed to @minecraft/server and are no longer recognised
         for (const { path, manifest } of manifests) {
             for (const d of (manifest && manifest.dependencies) || []) {
                 if (d && typeof d.module_name === 'string' && /^mojang-(minecraft|gametest|minecraft-ui|minecraft-server-admin|net)$/.test(d.module_name)) add('1.19.70', `旧脚本模块名 ${d.module_name}（已改名为 @minecraft/*）`, path);
@@ -130,7 +130,7 @@
                 if (m && m.type === 'client_data') add('1.16.200', '早期实验性脚本（client_data / server scripts，已移除）', path);
             }
         }
-        // 2. 假日创作者功能（Holiday Creator Features）：方块 / 物品的 events 与 on_* 事件组件
+        // 2. Holiday Creator Features: block / item events and on_* event components
         const hasOnEvent = (o, d = 0) => {
             if (!o || typeof o !== 'object' || d > 4) return false;
             for (const [k, v] of Object.entries(o)) {
@@ -157,7 +157,7 @@
         return out.sort((a, b) => cmp(a.v, b.v));
     }
 
-    /** level.dat 根复合标签 → { version, label, lastOpened } */
+    /* * level.dat root compound -> { version, label, lastOpened } */
     function estimateWorld(levelCompound) {
         const NBT = NS.NBT;
         const listOf = (name) => {
@@ -173,7 +173,7 @@
         return { version: v, label: label(v), basis: [{ k: min ? 'world' : 'worldLast', v: label(v) }], lastOpened: last ? label(last) : '' };
     }
 
-    /** 合并：存档自带包的要求高于存档本身时补一条依据 */
+    /* * Merge: when the save's own pack requires more than the save itself, add a supporting note */
     function mergeWorld(world, packs) {
         if (!world) return packs;
         if (!packs) return world;
@@ -184,10 +184,10 @@
         return out;
     }
 
-    /** 日志用的说明行 */
+    /* * Explanatory lines used in the log */
     function describe(mv, packVersions) {
         const lines = [];
-        // 同类包只有一个时只写“行为包 / 资源包”，有多个时带上包名区分
+        // Write just "behaviour pack / resource pack" when there is a single pack of that kind; include the pack name when there are several
         const count = {};
         for (const p of packVersions || []) count[p.type] = (count[p.type] || 0) + 1;
         const multi = Object.values(count).some(n => n > 1);

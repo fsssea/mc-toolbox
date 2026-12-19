@@ -1,6 +1,6 @@
 /* ================================================================
- *  栈主的附加包汉化工具 - 界面与 zip 读写
- *  核心逻辑在 src/ 下（与 DOM 无关，可单独测试）
+ * Stack master's add-on localisation tool - UI and zip read/write
+ * Core logic lives under src/ (DOM-free, independently testable)
  * ================================================================ */
 
 const NS = window.AddonI18n;
@@ -29,10 +29,10 @@ const toggleLogBtn = $('toggle-log');
 const summaryEl = $('summary');
 
 // ================================================================
-//  日志 / 进度
+// Log / progress
 // ================================================================
 
-/** 大量逐条记录：日志文件里全部保留，页面只显示前 100 条 */
+/* * Batching: the log file keeps every entry, the page only shows the first 100 */
 function logMany(items, fmt, type = 'warn') {
     const SHOW = 100;
     items.forEach((u, i) => {
@@ -43,7 +43,7 @@ function logMany(items, fmt, type = 'warn') {
     if (items.length > SHOW) log(`……另有 ${items.length - SHOW} 条未在页面显示（见“下载日志”或下方编辑器 / 翻译表）`, type);
 }
 
-// 日志：先攒起来，每帧最多写一次页面（上万行时逐行写会卡死，手机上尤其明显）
+// Logging: buffer entries and write to the page at most once per frame (writing line by line freezes the UI on tens of thousands of lines, especially on phones)
 let logQueue = [];
 let logFlushScheduled = false;
 function flushLog() {
@@ -58,12 +58,12 @@ function flushLog() {
     }
     logQueue = [];
     logEl.appendChild(frag);
-    // 页面上最多保留 3000 行，完整内容在“下载日志”里
+    // Keep at most 3000 lines on the page; the full content goes into "Download log"
     while (logEl.childNodes.length > 3000) logEl.removeChild(logEl.firstChild);
     logEl.scrollTop = logEl.scrollHeight;
 }
 function log(msg, type = 'info') {
-    // 日志在代码里按简体中文写，按当前界面语言翻译后显示 / 写入下载的日志
+    // Logs are written in Simplified Chinese in code, then translated to the current UI language for display and for the downloaded file
     if (NS.LogI18n) msg = NS.LogI18n.tr(msg, NS.UI.lang);
     const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
     state.logContent += line + '\n';
@@ -82,13 +82,13 @@ function setProgress(percent, key, ...args) {
     if (key) { progressKey = [key, ...args]; progressText.textContent = NS.UI.t(key, ...args); }
 }
 
-/** 挂载编辑器并记住参数，切换界面语言时重新渲染（编辑内容保存在会话里，不会丢） */
+/* * Mount the editor and remember its parameters; re-render when the UI language changes (edited content lives in the session and is not lost) */
 function mountEditor(...args) {
     state.editorArgs = args;
     NS.mountWorldEditor(...args);
 }
 
-/** 固定说明里的词语按界面语言显示（玩家文字不动） */
+/* * Fixed strings in the guide follow the UI language (player text is left untouched) */
 const TR = (x) => (NS.LogI18n && NS.LogI18n.term ? NS.LogI18n.term(x) : x);
 
 function escapeHtml(s) {
@@ -96,7 +96,7 @@ function escapeHtml(s) {
 }
 
 // ================================================================
-//  zip 文件系统适配
+// zip filesystem shim
 // ================================================================
 
 class ZipFS {
@@ -139,7 +139,7 @@ class ZipFS {
     }
 }
 
-/** 把压缩包内嵌套的 .mcpack / .mcaddon 解压成文件夹 */
+/* * Unpack nested .mcpack / .mcaddon archives into folders */
 async function extractInnerPacks(zip) {
     let extracted = 0;
     for (let depth = 0; depth < 5; depth++) {
@@ -150,7 +150,7 @@ async function extractInnerPacks(zip) {
                 const innerZip = await JSZip.loadAsync(await zip.files[packPath].async('uint8array'));
                 const baseDir = packPath.replace(/\.[^.]+$/, '');
                 const paths = Object.keys(innerZip.files).filter(p => !innerZip.files[p].dir).map(p => p.replace(/\\/g, '/'));
-                // 只有一个顶层文件夹时去掉它
+                // Drop the wrapper when there is only a single top-level folder
                 let strip = '';
                 const tops = new Set(paths.map(p => p.split('/')[0]));
                 if (tops.size === 1 && paths.every(p => p.includes('/'))) strip = [...tops][0] + '/';
@@ -172,7 +172,7 @@ async function extractInnerPacks(zip) {
 }
 
 // ================================================================
-//  模式：附加包 / 世界存档
+// Mode: add-on / world save
 // ================================================================
 
 let mode = 'addon';
@@ -187,7 +187,7 @@ function setMode(m) {
 document.querySelectorAll('.mode-tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
 // ================================================================
-//  选项
+// Options
 // ================================================================
 
 function readOptions() {
@@ -206,7 +206,7 @@ function readOptions() {
         removeSameAddon: $('opt-same').checked,
         includeHiddenItems: $('opt-hidden').checked,
         removeJunkLang: $('opt-junk').checked,
-        // 固定写入简体中文：只在简体中文界面提供
+        // Force Simplified Chinese output: offered in the Simplified Chinese UI only
         bakeZh: NS.UI.lang === 'zh_CN' && $('opt-bake').checked,
         bakeLang: NS.UI.lang === 'zh_CN' && $('opt-bake').checked ? state.bakeLang || null : null,
         fillMissing: $('opt-fill').checked,
@@ -216,7 +216,7 @@ function readOptions() {
 }
 
 // ================================================================
-//  结果摘要
+// Result summary
 // ================================================================
 
 function renderSummary(res) {
@@ -259,7 +259,7 @@ function renderSummary(res) {
     summaryEl.hidden = false;
 }
 
-/** 包版本号与最低可用版本：放在日志最后 */
+/* * Pack version and minimum supported version: written at the end of the log */
 function logVersions(s) {
     if (!NS.MinVersion || !s) return;
     for (const line of NS.MinVersion.describe(s.minVersion, s.packVersions)) log(line, /⚠/.test(line) ? 'warn' : 'info');
@@ -275,7 +275,7 @@ function worldSummary(session) {
     };
 }
 
-/** 单独的 .mcstructure：打开为编辑会话 */
+/* * Standalone .mcstructure: opened as an editing session */
 async function processStructure(file) {
     if (mode !== 'world') { setMode('world'); log('结构文件在“世界存档”页面处理'); }
     const session = await NS.openStructure(file.name, new Uint8Array(await file.arrayBuffer()), readOptions(), (m, t) => log(m, t || 'info'));
@@ -293,11 +293,11 @@ async function processStructure(file) {
     downloadLogBtn.disabled = downloadResultBtn.disabled = downloadWorkbookBtn.disabled = false;
 }
 
-/** 存档 / 结构：按当前（含手动修改的）状态生成文件 */
+/* * Save / structure: files are produced from the current state, including manual edits */
 async function buildWorldOutputs() {
     if (state.resultBlob && state.workbookBlob) return;
     if (!state.fs) {
-        // 结构文件：输出 zip = 改好的 .mcstructure + 翻译资源包 .mcpack
+        // Structure output: a zip with the edited .mcstructure plus a translation resource pack (.mcpack)
         setProgress(90, 'generating');
         const res = await state.session.build();
         const out = new JSZip();
@@ -330,10 +330,10 @@ async function buildWorldOutputs() {
 }
 
 // ================================================================
-//  主流程
+// Main flow
 // ================================================================
 
-// 页面各脚本文件版本不一致（通常是浏览器缓存）时，提示强制刷新
+// Warn and force a refresh when the page scripts have mismatched versions (usually browser cache)
 const REQUIRED = ['ExtractContext', 'runPipeline', 'processScript', 'collectTranslationGroups', 'collectUiVarUsage', 'translateCommand', 'regexPhrases', 'runWorldPipeline', 'openStructure', 'convertStructureBytes', 'makeAddonStructureSession', 'makeAddonManualSession', 'mountWorldEditor', 'collectParamTexts', 'getLangBlacklist'];
 function checkVersion() {
     const missing = REQUIRED.filter(n => typeof NS[n] !== 'function');
@@ -355,7 +355,7 @@ async function processFile(file) {
     summaryEl.hidden = true;
     downloadLogBtn.disabled = downloadResultBtn.disabled = downloadWorkbookBtn.disabled = true;
     setProgress(0, 'loading');
-    // 窄屏是单栏：上传后滚到进度区，免得用户以为没反应
+    // Narrow screens are single-column: scroll to the progress area after upload so users do not think nothing happened
     if (window.innerWidth < 960) document.querySelector('.col-output').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     log(`开始处理: ${file.name}（${(file.size / 1024).toFixed(1)} KB）  工具版本 ${($('app-version') || {}).textContent || ''}`);
@@ -376,7 +376,7 @@ async function processFile(file) {
             baseName: state.originalName,
             onProgress: (r, p) => setProgress(5 + Math.floor(r * 75), 'processing', p.split('/').pop()),
         };
-        // 压缩包里有 level.dat + db/ → 世界存档
+        // A level.dat plus db/ inside the archive means a world save
         const isWorld = fs.list().some(p => /(^|\/)level\.dat$/.test(p)) && fs.list().some(p => /(^|\/)db\/CURRENT$/.test(p));
         if (isWorld && mode !== 'world') { setMode('world'); log('检测到世界存档，已切换到“世界存档”模式'); }
         if (!isWorld && mode === 'world') { setMode('addon'); log('这不是世界存档，已切换到“附加包”模式'); }
@@ -386,7 +386,7 @@ async function processFile(file) {
         state.ext = ext;
         $('nbt-editor').hidden = true;
         if (isWorld) {
-            // 存档：先打开并自动转换（只改内存），可在 NBT 编辑器里继续手动修改，下载时才写出
+            // Save files: open and convert automatically (in memory only); you can keep editing in the NBT editor and files are written on download
             const session = await NS.openWorld(fs, options, (m, t) => log(m, t || 'info'));
             state.session = session;
             logMany(session.ctx.untranslatable, u => `[需人工处理] ${u.file} ${u.where}: ${u.text}`);
@@ -405,7 +405,7 @@ async function processFile(file) {
         const res = await NS.runPipeline(fs, options, (m, t) => log(m, t || 'info'));
         const s = res.summary;
 
-        // “含换行，已写成 \n” 一类提示往往有几百条：页面上只显示一行汇总，明细放进下载的日志
+        // "Held a newline, written as \n" style notices can run to hundreds of lines: show one summary row and put the details in the downloaded log
         const nlWarn = s.warnings.filter(w => / 含换行，已写成 \\n$/.test(w));
         for (const w of s.warnings) if (!nlWarn.includes(w)) log(`⚠ ${w}`, 'warn');
         if (nlWarn.length) {
@@ -415,7 +415,7 @@ async function processFile(file) {
         logMany(res.ctx.untranslatable, u => `[无法本地化] ${u.file} ${u.where}: ${u.text}（${u.reason}）`);
         log(`新增翻译键 ${s.newKeys} 条，包名/描述 ${s.packKeys} 条，修改文件 ${s.processedFiles} 个`);
 
-        // 需人工翻译的文字（结构里的名字、战利品表 set_name、脚本 nameTag……）：显示编辑器，可直接改或导入填好的翻译表，下载时写回
+        // Text that needs human translation (structure names, loot table set_name, script nameTag, ...): an editor that accepts direct edits or an imported translation table, written back on download
         if (res.manualSession && res.manualSession.ctx.untranslatable.length) {
             state.addonSession = res.manualSession;
             state.addonFs = fs;
@@ -435,7 +435,7 @@ async function processFile(file) {
         state.resultName = `${state.originalName}_i18n.${outExt}`;
 
         logVersions(s);
-        // 翻译表：CSV（Excel 可直接打开）+ 源语言 lang + 报告
+        // Translation table: CSV (opens in Excel) + source-language lang + report
         const wb = new JSZip();
         for (const [name, content] of Object.entries(res.workbook)) wb.file(name, content);
         wb.file('process.log', state.logContent);
@@ -454,11 +454,11 @@ async function processFile(file) {
 }
 
 // ================================================================
-//  下载
+// Download
 // ================================================================
 
 async function downloadBlob(blob, filename) {
-    // MC工具箱适配：iframe / 安卓 WebView 走父页或原生桥保存
+    // MC Toolbox integration: iframes and the Android WebView save through the parent page or the native bridge
     if (typeof window.__mctSave === 'function') return window.__mctSave(blob, filename);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -468,7 +468,7 @@ async function downloadBlob(blob, filename) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** 附加包：结构被手动修改后重新打包 */
+/* * Add-ons: repacked after the structure was edited by hand */
 async function rebuildAddonIfEdited() {
     if (!state.addonSession || state.resultBlob) return;
     setProgress(90, 'writing_edits');
@@ -503,7 +503,7 @@ downloadLogBtn.addEventListener('click', () => {
 });
 
 // ================================================================
-//  日志折叠 / 文件选择
+// Log folding / file picker
 // ================================================================
 
 toggleLogBtn.addEventListener('click', () => {
@@ -534,10 +534,10 @@ dropZone.addEventListener('drop', async (e) => {
 });
 
 // ================================================================
-//  界面语言 · 访问计数
+// UI language / visitor counter
 // ================================================================
 
-// 底部版本号：取 app.js 的 ?v=，和发布版本保持一致（不用再手动改）
+// Footer version: takes the ?v= from app.js and stays in sync with the release (no more manual edits)
 (function initAppVersion() {
     const sc = document.querySelector('script[src*="app.js?v="]');
     const m = sc && /[?&]v=([^&]+)/.exec(sc.getAttribute('src'));
@@ -565,7 +565,7 @@ dropZone.addEventListener('drop', async (e) => {
     const refresh = () => {
         if (bakeWrap) bakeWrap.hidden = NS.UI.lang !== 'zh_CN';
         const ver = $('app-version');
-        if (ver) {   // 版本号链到更新日志：中文界面看中文版，其他看英文版
+        if (ver) {   // Version links to the update log: Chinese UI opens the Chinese log, other languages the English one
             ver.href = `https://github.com/zanesu154-rgb/tianji-turn-addon/blob/main/${/^zh/.test(NS.UI.lang) ? 'CHANGELOG.md' : 'CHANGELOG_en.md'}`;
             ver.title = NS.UI.t('changelog');
         }
@@ -582,7 +582,7 @@ dropZone.addEventListener('drop', async (e) => {
 })();
 
 (function initCounter() {
-    // Vercount（兼容不蒜子）填好数字后，画成七段数码管；服务没响应（被拦截、离线、服务故障）时显示 --
+    // With Vercount (busuanzi-compatible) numbers filled in, render a seven-segment display; show -- when the service does not respond (blocked, offline, outage)
     const box = $('visit-counter'), pv = $('vercount_value_page_pv'), uv = $('vercount_value_site_uv');
     //            a  b  c  d  e  f  g
     const SEG = { 0: '1111110', 1: '0110000', 2: '1101101', 3: '1111001', 4: '0110011', 5: '1011011', 6: '1011111', 7: '1110000', 8: '1111111', 9: '1111011', '-': '0000001' };
@@ -594,7 +594,7 @@ dropZone.addEventListener('drop', async (e) => {
         const on = SEG[d] || '0000000';
         return `<svg class="led-digit" viewBox="0 0 20 34" aria-hidden="true">${POLY.map((p, i) => `<polygon points="${p}" class="${on[i] === '1' ? 'on' : 'off'}"/>`).join('')}</svg>`;
     };
-    // 只画实际位数，数字在各自区域里居中（位数变化时自动居中）
+    // Draw only the digits actually used and centre them in their own cells (recentres when the digit count changes)
     const draw = (el, text) => {
         const n = String(text).replace(/\D/g, '') || '--';
         el.innerHTML = [...n].map(ch => digitSvg(ch === '-' ? '-' : +ch)).join('');
@@ -617,7 +617,7 @@ dropZone.addEventListener('drop', async (e) => {
 })();
 
 // ================================================================
-//  赞助：简体中文显示赞赏码，其他语言显示 Buy me a coffee
+// Support: the Simplified Chinese UI shows an Alipay code, other languages show Buy me a coffee
 // ================================================================
 (() => {
     const SPONSOR_ZH = 'https://raw.githubusercontent.com/zanesu154-rgb/My-sponsor-picture/refs/heads/main/%E8%B5%9E%E8%B5%8F%E7%A0%81.png';
@@ -631,6 +631,6 @@ dropZone.addEventListener('drop', async (e) => {
         img.alt = t('sponsor');
         if (typeof dlg.showModal === 'function') dlg.showModal(); else window.open(src, '_blank', 'noopener');
     });
-    // 点遮罩关闭
+    // Click the overlay to close
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 })();

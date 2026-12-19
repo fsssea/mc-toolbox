@@ -1,8 +1,8 @@
-/* 自动换行（软换行）开关 —— MC工具箱
- * 作用：代码区屏幕装不下时，长行自动折到下一行显示，方便看和改；
- *      只在“显示层”折行，绝不往代码内容里插入换行符，保存/导出仍是一行。
- * 覆盖：代码编辑器（.codeedit：高亮层 + 输入层）以及弹窗里的只读代码框（textarea.code）。
- * 状态：localStorage 记忆，Alt/⌘ + W 可快捷切换。
+/* Word-wrap (soft wrap) toggle -- MC Toolbox
+ * Purpose: when a long line does not fit the code area, fold it onto the next visual line for reading and editing.
+ * Wraps at the display layer only; never inserts newline characters into the code. Saving and exporting still produce a single line.
+ * Covers: the code editor (.codeedit: highlight layer + input layer) and read-only code boxes in dialogs (textarea.code).
+ * State: remembered in localStorage; toggle with Alt/Cmd + W.
  */
 (function () {
   var KEY = 'mct.autowrap';
@@ -14,11 +14,11 @@
     '.cwbtn{font:12px/1 ui-monospace,Menlo,Consolas,monospace;padding:6px 10px;border-radius:7px;border:1px solid var(--line,#2a3441);background:var(--panel,#141b23);color:var(--fg,#e6edf5);cursor:pointer;white-space:nowrap}',
     '.cwbtn[aria-pressed="true"]{background:#1f6feb;border-color:#1f6feb;color:#fff}',
     '.cwhint{opacity:.72}',
-    /* 编辑器：两层同步软换行 */
+    /* Editor: soft wrap synchronised across both layers */
     '.codeedit.cw-on .codehi,.codeedit.cw-on .code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-x:hidden}',
     '.codeedit.cw-on .codehi{overflow:hidden}',
     '.codeedit.cw-on .code{overflow-y:auto}',
-    /* 弹窗只读代码框 */
+    /* Read-only code box inside dialogs */
     'textarea.code.cw-on{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-x:hidden}'
   ].join('\n');
 
@@ -73,8 +73,8 @@
 
   var bar = null;
   function ensureBar() {
-    // 编辑器容器各版不同：新版网页版在 #editor 里，老版 APK 直接挂在面板里。
-    // 以「第一个 .codeedit 的父节点」为准；没有编辑器就退回到 #editor。
+    // The editor container differs per build: the new web build uses #editor, the old APK attaches it directly to the panel.
+    // Use the parent node of the first .codeedit; fall back to #editor when there is no editor.
     var ed = document.querySelector('.codeedit');
     if (!ed) {
       if (bar && bar.parentNode) bar.parentNode.removeChild(bar);

@@ -1,14 +1,14 @@
 /* ================================================================
- *  处理日志多语言：日志在代码里按简体中文写，显示 / 下载时按界面语言翻译
- *  - 整句规则：[正则, en_US, ja_JP, ko_KR, ru_RU]，$1…$9 为正则里的捕获
- *  - 片段规则：整句没对上时（或捕获里还有中文）逐段替换常见词句
- *  - 繁体中文：在简体结果上按字转换
+ * Localising log output: logs are written in Simplified Chinese in code and translated to the UI language for display / download
+ * - Whole-sentence rules: [regex, en_US, ja_JP, ko_KR, ru_RU], where $1...$9 are regex captures
+ * - Fragment rules: when no whole sentence matches (or a capture still contains Chinese), replace common phrases piecewise
+ * - Traditional Chinese: convert character by character from the Simplified result
  * ================================================================ */
 (function (root) {
     'use strict';
     const NS = root.AddonI18n = root.AddonI18n || {};
 
-    // ---------------- 整句 ----------------
+    // ---------------- whole sentences ----------------
     const S = [
         // ---- app.js ----
         [/^开始处理: (.+?)（(.+?) KB）  工具版本 (.*)$/, 'Processing: $1 ($2 KB)  tool version $3', '処理開始: $1（$2 KB）  ツールのバージョン $3', '처리 시작: $1 ($2 KB)  도구 버전 $3', 'Начало обработки: $1 ($2 КБ)  версия инструмента $3'],
@@ -69,7 +69,7 @@
         [/^\[版本\] 最低可用版本：(.+?)（(.*)）$/, '[Version] Minimum game version: $1 ($2)', '[バージョン] 最低動作バージョン: $1（$2）', '[버전] 최소 사용 가능 버전: $1 ($2)', '[Версия] Минимальная версия игры: $1 ($2)'],
         [/^\[版本\] ⚠ 使用了测试版脚本 API (.+?)：只能在 (.+?) 开启“测试版 API”实验性玩法后运行$/, '[Version] ⚠ Uses beta script API $1: only runs on $2 with the “Beta APIs” experiment enabled', '[バージョン] ⚠ ベータ版スクリプト API $1 を使用：$2 で実験的機能「ベータ API」を有効にした場合のみ動作', '[버전] ⚠ 베타 스크립트 API $1 사용: $2에서 “베타 API” 실험 기능을 켜야만 동작', '[Версия] ⚠ Используется бета-API скриптов $1: работает только в $2 с экспериментом «Бета-API»'],
 
-        // ---- 警告（⚠）----
+        // ---- warnings (⚠) ----
         [/^(.+?): 发现 (\d+) 个把 ID 拼成英文名的函数，运行时按 ID 换成翻译键$/, '$1: $2 functions build English names from IDs; at runtime they are switched to translation keys by ID', '$1: ID から英語名を組み立てる関数が $2 個あります。実行時に ID で翻訳キーに置き換えます', '$1: ID로 영어 이름을 만드는 함수 $2개 발견. 런타임에 ID로 번역 키로 바꿉니다', '$1: функций, собирающих английское имя из ID: $2; во время работы заменяются ключами по ID'],
         [/^(.+?): 脚本中自定义了同名方法 (\w+)\(\)，为避免误改，未处理无法确认类型的 \.\w+\(\) 调用$/, '$1: the script defines its own $2() method; to avoid wrong edits, .$2() calls of unknown type were left alone', '$1: スクリプトに同名のメソッド $2() が定義されているため、誤変更を避けて型が確認できない .$2() 呼び出しは処理していません', '$1: 스크립트에 같은 이름의 메서드 $2()가 있어 잘못 바꾸지 않도록 타입을 확인할 수 없는 .$2() 호출은 처리하지 않았습니다', '$1: в скрипте свой метод $2(); чтобы не ошибиться, вызовы .$2() неизвестного типа не тронуты'],
         [/^(.+?): 脚本给物品 \/ 实体设置 nameTag，名称标签不支持翻译键，会保持原文；需要中文可勾选“固定写入简体中文”$/, '$1: the script sets nameTag on items / entities; name tags cannot use translation keys, so they stay in the original language. Enable "Bake Simplified Chinese" if you need Chinese', '$1: スクリプトがアイテム / エンティティの nameTag を設定しています。名前タグは翻訳キーに対応しないため原文のままです。中国語が必要なら「簡体字中国語で固定書き込み」を有効にしてください', '$1: 스크립트가 아이템 / 엔티티의 nameTag를 설정합니다. 이름표는 번역 키를 지원하지 않아 원문 그대로 남습니다. 중국어가 필요하면 "간체 중국어로 고정 기록"을 켜세요', '$1: скрипт задаёт nameTag предметам / сущностям; именные бирки не поддерживают ключи перевода, текст останется исходным. Включите «Фиксированный упрощённый китайский», если нужен китайский'],
@@ -121,7 +121,7 @@
         [/^\[资源包\] 新建 (.+?)，语言 (.+?)，已登记到 world_resource_packs\.json$/, '[Resource pack] Created $1 with languages $2, registered in world_resource_packs.json', '[リソースパック] $1 を作成（言語 $2）、world_resource_packs.json に登録しました', '[리소스 팩] $1 생성(언어 $2), world_resource_packs.json에 등록했습니다', '[Пакет ресурсов] Создан $1, языки $2, добавлен в world_resource_packs.json'],
     ];
 
-    // ---------------- 片段（整句没对上 / 捕获里的中文）----------------
+    // ---------------- fragments (no whole-sentence match / Chinese inside a capture) ----------------
     const F = [
         ['(根目录)', '(root)', '(ルート)', '(루트)', '(корень)'],
         ['（成对数组）', '(pair arrays)', '（ペア配列）', '(쌍 배열)', '(парные массивы)'],
@@ -146,7 +146,7 @@
         ['和 ', 'same as ', '', '', 'как '],
         ['依赖已移除的“假日创作者功能”实验：方块 / 物品的 events、on_* 事件不再触发', 'relies on the removed “Holiday Creator Features” experiment: block / item events and on_* triggers no longer fire', '削除された実験「ホリデークリエイター機能」に依存：ブロック / アイテムの events、on_* イベントが発生しなくなる', '삭제된 “홀리데이 크리에이터 기능” 실험에 의존: 블록 / 아이템의 events, on_* 이벤트가 더 이상 작동하지 않음', 'зависит от удалённого эксперимента «Holiday Creator Features»: events и триггеры on_* блоков / предметов больше не срабатывают'],
         ['早期实验性脚本（client_data / server scripts，已移除）', 'early experimental scripting (client_data / server scripts, removed)', '初期の実験的スクリプト（client_data / server scripts、削除済み）', '초기 실험 스크립트(client_data / server scripts, 삭제됨)', 'ранние экспериментальные скрипты (client_data / server scripts, удалены)'],
-        ['（已改名为 @minecraft/*）', ' (renamed to @minecraft/*)', '（@minecraft/* に改名済み）', ' (@minecraft/*로 이름 변경됨)', ' (переименован в @minecraft/*)'],
+        ['（已改名为 @minecraft/* )', ' (renamed to @minecraft/*)', '（@minecraft/* に改名済み）', ' (@minecraft/*로 이름 변경됨)', ' (переименован в @minecraft/*)'],
         ['旧脚本模块名', 'old script module name', '旧スクリプトモジュール名', '옛 스크립트 모듈 이름', 'старое имя модуля скриптов'],
         ['服务端生物群系 format_version', 'server biome format_version', 'サーバー側バイオーム format_version', '서버 바이옴 format_version', 'format_version серверного биома'],
         ['（1.21.110 起要求 1.21.110 或更高）', ' (1.21.110+ requires 1.21.110 or higher)', '（1.21.110 以降は 1.21.110 以上が必要）', ' (1.21.110부터 1.21.110 이상 필요)', ' (с 1.21.110 требуется 1.21.110 и выше)'],
@@ -160,7 +160,7 @@
         [' 以上', ' or later', ' 以降', ' 이상', ' и новее'],
         ['上次用 ', 'last opened with ', '前回 ', '마지막으로 ', 'последний раз открыт в '],
         [' 打开', '', ' で開いた', '에서 열림', ''],
-        // 无法本地化 / 需人工处理的原因
+        // Reasons for not localisable / needing manual work
         ['名称标签只能是纯文本，不支持翻译键', 'name tags are plain text only, keys are not supported', 'ネームタグは純テキストのみでキー非対応', '이름표는 일반 텍스트만 가능하며 키를 지원하지 않음', 'табличка с именем — только текст, ключи не поддерживаются'],
         ['固定长度 ASCII 的 HUD 字段：界面按字符位置截取，非 ASCII 字符会被替换，翻译键放不进去', 'fixed-length ASCII HUD field: the UI slices it by character position and replaces non-ASCII characters, so a key cannot fit', '固定長 ASCII の HUD フィールド：UI が文字位置で切り出し、非 ASCII 文字は置き換えられるためキーを入れられない', '고정 길이 ASCII HUD 필드: UI가 글자 위치로 잘라 쓰고 비ASCII 문자는 바뀌어 키를 넣을 수 없음', 'HUD-поле ASCII фиксированной длины: интерфейс режет по позициям символов и заменяет не-ASCII, ключ не помещается'],
         ['物品自定义名称不会被游戏翻译', 'custom item names are not translated by the game', 'アイテムのカスタム名はゲームが翻訳しない', '아이템 사용자 지정 이름은 게임이 번역하지 않음', 'игра не переводит пользовательские названия предметов'],
@@ -190,7 +190,7 @@
         ['实体名称', 'entity name', 'エンティティ名', '엔티티 이름', 'имя сущности'],
         ['显示名', 'display name', '表示名', '표시 이름', 'отображаемое имя'],
         ['不支持翻译键', ' does not support keys', 'はキー非対応', '은(는) 키를 지원하지 않음', ' не поддерживает ключи'],
-        // 位置说明
+        // Location description
         ['命令方块名称', 'command block name', 'コマンドブロック名', '명령 블록 이름', 'имя командного блока'],
         ['方块名称', 'block name', 'ブロック名', '블록 이름', 'имя блока'],
         ['讲台书标题', 'lectern book title', '書見台の本のタイトル', '독서대 책 제목', 'название книги на кафедре'],
@@ -210,7 +210,7 @@
         ['（', ' (', '（', ' (', ' ('], ['）', ')', '）', ')', ')'], ['：', ': ', '：', ': ', ': '], ['；', '; ', '；', '; ', '; '], ['，', ', ', '、', ', ', ', '], ['、', ', ', '、', ', ', ', '],
     ];
 
-    // ---------------- 简 → 繁（日志用到的字）----------------
+    // ---------------- simplified -> traditional (characters used in logs) ----------------
     const S2T = '为為书書于於从從个個们們传傳体體会會关關内內写寫准準则則删刪别別动動压壓发發号號后後启啟图圖块塊处處复複实實对對导導将將层層带帶并並库庫应應强強当當录錄态態悬懸戏戲扫掃换換据據数數断斷无無旧舊时時显顯暂暫机機条條来來构構标標样樣档檔检檢残殘没沒测測浏瀏游遊烁爍现現画畫码碼确確种種称稱笔筆签簽简簡类類纯純组組经經结結缓緩编編网網脚腳补補见見规規览覽计計认認让讓议議记記讲講设設识識词詞译譯试試语語误誤说說请請读讀调調败敗资資赖賴转轉载載较較辑輯输輸过過运運还還这這进進选選里裡错錯键鍵长長闪閃闭閉静靜页頁项項题題验驗与與义義仅僅态態变變开開专專业業两兩个個丢丟乱亂么麼于於亏虧亚亞产產亲親众眾优優伤傷价價众眾优優伪偽体體佣傭侧側储儲儿兒兴興击擊则則刚剛创創办辦务務动動劳勞势勢区區单單卖賣卫衛历歷压壓厅廳县縣参參双雙变變叙敘台臺叶葉号號吗嗎员員响響啰囉团團围圍国國图圖场場坏壞块塊坚堅垫墊墙牆壳殼处處备備复複头頭夹夾夺奪奋奮妇婦妈媽学學宁寧宝寶审審宫宮宽寬对對寻尋导導寿壽将將尔爾尘塵尝嘗层層属屬岁歲岛島币幣师師帐帳帮幫广廣庆慶库庫应應废廢开開异異弃棄张張弹彈归歸录錄彻徹忆憶怀懷态態总總恋戀悬懸惊驚惯慣战戰户戶扩擴扫掃扬揚扰擾找找抢搶护護报報担擔拟擬拥擁择擇挂掛挡擋挤擠损損换換据據掷擲携攜摄攝撑撐数數斗鬥断斷无無时時旷曠显顯晒曬暂暫术術机機杀殺杂雜权權条條来來杨楊极極构構枪槍样樣树樹桥橋档檔梦夢检檢欢歡残殘毁毀气氣汇匯汉漢污汙沟溝没沒泪淚泽澤洁潔浅淺测測济濟浏瀏浓濃涂塗润潤涨漲渐漸温溫湿濕灭滅灯燈灵靈炉爐点點炼煉烂爛烟煙热熱焕煥爱愛牵牽状狀犹猶狮獅独獨猎獵献獻环環现現玛瑪电電画畫畅暢疗療盖蓋盘盤监監码碼础礎确確种種积積称稱稳穩窃竊竞競笔筆筑築签簽简簡粮糧紧緊纠糾红紅约約级級纪紀纳納纸紙线線练練组組细細织織终終经經绑綁结結绕繞绘繪给給络絡绝絕统統继繼续續维維绿綠缓緩编編缘緣缩縮网網罗羅罚罰联聯肃肅肠腸肤膚胁脅脑腦脚腳脸臉节節艺藝药藥获獲营營虑慮虽雖补補装裝见見观觀规規视視览覽觉覺角角触觸计計订訂认認讨討让讓训訓议議讯訊记記讲講许許论論设設访訪证證评評识識诉訴词詞译譯试試诗詩话話该該详詳语語误誤说說请請读讀课課谁誰调調谈談谢謝谱譜贝貝负負败敗货貨质質购購贴貼费費资資赏賞赖賴赛賽赞贊赢贏走走赶趕跃躍践踐车車轨軌转轉轮輪软軟轻輕载載较較辅輔辑輯输輸辞辭边邊达達迁遷过過运運还還这這进進远遠连連迟遲适適选選递遞逻邏遗遺邮郵邻鄰酱醬释釋里裡针針钟鐘钥鑰钱錢铁鐵银銀链鏈锁鎖锋鋒错錯键鍵镜鏡长長门門闪閃闭閉问問间間闻聞队隊阳陽阴陰际際陆陸陈陳险險随隨隐隱难難雾霧静靜面面页頁顶頂项項顺順须須顾顧顿頓预預领領频頻题題颜顏额額风風飞飛饭飯馆館驱驅验驗骑騎鱼魚鸟鳥黄黃齐齊龙龍';
     const s2t = new Map();
     for (let i = 0; i + 1 < S2T.length; i += 2) s2t.set(S2T[i], S2T[i + 1]);
@@ -227,7 +227,7 @@
     };
 
     const MANUAL = { '需人工处理': ['Manual', '手作業', '수동 처리', 'Вручную'], '无法本地化': ['Not localizable', 'ローカライズ不可', '현지화 불가', 'Не локализуется'] };
-    // [需人工处理] / [无法本地化]：原文（玩家可见文字）不动，只翻译位置说明和末尾括号里的原因
+    // [needs manual work] / [not localisable]: the original (player-visible) text is left alone; only the location note and the trailing reason are translated
     function manualLine(body, conv, col) {
         const m = /^\[(需人工处理|无法本地化)\] (.+?): ([\s\S]*)$/.exec(body);
         if (!m) return null;
@@ -248,7 +248,7 @@
         if (!line || lang === 'zh_CN') return line;
         const col = COL[lang];
         if (lang !== 'zh_TW' && (!col || !/[一-鿿]/.test(line))) return line;
-        // 时间戳、缩进、⚠ ✅ ❌ 前缀原样保留
+        // Timestamps, indentation and the ⚠ ✅ ❌ prefixes are kept verbatim
         const m0 = /^((?:\[\d{1,2}:\d{2}:\d{2}(?:\s?[AP]M)?\] )?\s*(?:⚠\s*|✅\s*|❌\s*)?)([\s\S]*)$/.exec(line);
         const lead = m0[1], body = m0[2];
         if (lang === 'zh_TW') { const ml = manualLine(body, toTW, 0); return lead + (ml != null ? ml : toTW(body)); }
@@ -266,14 +266,14 @@
         return lead + f(body);
     }
 
-    /** 按界面语言翻译一段日志（可多行） */
+    /* * Translate one log block (possibly multi-line) into the UI language */
     function tr(msg, lang) {
         lang = lang || (NS.UI && NS.UI.lang) || 'zh_CN';
         if (lang === 'zh_CN' || msg == null) return msg;
         return String(msg).split('\n').map(l => trLine(l, lang)).join('\n');
     }
 
-    /** 只翻译固定说明里的词语（位置说明、原因、类别名），不动玩家文字 */
+    /* * Translate only the fixed wording (location notes, reasons, category names) and leave player text alone */
     function term(s, lang) {
         lang = lang || (NS.UI && NS.UI.lang) || 'zh_CN';
         if (s == null || lang === 'zh_CN') return s;

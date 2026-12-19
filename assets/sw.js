@@ -1,4 +1,4 @@
-/* MC工具箱 PWA 离线缓存（构建时生成） */
+/* MC Toolbox PWA offline cache (generated at build time) */
 const CACHE = 'mctoolbox-1.2.9.7';
 const FILES = [
   "./icon-512.png",

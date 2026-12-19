@@ -1,6 +1,6 @@
 /* ================================================================
- *  json.js —— 各类 JSON 文件的处理器
- *  每个处理器原地修改 data，返回是否有改动
+ * json.js -- handlers for the various JSON file types
+ * Each handler mutates data in place and returns whether anything changed
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -8,19 +8,19 @@
     const { looksLikeText, isEmptyText, sanitizeKeyPart, fileBaseOf, translateCommand } = NS;
 
     // ---------------------------------------------------------------
-    //  通用字段替换
+    // Generic field replacement
     // ---------------------------------------------------------------
 
     /**
-     * 只接受“纯键名字符串”的字段（物品名、方块名、交互文字、交易界面名、UI 文本……）
-     * 支持 "xxx" 和 {"value":"xxx"} 两种写法
+     * Only accept fields holding a plain key-name string (item names, block names, interaction text, trade UI names, UI text, ...)
+     * Support both "xxx" and {"value":"xxx"} forms
      */
-    /** 不提取、不补全的键（创造栏隐藏的物品 / 方块、不显示的刷怪蛋） */
+    /* * Keys that are neither extracted nor filled in (items / blocks hidden from the creative menu, spawn eggs that never show) */
     function hideKeys(ctx, keys) {
         if (!ctx.hiddenKeys) ctx.hiddenKeys = new Set();
         for (const k of keys) if (k) ctx.hiddenKeys.add(k);
     }
-    /** 字段里已经是翻译键时返回这个键 */
+    /* * Return the key itself when the field already holds a translation key */
     function keyOfField(container, field) {
         const v = container && container[field];
         const t = typeof v === 'string' ? v : (v && typeof v.value === 'string' ? v.value : '');
@@ -36,12 +36,12 @@
         else return false;
         if (isEmptyText(text)) return false;
         if (ctx.isKey(text)) { ctx.ref(text.trim(), meta.file); return false; }
-        // 引用了别的键（"%tile.x.name\n§7%potion.wither II\n§9Pack Name"）：游戏会解析里面的 %键，
-        // 整段换成一个新键反而让引用失效。只把其中自己的文字换成 %新键，引用原样保留
+        // References other keys ("%tile.x.name\n§7%potion.wither II\n§9Pack Name"): the game resolves the inner %keys,
+        // so replacing the whole segment with a new key would break them. Replace only its own text with %newkey and keep the references.
         if (/(^|[^%])%[A-Za-z_][\w.:\-]*/.test(text)) {
             const REF = /%[A-Za-z_][\w.:\-]*/g;
             let out = '', last = 0, changed = false, n = 0;
-            // 按行处理：每行里自己的文字单独成一个键
+            // Handle per line: each line's own text becomes its own key
             const seg = (piece) => {
                 const lines = piece.split('\n');
                 let pos = last;
@@ -49,11 +49,11 @@
                     const start = pos;
                     pos += t.length + 1;
                     const m = /^((?:\u00a7.|\s)*)([\s\S]*?)((?:\u00a7.|\s)*)$/.exec(t);
-                    // 换成的 %新键 后面必须是空白 / 换行或结尾，游戏才能认出键名的边界
+                    // A %newkey must be followed by whitespace / a newline or the end so the game can find the key boundary
                     const atEnd = start + t.length >= text.length || li < lines.length - 1;
                     if (!m || !/\p{L}{3,}/u.test(m[2]) || !looksLikeText(m[2], 'loose') || (!atEnd && !/^\s/.test(m[3]))) return t;
                     changed = true;
-                    // 游戏解析文字里的 %键 时遇到冒号就断开（%item.ntk:x.name.text 只认出 item.ntk），新键名不能带冒号
+                    // The game stops at a colon when resolving %keys in text (%item.ntk:x.name.text resolves to item.ntk), so new key names must not contain colons
                     const want = (n++ ? `${baseKey}.text${n}` : `${baseKey}.text`);
                     const safe = want.replace(/:/g, '.');
                     const k = ctx.alloc(safe, m[2], meta);
@@ -63,7 +63,7 @@
             };
             for (const mm of text.matchAll(REF)) {
                 let ref = mm[0].slice(1);
-                // 以前生成的带冒号的 %键（游戏认不出）：换成不带冒号的键，各语言的值照抄过去
+                // Previously generated %keys with colons (unreadable by the game): replace them with colon-free keys and copy each language's value over
                 if (ref.includes(':') && ctx.knownKeys.has(ref) && /\.text\d*$/.test(ref)) {
                     const safe = ref.replace(/:/g, '.');
                     ctx.keyCopies.set(safe, ref);
@@ -86,14 +86,14 @@
         return true;
     }
 
-    /** 支持 rawtext 的字段（NPC 对话的名字 / 正文 / 按钮） */
+    /* * Fields that support rawtext (NPC dialogue name / body / buttons) */
     function replaceRawtextField(container, field, baseKey, ctx, meta) {
         if (!container || typeof container !== 'object') return false;
         const v = container[field];
         if (typeof v === 'string') {
             if (isEmptyText(v)) return false;
             if (ctx.isKey(v)) {
-                // 纯字符串写键名不会被翻译，改成 rawtext.translate
+                // A plain string holding a key name is not translated; emit rawtext.translate instead
                 container[field] = { rawtext: [{ translate: v.trim() }] };
                 ctx.ref(v.trim(), meta.file);
                 return true;
@@ -109,7 +109,7 @@
         return false;
     }
 
-    /** 处理 "command" 字段（字符串或数组），用于实体/物品/方块事件 */
+    /* * Handle the "command" field (string or array) used by entity/item/block events */
     function scanCommandFields(obj, baseKey, ctx, file) {
         let changed = false;
         (function walk(node) {
@@ -136,7 +136,7 @@
     }
 
     // ---------------------------------------------------------------
-    //  物品
+    // Items
     // ---------------------------------------------------------------
 
     function processItem(data, file, ctx, info) {
@@ -148,8 +148,8 @@
         const meta = { file, kind: 'item' };
         let changed = false;
         const hidden = isHiddenFromCreative(item.description);
-        // 创造物品栏里不显示的物品（技术物品、进度图标等）：默认不提取名称，已有键也不补全。
-        // 名字里带颜色码的仍会拿在手里给玩家看（浩克技能物品 "§a§lHulk · §r§fCalm Down"），照常提取。
+        // Items hidden from the creative inventory (technical items, advancement icons, ...): names are not extracted by default and existing keys are not filled in.
+        // Names carrying colour codes are still shown in hand ("§a§lHulk · §r§fCalm Down"), so they are extracted as usual.
         const writtenName = (() => { const dn = comps['minecraft:display_name']; const t = typeof dn === 'string' ? dn : dn && typeof dn.value === 'string' ? dn.value : ''; return t; })();
         const shownInHand = /§/.test(writtenName) && looksLikeText(writtenName.replace(/§./g, ''), 'loose');
         const skipName = hidden && !ctx.includeHiddenItems && !shownInHand;
@@ -169,7 +169,7 @@
     }
 
     // ---------------------------------------------------------------
-    //  方块
+    // Blocks
     // ---------------------------------------------------------------
 
     function processBlock(data, file, ctx, info) {
@@ -183,7 +183,7 @@
         const displayKey = keyOfField(block.components, 'minecraft:display_name');
 
         const hidden = isHiddenFromCreative(block.description);
-        // 有可见物品代替它出现在创造栏（同 ID，或 block_placer + replace_block_item）：名称照常处理
+        // A visible item stands in for the block in the creative menu (same ID, or block_placer + replace_block_item): names handled as usual
         const skipName = hidden && !ctx.includeHiddenItems && !(ctx.visibleItemBlocks && ctx.visibleItemBlocks.has(id));
         if (skipName) hideKeys(ctx, [base, `item.${id}.name`, `item.${id}`]);
         const handleComps = (comps, suffix) => {
@@ -207,7 +207,7 @@
     }
 
     // ---------------------------------------------------------------
-    //  实体
+    // Entities
     // ---------------------------------------------------------------
 
     function processEntity(data, file, ctx, info) {
@@ -222,7 +222,7 @@
         const handleComps = (comps, where) => {
             if (!comps || typeof comps !== 'object') return;
 
-            // minecraft:interact —— 旧格式是数组，新格式是 { interactions: [...] } 或单个对象
+            // minecraft:interact -- the old format is an array, the new one is { interactions: [...] } or a single object
             const interact = comps['minecraft:interact'];
             let list = [];
             if (Array.isArray(interact)) list = interact;
@@ -240,7 +240,7 @@
                 }
             }
 
-            // minecraft:boss.name：游戏内实测支持翻译键（血条显示 lang 中的值）
+            // minecraft:boss.name: verified in game to accept translation keys (the boss bar renders the lang value)
             if (comps['minecraft:boss'] && typeof comps['minecraft:boss'] === 'object') {
                 if (replaceKeyField(comps['minecraft:boss'], 'name', `entity.${id}.boss_name`, ctx, { ...meta, scope: 'boss:' + id })) changed = true;
             }
@@ -250,17 +250,17 @@
         for (const [g, comps] of Object.entries(entity.component_groups || {})) handleComps(comps, `component_groups.${g}`);
         if (scanCommandFields(entity, `entity.${id}.message`, ctx, file)) changed = true;
 
-        // 刷怪蛋只有 is_spawnable 为 true 时才出现在创造物品栏
+        // Spawn eggs only show in the creative inventory when is_spawnable is true
         const spawnable = entity.description.is_spawnable === true;
         if (!spawnable && !ctx.includeHiddenItems) hideKeys(ctx, [`item.spawn_egg.entity.${id}.name`]);
-        // 弹射物（箭、雪球、法术弹……）：玩家几乎看不到它的名字（只在没有发射者的死亡消息里出现）
+        // Projectiles (arrows, snowballs, spell bolts, ...): players hardly ever see the name (only in death messages without an owner)
         const projectile = [entity.components, ...Object.values(entity.component_groups || {})].some(c => c && typeof c === 'object' && c['minecraft:projectile']);
         info.defs.entities.push({ id, file, spawnable, projectile });
         return changed;
     }
 
     // ---------------------------------------------------------------
-    //  NPC 对话
+    // NPC dialogue
     // ---------------------------------------------------------------
 
     function processDialogue(data, file, ctx) {
@@ -281,7 +281,7 @@
         for (const scene of dlg.scenes) {
             if (!scene || typeof scene !== 'object') continue;
             let tag = sanitizeKeyPart(scene.scene_tag || fileBase);
-            // 场景标签写得特别长（作者重复粘贴）：截短 + 哈希，避免几千字符的键名
+            // Scene labels are often pasted over and over and grow huge: truncate plus hash to avoid multi-thousand-character key names
             if (tag.length > 48) tag = `${tag.slice(0, 40)}_${NS.hash6 ? NS.hash6(tag) : tag.length}`;
             const base = `dialogue.${tag}`;
             const meta = { file, kind: 'dialogue', scope: 'dialogue' };
@@ -299,7 +299,7 @@
     }
 
     // ---------------------------------------------------------------
-    //  行为包动画 / 动画控制器 —— 只处理以 / 开头的命令字符串
+    // Behaviour-pack animations / animation controllers -- only handle command strings starting with /
     // ---------------------------------------------------------------
 
     function processAnimationCommands(data, file, ctx, kindPrefix) {
@@ -329,11 +329,11 @@
     }
 
     // ---------------------------------------------------------------
-    //  战利品表 / 交易表 —— set_name / set_lore 设置的是“自定义名称”，
-    //  游戏不会对其做本地化，替换成键会直接显示键名，所以只记录
+    // Loot tables / trade tables -- set_name / set_lore define a "custom name"
+    // that the game does not localise; a key would be displayed verbatim, so only record it
     // ---------------------------------------------------------------
 
-    // set_book_contents 的页面和存档里的成书一样，可以写成 {"rawtext":[{"translate":"键"}]}（每页最多 256 字符）
+    // set_book_contents pages behave like written books in saves and accept {"rawtext":[{"translate":"key"}]} (max 256 chars per page)
     const BOOK_PAGE_MAX = 256;
     function reportLootNames(data, file, ctx) {
         let changed = false, book = 0;
@@ -353,14 +353,14 @@
                     if (typeof pg !== 'string' || !pg.trim() || !NS.hasLetters(NS.stripFormatting(pg))) return;
                     const meta = { file, kind: 'book', scope: dir };
                     const base = `${dir}.${fb}.book${book}.p${j + 1}`;
-                    // 先估算按行拆开后的长度，超出就直接整页一个键（避免分配用不到的键）
+                    // Estimate the length after splitting by line first; if it overflows, use a single key for the page (avoids allocating unused keys)
                     const nLines = pg.split('\n').length;
                     const est = 16 + nLines * (base.length + 26) + (nLines - 1) * 14;
                     let parts = ctx.rawParts(pg, base, est > BOOK_PAGE_MAX - 10 ? { ...meta, noSplit: true } : meta);
                     if (!parts) return;
                     let raw = JSON.stringify({ rawtext: parts });
                     if (raw.length > BOOK_PAGE_MAX) {
-                        // 行太多、按行拆开的 JSON 太长：整页用一个键（换行在 lang 中写作 \n）
+                        // Too many lines and the split JSON gets too long: one key for the whole page (newlines written as \n in lang)
                         const one = ctx.rawParts(pg, base, { ...meta, noSplit: true });
                         raw = one ? JSON.stringify({ rawtext: one }) : raw;
                     }
@@ -378,7 +378,7 @@
     //  JSON UI
     // ---------------------------------------------------------------
 
-    // 原版模板中会被当作显示文字的变量
+    // Variables in vanilla templates that end up as displayed text
     const BUILTIN_TEXT_VARS = new Set([
         'text', 'button_text', 'title_text', 'label_text', 'toggle_label', 'option_label',
         'tab_text', 'dialog_title', 'header_text', 'description_text', 'slider_label',
@@ -391,21 +391,21 @@
     }
 
     /**
-     * 预扫描所有 UI 文件：
-     *  - 哪些 $变量 被当作 text 使用，哪些出现在表达式/绑定中
-     *    （出现在表达式中的变量，翻译后会破坏比较逻辑，例如表单标题标记 "$flag"）
-     *  - 每个变量最终被哪些标签显示（用于检查 "localize": false）
-     *  - 顶层控件索引（用于沿 @模板 继承查找 localize）
+     * Pre-scan every UI file:
+     * - which $variables are used as text and which appear in expressions / bindings
+     * (variables used in expressions break comparisons once translated, e.g. the form title marker "$flag")
+     * - which tags finally display each variable (to check "localize": false)
+     * - top-level control index (to walk @template inheritance when looking up localize)
      * uiFiles: [{ path, data }]
      */
     const TTS_PROPS = /^(text_tts|tts|tts_name|tts_value_override|tts_control_header)$/;
     function collectUiVarUsage(uiFiles) {
         const textVars = new Set(BUILTIN_TEXT_VARS);
         const nonText = new Set();
-        const bagVars = new Set();      // 放进 property_bag（"#text1": "$slot_txt"）再由绑定显示的变量：游戏按原文显示，不支持翻译键
-        const alias = [];          // [被赋值的变量, 引用的变量]
-        const consumers = new Map(); // 变量名 → [{ obj, key, ns, path }]（"text": "$变量" 的标签）
-        const elements = new Map();  // "命名空间.控件名" → { obj, key, ns }
+        const bagVars = new Set();      // Variables put into property_bag ("#text1": "$slot_txt") and displayed by a binding: the game shows them verbatim and does not resolve keys
+        const alias = [];          // [assigned variables, referenced variables]
+        const consumers = new Map(); // Variable name -> [{ obj, key, ns, path }] (tags with "text": "$variable")
+        const elements = new Map();  // "namespace.controlName" -> { obj, key, ns }
 
         for (const { path, data } of uiFiles) {
             if (!data || typeof data !== 'object' || Array.isArray(data)) continue;
@@ -434,7 +434,7 @@
                         let m;
                         while ((m = re.exec(v))) nonText.add(m[1]);
                     } else if (Array.isArray(v)) {
-                        // controls: [{ "名字@模板": {...} }]
+                        // controls: [{ "name@template": {...} }]
                         v.forEach(item => {
                             if (item && typeof item === 'object' && !Array.isArray(item)) {
                                 const keys = Object.keys(item);
@@ -448,7 +448,7 @@
                 }
             })(data, '');
         }
-        // 变量透传："$a": "$b" → 赋给 $a 的值最终也由 $b 的标签显示
+        // Variable passthrough: "$a": "$b" -> the value assigned to $a is ultimately displayed by $b's tag
         let grew = true;
         while (grew) {
             grew = false;
@@ -466,9 +466,9 @@
     }
 
     /**
-     * 变量 $name 在控件 obj（及其继承的模板、子控件引用的模板）里是否被“非文字”地使用：
-     * 出现在表达式 / 绑定里，或赋给 text 以外的属性。变量只向下传递，所以只看这棵子树。
-     * 子控件自己重新赋值了 $name 的，那一支不算。
+     * Whether $name is used non-textually inside control obj (and the templates it inherits, and templates referenced by child controls):
+     * in an expression / binding, or assigned to an attribute other than text. Variables only flow downwards, so only this subtree matters.
+     * A branch where a child control reassigns $name does not count.
      */
     function varMisused(obj, key, ns, name, elements, seen = new Set()) {
         const sig = `${key}|${ns}|${name}`;
@@ -488,9 +488,9 @@
                 if (typeof v === 'string') {
                     if (!re.test(v)) continue;
                     const exact = v.trim() === '$' + name;
-                    // "text_tts": "$c1"：朗读用的同一段文字，和 text 一样会按键翻译
+                    // "text_tts": "$c1": the same text for speech, translated by key just like text
                     if (exact && (k === 'text' || TTS_PROPS.test(k))) continue;
-                    if (exact && k.startsWith('$')) {        // 透传给另一个变量 → 看那个变量怎么用
+                    if (exact && k.startsWith('$')) {        // Passed through to another variable -> look at how that variable is used
                         if (varMisused(node, '', curNs, varNameOf(k), elements, seen)) return true;
                         continue;
                     }
@@ -525,14 +525,14 @@
         return !!(base && varMisused(base.obj, base.key, base.ns, name, elements, seen));
     }
 
-    /** 创造物品栏里隐藏的物品 / 方块（menu_category.category 为 none，或标了 is_hidden_in_commands）：多为技术用途 */
+    /* * Items / blocks hidden from the creative inventory (menu_category.category is none, or is_hidden_in_commands): mostly technical */
     function isHiddenFromCreative(desc) {
         const mc = desc && desc.menu_category;
         if (!mc || typeof mc !== 'object') return false;
         return String(mc.category || '').toLowerCase() === 'none' || mc.is_hidden_in_commands === true;
     }
 
-    /** 沿 "名字@命名空间.模板" 继承链查找 localize；未设置返回 undefined */
+    /* * Walk the "name@namespace.template" inheritance chain for localize; returns undefined when unset */
     function effectiveLocalize(obj, key, ns, elements, depth = 0) {
         if (obj && typeof obj.localize === 'boolean') return obj.localize;
         if (depth > 15 || !key || !key.includes('@') || !elements) return undefined;
@@ -555,16 +555,16 @@
         const okText = (v) => {
             if (typeof v !== 'string' || isEmptyText(v)) return false;
             const t = v.trim();
-            if (/^[#$@]/.test(t)) return false;              // 绑定 / 变量引用
-            if (/\$[A-Za-z_]|#[A-Za-z_]/.test(t)) return false; // 含引用的表达式
-            if (/^\(.*\)$/s.test(t)) return false;           // 表达式
-            if (/^\|.*\|$/.test(t)) return false;            // |TOKEN| 形式的标记
-            if (!NS.hasCJK(t) && (NS.stripFormatting(t).match(/\p{L}/gu) || []).length < 2) return false; // 单个字母如 "X"
+            if (/^[#$@]/.test(t)) return false;              // Bindings / variable references
+            if (/\$[A-Za-z_]|#[A-Za-z_]/.test(t)) return false; // Expressions that contain references
+            if (/^\(.*\)$/s.test(t)) return false;           // Expression
+            if (/^\|.*\|$/.test(t)) return false;            // |TOKEN| style markers
+            if (!NS.hasCJK(t) && (NS.stripFormatting(t).match(/\p{L}/gu) || []).length < 2) return false; // A single letter such as "X"
             if (ctx.isKey(t)) { ctx.ref(t, file); return false; }
             return looksLikeText(t, 'loose');
         };
 
-        // 显示这段文字的标签如果是 "localize": false，键会被原样显示 → 改成 true
+        // If the tag showing this text has "localize": false the key is displayed verbatim -> flip it to true
         const ensureLocalized = (obj, key, objNs, path) => {
             if (effectiveLocalize(obj, key, objNs, usage.elements) === false) {
                 obj.localize = true;
@@ -578,8 +578,8 @@
             if (!node || typeof node !== 'object') return;
             for (const [k, v] of Object.entries(node)) {
                 if (typeof v === 'string') {
-                    // property_bag 里的 "#hover_text": "Upgrade Accessory Bag to Unlock"：游戏的悬停提示标签不翻译它，
-                    // 写成键会把键名原样显示出来 → 保持原文，列进需人工翻译
+                    // "#hover_text": "Upgrade Accessory Bag to Unlock" in property_bag: the hover tooltip tag does not translate it,
+                    // so a key would show up verbatim -> keep the original and list it as needing human translation
                     if (/^#\w*(hover_text|tooltip|tooltip_text)$/.test(k) && okText(v)) {
                         ctx.report(file, `${ctrl} ${k}`, v, '界面悬停提示只显示纯文字，不支持翻译键');
                         continue;
@@ -590,7 +590,7 @@
                         changed = true;
                     } else if (k.startsWith('$')) {
                         const name = varNameOf(k);
-                        // 只看这个控件（及其模板）里变量怎么用；别处同名变量用在表达式里不影响这里
+                        // Only look at how the variable is used inside this control (and its template); same-named variables elsewhere do not matter here
                         const misused = usage.elements && usage.elements.size
                             ? varMisused(node, nodeKey, ns, name, usage.elements)
                             : usage.nonText.has(name);
@@ -599,12 +599,12 @@
                             for (const c of usage.consumers.get(name) || []) ensureLocalized(c.obj, c.key, c.ns, c.path);
                             changed = true;
                         } else if (usage.bagVars && usage.bagVars.has(name) && okText(v)) {
-                            // 如 "$slot_txt": "§eFace Slot" → property_bag "#text1" → 悬停提示：只能改原文，列进需人工翻译
+                            // e.g. "$slot_txt": "§eFace Slot" -> property_bag "#text1" -> tooltip: only the original can be changed, list it as needing human translation
                             ctx.report(file, `${ctrl} ${k}`, v, '界面悬停提示只显示纯文字，不支持翻译键');
                         }
                     }
                 } else {
-                    // 控件名："my_label@common.label" → my_label
+                    // Control name: "my_label@common.label" -> my_label
                     const isCtrl = v && typeof v === 'object' && !Array.isArray(v) && k !== 'variables' && !k.startsWith('$');
                     walk(v, isCtrl ? sanitizeKeyPart(k.split('@')[0]) : ctrl, isCtrl ? k : nodeKey);
                 }
@@ -614,7 +614,7 @@
     }
 
     // ---------------------------------------------------------------
-    //  manifest —— pack.name / pack.description 写到“该包自己”的 texts
+    // manifest -- pack.name / pack.description are written into the pack's own texts
     // ---------------------------------------------------------------
 
     function processManifest(data, file, ctx, info) {
@@ -626,13 +626,13 @@
             if (typeof v !== 'string' || isEmptyText(v)) continue;
             if (v === key || ctx.isKey(v)) continue;
             ctx.setPackEntry(info.packRoot, key, v);
-            // manifest 里直接写的名字 / 简介：游戏显示的就是它，lang 里同名的旧键以它为准
+            // Names / descriptions written directly in the manifest are what the game shows; same-named old lang keys follow the manifest
             if (!ctx.manifestHard) ctx.manifestHard = new Set();
             ctx.manifestHard.add(`${info.packRoot}\u0000${key}`);
             header[field] = key;
             changed = true;
         }
-        // 包设置（加载资源包页面的“设置”）：text 支持本包 texts 里的翻译键
+        // Pack settings (the "settings" screen of the resource-pack page): text accepts translation keys from this pack's texts
         if (Array.isArray(data.settings)) {
             const toKey = (obj, key) => {
                 const v = obj && obj.text;
@@ -648,7 +648,7 @@
                 if (Array.isArray(st.options)) st.options.forEach((o, j) => o && toKey(o, `pack.settings.${id}.${NS.sanitizeKeyPart(String(o.name || j))}`));
             });
         }
-        // 子包名称：游戏不支持翻译键 → 列入需人工处理
+        // Sub-pack names: the game does not accept translation keys -> list them as needing manual work
         if (Array.isArray(data.subpacks)) data.subpacks.forEach(sp => sp && typeof sp.name === 'string' && ctx.report(file, `子包名称（${sp.folder_name || ''}）`, sp.name, '子包名称不支持翻译键，只能直接改成目标语言'));
         return changed;
     }

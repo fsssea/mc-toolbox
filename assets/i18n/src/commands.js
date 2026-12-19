@@ -1,15 +1,15 @@
 /* ================================================================
- *  commands.js —— 命令文本处理
- *   title  <目标> title|subtitle|actionbar <文本>  →  titleraw ... {"rawtext":[{"translate":...}]}
- *   tellraw / titleraw 的 JSON                     →  text 节点改为 translate（保留 with/score/selector）
- *   say / tell / msg / w      →  按选项转为 tellraw / titleraw（默认 tellraw）
- *   me / scoreboard 显示名    →  无法本地化，只记录到报告
+ * commands.js -- command text handling
+ * title  <target> title|subtitle|actionbar <text>  ->  titleraw ... {"rawtext":[{"translate":...}]}
+ * tellraw / titleraw JSON                     ->  text nodes become translate (with/score/selector preserved)
+ * say / tell / msg / w      ->  converted to tellraw / titleraw per the option (tellraw by default)
+ * me / scoreboard display names    ->  cannot be localised, only recorded in the report
  * ================================================================ */
 (function (root) {
     'use strict';
     const NS = root.AddonI18n;
 
-    /** 从 i 开始读取一个命令目标（选择器 / 引号名字 / 普通名字），返回结束位置 */
+    /* * Read one command target starting at i (selector / quoted name / plain name) and return the end position */
     function readTarget(s, i) {
         if (s[i] === '@') {
             i++;
@@ -56,14 +56,14 @@
         return [s.substring(st, i), i];
     }
 
-    /** 找到真正执行的那条命令的起点（跳过开头的 / 和 execute ... run） */
+    /* * Find where the actually executed command starts (skipping the leading / and execute ... run) */
     function findCommandStart(cmd) {
         let i = skipWs(cmd, 0);
         if (cmd[i] === '/') i++;
         for (let guard = 0; guard < 20; guard++) {
             const [w] = readWord(cmd, i);
             if (w.toLowerCase() !== 'execute') return i;
-            // 在 execute 里找 run（跳过选择器方括号和引号）
+            // Locate run inside execute (skipping selector brackets and quotes)
             let depth = 0, inStr = false, found = -1;
             for (let j = i + 7; j < cmd.length; j++) {
                 const c = cmd[j];
@@ -84,17 +84,17 @@
     }
 
     function markForJson(text) {
-        // 从纯文本搬进 JSON 字符串的占位符需要 JSON 转义
+        // Placeholders moved from plain text into a JSON string need JSON escaping
         return text.replace(/(\d+)/g, '$1');
     }
 
 
     /**
-     * say 文本 → tellraw / titleraw。
-     *  - 消息里的选择器（@p、@a[…]）保留为 selector，作为翻译参数 %1$s …
-     *  - tellraw 保留 say 的“[发送者] ”前缀；发送者默认为执行者 @s，命令方块传入它的名字
+     * say text -> tellraw / titleraw.
+     * - Selectors in the message (@p, @a[...]) stay selectors and become %1$s ... translation arguments
+     * - tellraw keeps the "[sender] " prefix from say; the sender defaults to the executor @s, command blocks pass their own name
      */
-    // 消息里的选择器（say / title 的文字会把它换成实体名）："@s，起来！"、"@p[r=5]"；邮箱一类的 a@pack 不算
+    // Selectors inside a message (the text of say / title substitutes the entity name): "@s, get up!", "@p[r=5]"; a@pack style e-mail addresses do not count
     const SEL_RE = /@(?:[aeprsvn](?![\w])(?:\[[^\]]*\])?|initiator\b)/g;
 
     function convertSay(text, target, mode, ctx, baseKey, meta, sender, isMe) {
@@ -107,7 +107,7 @@
         const node = sels.length ? { translate: key, with: { rawtext: sels } } : { translate: key };
         const who = (typeof sender === 'function' ? sender() : sender) || { selector: '@s' };
         if (mode === 'tellraw') {
-            // /me 的格式是“* 发送者 消息”
+            // The /me format is "* sender message"
             const head = isMe ? [{ text: '* ' }, who, { text: ' ' }] : [{ text: '[' }, who, { text: '] ' }];
             return `tellraw ${target} ${JSON.stringify({ rawtext: [...head, node] })}`;
         }
@@ -116,7 +116,7 @@
     }
 
     /**
-     * 处理一条命令。
+     * Process a single command.
      * @returns {{cmd: string, changed: boolean}}
      */
     function translateCommand(cmd, ctx, baseKey, file, opts = {}) {
@@ -127,7 +127,7 @@
         const prefix = cmd.substring(0, start);
         const [kwRaw, afterKw] = readWord(cmd, start);
         const kw = kwRaw.toLowerCase();
-        const meta = { file, kind: 'command', scope: 'command', punct: true };   // 命令里的文字都是显示给玩家的，"???"、"Spawnpoint_Save" 这类也翻译
+        const meta = { file, kind: 'command', scope: 'command', punct: true };   // All text inside a command is shown to players, so things like "???", "Spawnpoint_Save" are translated too
 
         if (kw === 'title') {
             const tStart = skipWs(cmd, afterKw);
@@ -138,7 +138,7 @@
             const textStart = skipWs(cmd, sEnd);
             const text = cmd.substring(textStart).replace(/\s+$/, '');
             if (!text || text.startsWith('{')) return { cmd, changed: false };
-            // title 的文字和 say 一样会把选择器换成实体名：@s 等改成 selector 参数，不能写死进 lang
+            // title text, like say, substitutes selectors with entity names: @s and friends become selector arguments and must not be hard-coded into lang
             SEL_RE.lastIndex = 0;
             if (SEL_RE.test(text)) {
                 SEL_RE.lastIndex = 0;
@@ -167,7 +167,7 @@
             let data;
             try { data = JSON.parse(jsonText); } catch (e) { data = undefined; }
             if (data && typeof data === 'object') {
-                // 旧版把 /say 转成的 tellraw：[{"text":"["},{"text":"发送者"},{"text":"] "},…] → 发送者用 world.sender 键（同名共用）
+                // The legacy tellraw produced from /say: [{"text":"["},{"text":"sender"},{"text":"] "},...] -> the sender uses the world.sender key (shared by identical names)
                 let senderChanged = false;
                 const rt = data.rawtext;
                 if (Array.isArray(rt) && rt.length >= 4 && rt[0] && rt[0].text === '[' && rt[2] && rt[2].text === '] ' && rt[1] && Object.keys(rt[1]).length === 1
@@ -178,7 +178,7 @@
                 if (!ctx.processRawMessage(data, baseKey, meta) && !senderChanged) return { cmd, changed: false };
                 return { cmd: head + JSON.stringify(data), changed: true };
             }
-            // JSON 不合法（比如模板字符串把结构拆开了）→ 只替换完整的 "text":"..." 字面量
+            // Invalid JSON (a template literal that splits the structure, say) -> only replace complete "text":"..." literals
             let changed = false;
             const replaced = jsonText.replace(/"text"\s*:\s*"((?:[^"\\]|\\.)*)"/g, (all, raw) => {
                 let value;
@@ -192,7 +192,7 @@
             return changed ? { cmd: head + replaced, changed: true } : { cmd, changed: false };
         }
 
-        // ---- say / tell / msg / w：按选项转换成 tellraw / titleraw，否则只记录 ----
+        // ---- say / tell / msg / w: convert to tellraw / titleraw per the option, otherwise only record ----
         if (kw === 'say' || kw === 'me' || kw === 'tell' || kw === 'msg' || kw === 'w') {
             const isTell = kw !== 'say' && kw !== 'me';
             const tStart = skipWs(cmd, afterKw);
@@ -212,16 +212,16 @@
         return { cmd, changed: false };
     }
 
-    /** 粗略判断一个字符串是不是命令（用于动画、脚本里的字符串） */
-    // 区分大小写：玩家文本一般首字母大写或是中文，不会误判
+    /* * Rough check for whether a string looks like a command (for strings inside animations and scripts) */
+    // Case sensitive: player text usually starts with a capital letter or is Chinese, so false positives are rare
     const STRONG_COMMANDS = /^\/?(execute|title|titleraw|tellraw|say|scoreboard|effect|tp|teleport|summon|playsound|particle|setblock|structure|gamemode|gamerule|replaceitem|enchant|xp|stopsound|playanimation|scriptevent|tickingarea|inputpermission|spawnpoint|dialogue|camerashake|testfor|clone|weather|difficulty)\s+\S/;
-    // 这些词也是常见英文单词，必须带 / 或后面跟选择器才算命令
+    // These words are common English words too, so they only count with a leading / or a following selector
     const WEAK_COMMANDS = /^(?:\/(say|tell|msg|w|me|tag|give|clear|kill|fill|function|event|camera|damage|ride|loot|music|fog|hud|time|list|op|kick|schedule|place)\s|(tell|msg|w|tag|give|clear|kill|event|camera|damage|ride|loot)\s+[@"])/;
 
-    // 所有命令名（小写）。后面跟着坐标 / 数字 / 选择器 / 命名空间 ID 时一定是命令
+    // All command names (lowercase). A following coordinate / number / selector / namespaced ID makes it a command
     const ALL_COMMANDS = /^\/?(execute|title|titleraw|tellraw|say|tell|msg|w|me|scoreboard|tag|give|clear|effect|tp|teleport|summon|kill|function|playsound|particle|setblock|fill|clone|structure|gamemode|gamerule|event|dialogue|camera|camerashake|replaceitem|enchant|xp|weather|time|difficulty|spawnpoint|setworldspawn|inputpermission|ability|music|stopsound|playanimation|damage|ride|loot|schedule|scriptevent|tickingarea|fog|hud|testfor|testforblock|testforblocks|place|spreadplayers|recipe|alwaysday|mobevent|volumearea|transfer|locate|op|deop|kick|list)\s+(.*)$/s;
     const AMBIGUOUS = /^(say|tell|w|me|tag|give|clear|kill|fill|event|camera|music|damage|ride|loot|time|list|place|op|kick|schedule|function|enchant|weather|difficulty|recipe|transfer|locate|hud|fog|ability|clone|structure|effect)$/;
-    // 第一个参数是子命令关键字、后面还跟着命令参数时也是命令
+    // A command as well when the first argument is a sub-command keyword and more command arguments follow
     const SUBCOMMANDS = {
         event: /^entity$/, loot: /^(spawn|give|insert|replace)$/, time: /^(set|add|query)$/, music: /^(play|queue|stop|volume)$/,
         fog: /^(push|pop|remove)$/, schedule: /^(on_area_loaded|delay|clear)$/, place: /^(structure|feature|featurerule|jigsaw)$/,
@@ -234,29 +234,29 @@
         if (typeof s !== 'string') return false;
         const t = s.trim();
         if (STRONG_COMMANDS.test(t) || WEAK_COMMANDS.test(t)) return true;
-        // function 文件路径：function ants_spawner1、/function quests/start
+        // function file paths: function ants_spawner1, /function quests/start
         if (/^\/?function\s+[\w./-]+$/.test(t) && /[_\/\d]|[a-z][A-Z]|^[a-z]+$/.test(t.split(/\s+/)[1])) return true;
         const m = ALL_COMMANDS.exec(t);
         if (!m) return false;
-        // 子命令关键字：event entity …、camera @s set …、loot spawn …、time set …
+        // Sub-command keywords: event entity ..., camera @s set ..., loot spawn ..., time set ...
         const first = m[2].split(/\s+/)[0];
         const sub = SUBCOMMANDS[m[1].replace(/^\//, '')];
         if (sub && sub.test(first) && ARG_TOKEN.test(m[2].slice(first.length))) return true;
-        // time set night、music play music.stinger.xxx：子命令后面是时间名或带点 / 下划线的 ID
+        // time set night, music play music.stinger.xxx: the sub-command is followed by a time name or an ID with dots / underscores
         if (sub && sub.test(first)) {
             const rest = m[2].slice(first.length).trim().split(/\s+/);
             if (rest[0] && rest.every(w => /^[a-z0-9_.:\-]+$/.test(w)) && (/[._:]/.test(rest[0]) || /^(day|night|noon|midnight|sunrise|sunset)$/.test(rest[0]))) return true;
         }
-        // 同时是英文单词的命令名：要求第一个参数就像命令参数（避免 "list of items: 3 swords"）
+        // Command names that are also English words: require the first argument to look like a command argument (avoids "list of items: 3 swords")
         if (AMBIGUOUS.test(m[1])) return ARG_TOKEN.test(first + ' ');
         return ARG_TOKEN.test(m[2]);
     }
 
     /**
-     * 实体改名后同步命令里的选择器：@e[name=旧名]、@e[name="旧 名"]、@e[name=!旧名]，
-     * 也处理 JSON 字符串里转义过的 name=\"旧 名\"
+     * After an entity rename, sync the selectors inside commands: @e[name=old], @e[name="old name"], @e[name=!old],
+     * and also the escaped name=\"old name\" inside JSON strings
      * @param {string} text
-     * @param {Map<string,string>} renames 旧名 → 新名
+     * @param {Map<string,string>} renames old name -> new name
      * @returns {{ text: string, n: number }}
      */
     function renameSelectorNames(text, renames) {
@@ -265,8 +265,8 @@
         if (!hasSel && !hasSummon) return { text, n: 0 };
         let n = 0;
         const quote = (nv, q, esc) => (q || /[\s,\]=!"@\[]/.test(nv) || /[^\x21-\x7e]/.test(nv) ? (esc ? `\\"${nv}\\"` : `"${nv}"`) : nv);
-        // summon 生成的实体名：summon <类型> <名字> [坐标] 或 summon <类型> [坐标] [朝向] [生成事件] <名字>
-        // 只改名字参数，不然 @e[name=新名] 找不到后来生成的实体
+        // Entity name produced by summon: summon <type> <name> [pos] or summon <type> [pos] [facing] [spawn event] <name>
+        // Only the name argument is rewritten, otherwise @e[name=new] cannot find entities spawned later
         const summonFix = (src) => src.replace(/(?<!"(?:text|translate)"\s*:\s*\\?")(?<=^|[\s/"'`\[,(])(summon\s+[\w:.-]+)((?:[ \t]+(?:\\"(?:[^"\\\n]|\\[^"])*\\"|"[^"\n]*"|@[aeprsvc]\s*\[[^\]\n]*\]|[^\s"\\]+))*)/gi, (all, head, rest) => {
             const toks = [];
             rest.replace(/([ \t]+)(\\"(?:[^"\\\n]|\\[^"])*\\"|"[^"\n]*"|@[aeprsvc]\s*\[[^\]\n]*\]|[^\s"\\]+)/g, (m, sp, tk) => { toks.push([sp, tk]); return m; });
@@ -274,8 +274,8 @@
             const cand = toks.map((t, i) => i).filter(i => { const t = toks[i][1]; return !coord(t) && !/^facing$/i.test(t) && !t.startsWith('@'); });
             if (!cand.length) return all;
             let at = -1;
-            if (cand[0] === 0) at = 0;                      // summon <类型> <名字> [坐标]
-            else if (cand.length >= 2) at = cand[cand.length - 1];   // …… <生成事件> <名字>
+            if (cand[0] === 0) at = 0;                      // summon <type> <name> [pos]
+            else if (cand.length >= 2) at = cand[cand.length - 1];   // ... <spawn event> <name>
             if (at < 0) return all;
             const tk = toks[at][1], esc = tk.startsWith('\\"'), q = esc || tk.startsWith('"');
             const raw = esc ? tk.slice(2, -2) : q ? tk.slice(1, -1) : tk;
@@ -302,7 +302,7 @@
     }
 
     NS.renameSelectorNames = renameSelectorNames;
-    /** JSON 文件：逐个字符串解码后再改（新名字要加引号时按 JSON 转义，不会弄坏文件） */
+    /* * JSON files: decode each string, edit it, then re-encode (quoting the new name with JSON escapes so files stay valid) */
     NS.renameNamesInJsonText = (text, renames) => {
         let n = 0;
         const out = text.replace(/"(?:[^"\\\n]|\\.)*"/g, (lit) => {

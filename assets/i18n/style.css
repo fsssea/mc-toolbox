@@ -1,5 +1,5 @@
 /* ================================================================
- *  栈主的附加包汉化工具 - 样式
+ * Stack master's add-on localisation tool - styles
  * ================================================================ */
 
 :root {
@@ -43,7 +43,7 @@ body {
     padding: 20px 24px 8px;
 }
 
-/* ---- 顶栏 ---- */
+/* ---- Top bar ---- */
 .topbar {
     position: sticky;
     top: 0;
@@ -92,7 +92,7 @@ body {
     flex-shrink: 0;
 }
 
-/* ---- 访问计数：LED 数码管 ---- */
+/* ---- Visitor counter: LED seven-segment ---- */
 .led-board {
     display: flex;
     justify-content: center;
@@ -135,7 +135,7 @@ body {
     gap: 3px;
 }
 
-/* 荧幕扫描线 */
+/* CRT scanline */
 .led-panel {
     position: relative;
     overflow: hidden;
@@ -269,7 +269,7 @@ body {
     margin: 4px 2px 18px;
 }
 
-/* ---- 两栏布局：左边输入，右边结果 ---- */
+/* ---- Two-column layout: input on the left, results on the right ---- */
 .layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -293,7 +293,7 @@ body {
 }
 
 
-/* ---- 上传区 ---- */
+/* ---- Upload area ---- */
 .drop-zone {
     background: var(--card-bg);
     border: 2px dashed var(--border);
@@ -343,7 +343,7 @@ body {
     color: var(--text-muted);
 }
 
-/* ---- 输出区 ---- */
+/* ---- Output area ---- */
 .output-section {
     background: var(--card-bg);
     border-radius: var(--radius);
@@ -385,7 +385,7 @@ body {
     border-radius: 4px;
 }
 
-/* ---- 模式切换 ---- */
+/* ---- Mode switch ---- */
 .mode-tabs {
     display: flex;
     gap: 4px;
@@ -426,7 +426,7 @@ body:not(.mode-world) .world-only {
     display: none;
 }
 
-/* ---- 选项 ---- */
+/* ---- Options ---- */
 .options-section {
     background: var(--card-bg);
     border-radius: var(--radius);
@@ -485,7 +485,7 @@ body:not(.mode-world) .world-only {
     accent-color: var(--primary);
 }
 
-/* ---- 结果摘要 ---- */
+/* ---- Result summary ---- */
 .summary-section {
     background: var(--card-bg);
     border-radius: var(--radius);
@@ -554,7 +554,7 @@ body:not(.mode-world) .world-only {
     color: var(--warning);
 }
 
-/* ---- 存档 NBT 编辑器 ---- */
+/* ---- Save-file NBT editor ---- */
 .nbt-editor {
     background: var(--card-bg);
     border-radius: var(--radius);
@@ -837,7 +837,7 @@ body:not(.mode-world) .world-only {
     min-width: 46px;
 }
 
-/* ---- 下载按钮 ---- */
+/* ---- Download button ---- */
 .download-section {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -893,7 +893,7 @@ body:not(.mode-world) .world-only {
     color: var(--primary);
 }
 
-/* ---- 日志 ---- */
+/* ---- Log ---- */
 .log-section {
     background: var(--card-bg);
     border-radius: var(--radius);
@@ -954,7 +954,7 @@ body:not(.mode-world) .world-only {
 .log .log-warn { color: #dcdcaa; }
 .log .log-error { color: #f48771; }
 
-/* 滚动条 */
+/* Scrollbar */
 .log::-webkit-scrollbar {
     width: 8px;
 }
@@ -972,7 +972,7 @@ body:not(.mode-world) .world-only {
     background: #5a5a5a;
 }
 
-/* ---- 页脚 ---- */
+/* ---- Footer ---- */
 .footer {
     text-align: center;
     font-size: 12px;
@@ -989,7 +989,7 @@ body:not(.mode-world) .world-only {
     text-decoration: underline;
 }
 
-/* ---- 响应式 ---- */
+/* ---- Responsive ---- */
 @media (max-width: 600px) {
     .container {
         padding: 14px 14px 4px;
@@ -1060,7 +1060,7 @@ body:not(.mode-world) .world-only {
     }
 }
 
-/* ---- 深色模式 ---- */
+/* ---- Dark mode ---- */
 @media (prefers-color-scheme: dark) {
     :root {
         --bg: #1a1a1a;
@@ -1080,7 +1080,7 @@ body:not(.mode-world) .world-only {
     scroll-margin-top: 64px;
 }
 
-/* 固定写入简体中文（只在简体中文界面显示） */
+/* Force Simplified Chinese output (shown in the Simplified Chinese UI only) */
 .opt-bake { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px dashed var(--border, #ccc); border-radius: 6px; }
 .opt-bake[hidden] { display: none; }
 .opt-bake-file { font-size: 0.9em; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

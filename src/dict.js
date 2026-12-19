@@ -1,6 +1,6 @@
 // 离线术语表：Minecraft 方块 / 物品 / 实体 / 界面 / 常用短语
 export const TERMS = {
-  // 方块
+  // Blocks
   'Stone': '石头', 'Granite': '花岗岩', 'Diorite': '闪长岩', 'Andesite': '安山岩', 'Deepslate': '深板岩',
   'Cobblestone': '圆石', 'Dirt': '泥土', 'Grass Block': '草方块', 'Grass': '草方块', 'Sand': '沙子',
   'Sandstone': '砂岩', 'Gravel': '砂砾', 'Clay': '黏土', 'Bedrock': '基岩', 'Obsidian': '黑曜石',
@@ -50,7 +50,7 @@ export const TERMS = {
   'Red Sand': '红沙', 'Red Sandstone': '红砂岩', 'Mud': '泥巴', 'Moss Block': '苔藓块',
   'Mushroom Stem': '蘑菇柄', 'Brown Mushroom Block': '棕色蘑菇块', 'Red Mushroom Block': '红色蘑菇块',
   'Cobweb': '蜘蛛网', 'Fire': '火', 'Air': '空气', 'Unknown': '未知',
-  // 物品
+  // Items
   'Book': '书', 'Book and Quill': '书与笔', 'Written Book': '成书', 'Paper': '纸', 'Map': '地图',
   'Compass': '指南针', 'Clock': '时钟', 'Recovery Compass': '追溯指南针', 'Echo Shard': '回响碎片',
   'Stick': '木棍', 'Bowl': '碗', 'Bucket': '桶', 'Water Bucket': '水桶', 'Lava Bucket': '熔岩桶',
@@ -82,7 +82,7 @@ export const TERMS = {
   'Iron Leggings': '铁护腿', 'Iron Boots': '铁靴子', 'Diamond Helmet': '钻石头盔',
   'Diamond Chestplate': '钻石胸甲', 'Diamond Leggings': '钻石护腿', 'Diamond Boots': '钻石靴子',
   'Netherite Helmet': '下界合金头盔', 'Netherite Chestplate': '下界合金胸甲',
-  // 实体
+  // Entities
   'Villager': '村民', 'Villager V2': '村民', 'Wandering Trader': '流浪商人', 'Iron Golem': '铁傀儡',
   'Snow Golem': '雪傀儡', 'Cat': '猫', 'Ocelot': '豹猫', 'Wolf': '狼', 'Pig': '猪', 'Cow': '牛',
   'Sheep': '羊', 'Chicken': '鸡', 'Rabbit': '兔子', 'Horse': '马', 'Donkey': '驴', 'Mule': '骡',

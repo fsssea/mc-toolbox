@@ -1,4 +1,4 @@
-/* 嵌入 MC 工具箱：去掉联网组件，适配 iframe / 手机 */
+/* Embedded in MC Toolbox: network components removed, adapted for iframes and phones */
 .sponsor-btn,.led-board,#visit-counter{display:none!important}
 .topbar{position:sticky;top:0;z-index:20}
 .container{max-width:none;padding-left:14px;padding-right:14px}

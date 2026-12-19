@@ -974,7 +974,7 @@
                     if (u.ref) g.refs.push(u.ref);
                     if (!g.files.includes(u.file)) g.files.push(u.file);
                 }
-                // 已经在网页里改过的，把现在的译文填进 translation 列
+                // rows already edited on the page get the current translation filled into the translation column
                 const curOf = (g) => {
                     if (!g.refs.length) return '';
                     const vals = new Set(g.refs.map(r => { try { return session.getText(r); } catch (e) { return null; } }));

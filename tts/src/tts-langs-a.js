@@ -10,7 +10,7 @@
 
   var G = { L: {} };
 
-  /* ---------- 通用 ---------- */
+  /* ---------- Shared ---------- */
   function toks(str) {
     var a = [], parts = String(str || '').split(/\s+/);
     for (var i = 0; i < parts.length; i++) if (parts[i]) a.push({ p: parts[i] });

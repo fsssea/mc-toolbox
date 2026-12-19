@@ -320,7 +320,7 @@
 
   /* ---------- 地图 ---------- */
   function buildMapCache() {
-    var span = st.radius * 32; /* 方块 */
+    var span = st.radius * 32; /* Blocks */
     var N = 88;
     var seedForNoise = st.seed ? (st.edition === 'java' ? st.seed.java : BigInt(st.seed.bedrock)) : 0n;
     var cv = document.createElement('canvas');

@@ -51,7 +51,7 @@ th{color:var(--th);font-weight:500}
 .mapwrap{overflow:auto;border:1px solid #2a3038;border-radius:8px;background:#14181e;margin:8px 0}
 .mapwrap canvas{display:block;image-rendering:pixelated}
 
-/* 竖屏/窄屏：改为上下布局，避免文件和统计互相挤压 */
+/* Portrait / narrow screens: switch to a stacked layout so the file list and stats stop squeezing each other */
 @media (max-width: 900px){
   main{padding:0 10px}
   .split{display:block}
@@ -189,13 +189,13 @@ html[data-theme="eye"]{
 html[data-theme="eye"] .mapwrap canvas,
 html[data-theme="eye"] #structCv{filter:sepia(.18) saturate(.85) brightness(.97)}
 
-/* 头部布局修正：标题与控件同一行，空间不足时自动换行，不再绝对定位覆盖 */
+/* Header fix: title and controls share one row and wrap when space runs out, instead of an absolutely positioned overlay */
 header{position:static;padding:14px 14px 0}
 .hdrtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .hdrtop h1{margin:0;font-size:19px;line-height:1.2;white-space:nowrap}
 .hdrctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .langsel,.themesel{position:static;top:auto;right:auto;max-width:46vw;min-width:104px;flex:0 1 auto;background:var(--panel2);color:var(--fg);border:1px solid var(--langbd);border-radius:8px;padding:7px 8px;font-size:12px;line-height:1.25}
-/* 窄屏：按钮一行三个，两个下拉各占半行，避免互相挤压到只剩几个字 */
+/* Narrow screens: three buttons per row, each dropdown takes half a row, so nothing is squeezed down to a few characters */
 @media(max-width:430px){
   .hdrtop h1{font-size:17px}
   .hdrctl{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
@@ -234,7 +234,7 @@ header{position:static;padding:14px 14px 0}
 .toolcard span{font-size:11px;color:var(--muted3);line-height:1.4}
 button.primary{background:var(--accent,#2f7df6)}
 
-/* ---- 5.0.1 大屏 / 投屏 ---- */
+/* ---- 5.0.1 large screen / casting ---- */
 html,body{min-height:100%}
 @supports (height:100dvh){body{min-height:100dvh}}
 body.immersive{padding-bottom:12px}
@@ -273,14 +273,14 @@ body.bigscreen .modalbtns{position:sticky;bottom:0;background:var(--panel);paddi
   body.bigscreen .tree,body.bigscreen .editor{max-height:calc(100dvh - 120px)}
 }
 
-/* ---- 5.0.2 外接键鼠 ---- */
+/* ---- 5.0.2 external keyboard and mouse ---- */
 .ctxmenu{position:fixed;z-index:40;display:flex;flex-direction:column;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 8px 26px rgba(0,0,0,.35)}
 .ctxmenu button{text-align:left;border:0;background:transparent;color:var(--fg);padding:8px 10px;border-radius:7px;font-size:13px}
 .ctxmenu button:hover{background:var(--hover)}
 .ctxmenu button.danger{color:var(--errtx)}
 .node.file:hover{outline:1px solid var(--line)}
 
-/* 快捷键帮助面板 */
+/* Keyboard shortcut help panel */
 .keysheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)}
 .keycard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;max-width:520px;width:100%;max-height:86dvh;overflow:auto;box-shadow:0 16px 50px rgba(0,0,0,.45)}
 .keytable{width:100%;border-collapse:collapse;font-size:13px}
@@ -294,7 +294,7 @@ body.bigscreen .keytable{font-size:14.5px}
 .sfxbtn{padding:7px 9px;font-size:12px;border-radius:8px;white-space:nowrap}
 .sfxbtn.mutedbtn{opacity:.55;text-decoration:line-through}
 
-/* 应用存储 */
+/* Application storage */
 .pathline{margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--code);color:var(--codetx);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
 .aslist{margin:10px 0;border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:48dvh}
 .asrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -305,7 +305,7 @@ body.bigscreen .keytable{font-size:14.5px}
 .asbtns button{padding:5px 8px;font-size:11.5px;border-radius:7px}
 body.bigscreen .asname{font-size:14px}
 
-/* 代码编辑器：行号 / 当前行 / 行列状态 */
+/* Code editor: line numbers / current line / line-column status */
 .codeedit{background:var(--code)}
 .codegutter{position:absolute;left:0;top:0;bottom:26px;width:38px;overflow:hidden;padding:10px 0;background:var(--code);border-right:1px solid var(--line);z-index:3;user-select:none;-webkit-user-select:none}
 .codegutter .lnum{display:block;height:1.55em;line-height:1.55em;text-align:right;padding-right:6px;font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;color:var(--muted3);font-variant-numeric:tabular-nums}
@@ -317,7 +317,7 @@ body.bigscreen .asname{font-size:14px}
 .codestatus{position:absolute;left:0;right:0;bottom:0;height:26px;display:flex;align-items:center;padding:0 10px;font:12px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--sub);background:var(--panel);border-top:1px solid var(--line);z-index:4}
 body.bigscreen .codestatus{font-size:13px}
 
-/* 脚本模拟器 */
+/* Script simulator */
 .simgrid{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin-top:8px}
 @media (max-width:780px){.simgrid{grid-template-columns:1fr}}
 .simctrl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -336,7 +336,7 @@ body.bigscreen .codestatus{font-size:13px}
 .simline.warn{color:#ffcf7a}
 .simline.info{color:var(--sub)}
 
-/* 脚本模拟器：server-ui 表单 */
+/* Script simulator: server-ui forms */
 .simformwrap{position:relative;margin-top:8px}
 .simform{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
 .simformtitle{font-weight:600;font-size:15px;margin-bottom:6px}
@@ -350,7 +350,7 @@ body.bigscreen .codestatus{font-size:13px}
 .simformactions{margin-top:10px;display:flex;gap:8px}
 .simformactions button{padding:8px 16px;border-radius:8px}
 
-/* 6.1.0 新增：附加包汉化入口（替换原一键汉化） */
+/* New in 6.1.0: add-on localisation entry (replaces the old one-click localiser) */
 #btnLocalize{background:#2f7df6;border-color:#2f7df6;color:#fff}
 .mci-overlay{position:fixed;inset:0;z-index:30000;display:none;flex-direction:column;background:#0d1117}
 .mci-head{display:flex;align-items:center;gap:10px;height:50px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;color:var(--fg);padding-top:env(safe-area-inset-top,0px)}
@@ -365,7 +365,7 @@ body.bigscreen .codestatus{font-size:13px}
 .mci-toast.on{opacity:1}
 body.mci-lock{overflow:hidden}
 
-/* ---- 附加包制作器（重置版） ---- */
+/* ---- Add-on maker (rewritten) ---- */
 .modalbox.makerbox{max-width:980px;width:96vw;padding:0;display:flex;flex-direction:column;max-height:88vh;overflow:hidden}
 .mkhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line3);background:var(--panel2)}
 .mkhead h3{margin:0;display:flex;align-items:center;gap:8px}
@@ -427,14 +427,14 @@ body.mci-lock{overflow:hidden}
 .mkclose{width:36px;height:36px;padding:0!important;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
 .mkfield-title{font-size:12px;font-weight:600;color:var(--fg2);margin:0 0 8px}
 
-/* .mcstructure 多视图 */
+/* .mcstructure multi-view */
 .stmodebar{gap:6px;align-items:center}
 .stmodebar button{padding:7px 12px;font-size:12px}
 .stmodebar .muted{font-size:11.5px;margin-left:4px}
 .stmodebar button[disabled]{opacity:.45;cursor:not-allowed}
 .stmodebar + .cards{margin-top:8px}
 
-/* ===== 扩展中心（.mctoolbox / Lua） ===== */
+/* ===== Extension centre (.mctoolbox / Lua) ===== */
 .extvc{display:none;position:fixed;inset:0;z-index:40;background:var(--mask,rgba(4,7,12,.72));padding:12px;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
 .extvc.on{display:flex}
 .extbox{background:var(--modalbg);border:1px solid var(--modalln);border-radius:16px;width:100%;max-width:780px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.42)}
@@ -499,7 +499,7 @@ body.mci-lock{overflow:hidden}
 }
 
 
-/* ---- 右下角悬浮按钮统一竖直堆叠（API 文档 / 脚本体检），文字放大时不再重叠 ---- */
+/* ---- Bottom-right floating buttons stacked vertically (API docs / script check) so the labels stop overlapping at large text sizes ---- */
 #mctFabStack{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:800;
   display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none;max-width:calc(100vw - 28px)}
 #mctFabStack > *{pointer-events:auto;display:block;max-width:100%}
@@ -507,7 +507,7 @@ body.mci-lock{overflow:hidden}
 #mctFabStack .ms-fab b{flex:0 0 auto}
 @media(max-width:600px){#mctFabStack{gap:8px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
 
-/* 窄屏头部：覆盖文件后段的 .hdrctl{display:flex}，保证三按钮一行、两个下拉各半行 */
+/* Narrow-screen header: overrides the .hdrctl{display:flex} rule defined later in the file, keeping three buttons per row and half a row per dropdown */
 @media(max-width:430px){
   header .hdrctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}
   header .hdrctl > button{grid-column:span 2;min-width:0;width:100%;padding:8px 4px;font-size:12.5px}

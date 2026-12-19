@@ -1,14 +1,14 @@
 /* ================================================================
- *  script.js —— 基于 AST（acorn）的脚本文本提取
+ * script.js -- AST-based (acorn) text extraction from scripts
  *
- *  两层策略：
- *  1) 静态改写：显示类 API 的参数（form.title/button/…、sendMessage、
- *     setActionBar、setTitle、runCommand…）如果是字面量 / 模板字符串 /
- *     字符串拼接 / 三元表达式，直接改写成 RawMessage（带 with 参数）。
- *  2) 运行时映射：参数是变量、对象属性、函数返回值等无法静态确定的值时，
- *     用注入的小运行时 __i18n.M(x) 包一层。文件中所有“像玩家文本”的字符串
- *     （包括模板/拼接形成的句式）都登记到映射表里，运行时按原文查到键，
- *     再转换成 RawMessage。原数据仍是字符串，比较/拼接逻辑不受影响。
+ * Two-tier strategy:
+ * 1) Static rewrite: arguments of display APIs (form.title/button/..., sendMessage,
+ * setActionBar, setTitle, runCommand, ...) that are literals / template strings /
+ * string concatenations / ternaries are rewritten into RawMessage (with the with argument).
+ * 2) Runtime mapping: when the argument is a variable, object property, function result or anything not statically known,
+ * wrap it with the injected runtime __i18n.M(x). Every "player-looking" string in the file
+ * (including template / concatenated sentences) is registered in the mapping table, so the runtime can look up the key by source
+ * and convert it into a RawMessage. The underlying data stays a string, so comparisons and concatenation keep working.
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -17,7 +17,7 @@
 
     const FORM_CLASSES = new Set(['ActionFormData', 'ModalFormData', 'MessageFormData']);
 
-    // kind: form = server-ui 表单；msg = 消息/标题；cmd = 命令
+    // kind: form = server-ui form; msg = message/title; cmd = command
     const SINKS = {
         title: { kind: 'form', args: [0] },
         body: { kind: 'form', args: [0] },
@@ -39,7 +39,7 @@
         runCommandAsync: { kind: 'cmd' },
     };
 
-    // 这些调用的字符串参数是技术标识，不登记到映射表
+    // String arguments of these calls are technical identifiers and are not registered in the mapping table
     const TECH_CALLS = new Set([
         'getDynamicProperty', 'setDynamicProperty', 'hasTag', 'addTag', 'removeTag', 'getObjective',
         'removeObjective', 'getComponent', 'hasComponent', 'spawnEntity', 'spawnItem',
@@ -49,41 +49,41 @@
         'has', 'delete', 'require', 'getDimension', 'matches', 'getEffect', 'addEffect', 'removeEffect',
         'log', 'warn', 'error', 'info', 'debug', 'trace', 'sendScriptEvent', 'getTypeId', 'setGameRule',
         'getBlockAbove', 'setPermutation', 'withState', 'getState', 'registerCommand', 'registerEnum',
-        // Error("给玩家看的句子") 会经 e.message 进聊天或动作栏。原文照样抛出，只登记运行时查找。
-        // TypeError / RangeError / ReferenceError 仍是开发者错误，不在这里。
+        // Error("sentence shown to the player") reaches chat or the action bar through e.message. The original is still thrown; only the runtime lookup is registered.
+        // TypeError / RangeError / ReferenceError are still developer errors and are not handled here.
         'TypeError', 'RangeError', 'RegExp', 'ItemStack', 'BlockPermutation', 'MolangVariableMap',
         'test', 'exec', 'Symbol', 'parseInt', 'parseFloat', 'Number', 'Date', 'setItem', 'getItem', 'querySelector',
-        // 装备栏位（"Mainhand"、"Offhand"、"Head"…）、方块状态、游戏规则等枚举值
+        // Equipment slots ("Mainhand", "Offhand", "Head", ...), block states, game rules and other enum values
         'getEquipment', 'getEquipmentSlot', 'setEquipment', 'getBlockState', 'setBlockState', 'getStates',
         'getEntities', 'getPlayers', 'getEntitiesAtBlockLocation', 'createExplosion',
-        // 状态机切换：fsm.transition("Attacking")、setState("Idle")
+        // State machine transitions: fsm.transition("Attacking"), setState("Idle")
         'transition', 'setState', 'changeState', 'goto', 'gotoState',
-        // 按键名（"Jump"、"Sneak"）、动画名
+        // Key names ("Jump", "Sneak"), animation names
         'getButtonState', 'playAnimation',
-        // 液体类型（"Water"）
+        // Liquid types ("Water")
         'canBeDestroyedByLiquidSpread', 'liquidSpreadCausesSpawn', 'canContainLiquid', 'isLiquidBlocking', 'getLiquidType',
     ]);
 
-    // 这些属性名对应的值是技术数据
+    // The values behind these property names are technical data
     const TECH_PROPS = /^(controller|debug_?name|fsm_?name|state|patterns?|keywords?|triggers?|aliases|synonyms|regex(es)?|regexp|match(es)?|intent|intents|id|typeId|identifier|type|icon|iconPath|texture|image|path|sound|event|tag|tags|objective|permission|defaultValue|key|namespace|entity|item|block|dimension|mode|command|cmd|url|uuid|color|font|username|userName|playerName|gamertag|xuid)$/i;
-    // 这些字段的值不带空格时（"Ready"、"melee"）是内部取值；带空格的（role: "Arcane caster"）照常当文字
+    // Values of these fields without spaces ("Ready", "melee") are internal; values with spaces (role: "Arcane caster") count as text as usual
     const TECH_PROPS_WORD = /^(kind|phase|clip|role|playback|policy|stat)$/i;
-    // retailId、skillKey、hitSound、trailParticle 这类驼峰后缀：内部标识，不是显示文本
+    // Camel-case suffixes such as retailId, skillKey, hitSound, trailParticle: internal identifiers, not display text
     const TECH_SUFFIX = /[a-z0-9](Id|ID|Ids|IDs|Key|Keys|Type|Types|Path|File|Files|Sound|Sounds|Particle|Particles|Texture|Geometry|Clip|Locator|Locators|Tag|Tags|Event|Events|Identifier)$/;
-    // 开发备注字段：adaptation / notes / timingBasis: {…} 等（字段本身或所在对象的字段名命中都算）
+    // Developer-note fields: adaptation / notes / timingBasis: {...} (matching either the field or its parent object's field name)
     const DEV_NOTE_KEY = /^(todo|fixme|adaptation|evidence|rationale|provenance|basis|changelog)$|^(debug|dev|internal|meta)([A-Z_]|$)|[a-z](Basis|Evidence|Debug|Timing)$/;
-    // 调试相关：字符串（如标签 "dungeons:debug_damage"）、变量 / 函数名（DEBUG、isDebug、debugLog、devMode）
+    // Debug related: strings (such as the tag "dungeons:debug_damage") and variable / function names (DEBUG, isDebug, debugLog, devMode)
     const DEBUG_STR = /(^|[^a-z])(debug|dbg)/i;
     const DEBUG_ID = /debug|dbg|^dev(_?mode)?$|devMode|^is_?dev$/i;
-    // 整个文件都是调试用（debug.js、dev-tools.js、test/…）
+    // Files that are entirely for debugging (debug.js, dev-tools.js, test/...)
     const DEBUG_FILE = /(^|\/)(debug|dbg|devtools?|dev[-_]tools?|tests?)(\/|[._-][^\/]*$|\.[cm]?js$)|(^|\/)[^\/]*[_-](debug|dbg|probe|diag|diagnostics?)([_.-][^\/]*)?\.[cm]?js$/i;
 
-    // 这些位置的文本玩家能看到但游戏不支持翻译键 —— 记录到报告
+    // Text at these positions is player-visible but the game does not accept translation keys -- record it in the report
     const UNTRANSLATABLE_ASSIGN = new Set(['nameTag']);
     const UNTRANSLATABLE_CALLS = { setLore: '物品描述（setLore）', addObjective: '计分板显示名', setDisplayName: '显示名' };
 
     // ---------------------------------------------------------------
-    //  AST 工具
+    // AST helpers
     // ---------------------------------------------------------------
 
     function parse(source) {
@@ -108,7 +108,7 @@
         return out;
     }
 
-    /** 深度优先遍历并设置 parent（非枚举属性，避免被 childrenOf 遍历到） */
+    /* * Depth-first walk that also sets parent (non-enumerable so childrenOf does not walk into it) */
     function walk(ast, visit) {
         const stack = [ast];
         while (stack.length) {
@@ -179,8 +179,8 @@
     }
 
     /**
-     * 把模板字符串 / 字符串拼接拆成 [{lit} | {expr}] 片段。
-     * 拼接链左侧连续的非字符串操作数（可能是数值加法）作为一个整体表达式。
+     * Split a template literal / string concatenation into [{lit} | {expr}] pieces.
+     * Leading consecutive non-string operands of a concatenation chain (possibly numeric addition) are treated as one expression.
      */
     function flattenConcat(node) {
         if (node.type === 'TemplateLiteral') {
@@ -192,7 +192,7 @@
             return parts;
         }
         if (node.type === 'BinaryExpression' && node.operator === '+') {
-            // 收集左脊上的操作数
+            // Collect the operands along the left spine
             const operands = [];
             const prefixes = [];
             let cur = node;
@@ -206,7 +206,7 @@
             if (firstStr < 0) return null;
             const parts = [];
             if (firstStr > 0) {
-                // 用 '+' 节点保存完整前缀。单个操作数的 AST 区间可能省略自身括号。
+                // Keep the whole prefix as a '+' node. A single operand's AST range may omit its own parentheses.
                 const prefix = prefixes[firstStr - 1];
                 parts.push(firstStr === 1 ? { prefixNode: prefix } : { prefixExpression: prefix });
             }
@@ -222,9 +222,9 @@
     }
 
     /**
-     * `${n}%`：百分号紧挨着插值。写进带参数的 lang 后要变成 %%，自定义表单却会把两个百分号都画出来。
-     * 把这一个 % 留在参数里（运行时匹配时它落在占位符里，静态改写时拼到表达式后面），译文里不再出现 %%。
-     * 作者已经写成 %% 的（本来就转义过）不动。
+     * `${n}%`: the percent sign sits right after the interpolation. Written into a parameterised lang it would become %%, but custom forms render both percent signs.
+     * Keep this single % inside the argument (it lands in the placeholder for runtime matching, and is appended after the expression for static rewrites) so the translation no longer contains %%.
+     * Entries the author already wrote as %% (escaped up front) are left alone.
      */
     function absorbLiteralPercent(parts) {
         const out = [];
@@ -244,7 +244,7 @@
         return parts.filter(p => 'lit' in p).map(p => p.lit).join('');
     }
 
-    /** 把片段按换行切成多行（每行仍是片段数组） */
+    /* * Split pieces into lines by newline (each line is still an array of pieces) */
     function splitLines(parts) {
         const lines = [[]];
         for (const p of parts) {
@@ -259,9 +259,9 @@
         return lines;
     }
 
-    /** 片段 → lang 值（动态部分为 %1$s …） */
+    /* * Pieces -> lang value (dynamic parts become %1$s ...) */
     /**
-     * 原版 ID（或旧式写法）→ 游戏自带翻译键；英文必须和给定文字一致（作者改过名的不替换）
+     * Vanilla ID (or legacy spelling) -> the game's built-in translation key; English must match the given text (renamed entries are not replaced)
      * @param {'item'|'block'|'entity'} kind
      */
     let vanillaByValue = null;
@@ -272,7 +272,7 @@
         if (ns !== 'minecraft') return null;
         const full = id.indexOf(':') >= 0 ? id : 'minecraft:' + id;
         const want = value.replace(/§./g, '').trim().toLowerCase();
-        // 英文或任一种语言的原版名字一致都算（作者用葡萄牙语等写的 "Espada de Diamante"）
+        // Matching either the English name or the name in any language counts (authors writing "Espada de Diamante" in Portuguese)
         const ok = (k) => {
             if (!k) return false;
             if (V.en[k] && V.en[k].trim().toLowerCase() === want) return true;
@@ -281,7 +281,7 @@
         };
         const k1 = kind === 'entity' ? V.ents[full] : (V.ids[full] || V.ents[full]);
         if (ok(k1)) return k1;
-        // 旧式 / 自造的写法（appleEnchanted、porkchop_cooked）：按英文名在同类键里找唯一的一个
+        // Legacy / self-invented spellings (appleEnchanted, porkchop_cooked): look up the unique key of that kind by English name
         if (!vanillaByValue) {
             vanillaByValue = new Map();
             const addV = (k, v) => {
@@ -297,13 +297,13 @@
         return ks.length === 1 ? ks[0] : null;
     };
 
-    // 脚本字典的 @引用 / $变量 记号（见 collectCrossFileDicts）
+    // @reference / $variable markers from script dictionaries (see collectCrossFileDicts)
     const DICT_REF = /@[A-Za-z0-9_\-$#]*[.:][A-Za-z0-9_.:\-$#]*[A-Za-z0-9_\-#]|\$#?[A-Za-z0-9_]+#?/g;
-    /** 把字面量片段里的 @引用 / $变量 拆成占位（{ ref }），运行时由作者解析后的文字按句式匹配 */
+    /* * Split @references / $variables inside literal pieces into placeholders ({ ref }); at runtime the author-resolved text is matched by pattern */
     function splitDictRefs(parts) {
         const out = [];
         let any = false;
-        // 先把跨表达式拼出来的引用合成一个占位：`@attributes.${id}.name`、`@items.${id}§r`
+        // First collapse references built across expressions into one placeholder: `@attributes.${id}.name`, `@items.${id}§r`
         const merged = [];
         for (let i = 0; i < parts.length; i++) {
             const p = parts[i];
@@ -311,7 +311,7 @@
             if (!m) { merged.push(p); continue; }
             if (m.index > 0) merged.push({ lit: p.lit.slice(0, m.index) });
             let j = i + 1;
-            while (j < parts.length && !('lit' in parts[j])) j++;   // 连续的表达式
+            while (j < parts.length && !('lit' in parts[j])) j++;   // Consecutive expressions
             const nx = j < parts.length ? parts[j] : null;
             const cont = nx ? /^(?:[.:][A-Za-z0-9_\-$#]+)*/.exec(nx.lit)[0] : '';
             merged.push({ ref: '@dynamic' });
@@ -340,8 +340,8 @@
     function partsToValue(parts) {
         const hasExpr = parts.some(p => !('lit' in p));
         let n = 0;
-        // 带参数时不再把字面 % 写成 %%。自定义表单会把 %% 原样画出来（20%%）。
-        // 作者自己写成 %% 的保持不变。紧挨插值的 % 已经留在参数里。
+        // With arguments a literal % is no longer written as %%. Custom forms render %% verbatim (20%%).
+        // Values the author wrote as %% stay as they are. A % right before an interpolation already lives in the argument.
         return parts.map(p => ('lit' in p) ? (hasExpr ? p.lit : NS.pctPlain(p.lit)) : `%${++n}$s`).join('');
     }
 
@@ -350,8 +350,8 @@
     }
 
     // ---------------------------------------------------------------
-    //  脚本自带的多语言表
-    //   { en: "Hello", zh: "你好" } / { en_US: {...}, zh_CN: {...} } / [{ s: "...", v: "..." }]
+    // The script's built-in language table
+    // { en: "Hello", zh: "你好" } / { en_US: {...}, zh_CN: {...} } / [{ s: "...", v: "..." }]
     // ---------------------------------------------------------------
 
     const LOCALE_ALIASES = {
@@ -367,7 +367,7 @@
     const localeOfKey = (k) => LOCALE_ALIASES[String(k).toLowerCase().replace(/-/g, '_')] ||
         (/^[a-z]{2}_[A-Z]{2}$/.test(String(k)) ? String(k) : null);
 
-    // 常用虚词 + 特征字母，用于区分拉丁字母语言
+    // Common function words plus characteristic letters, used to tell Latin-script languages apart
     const LATIN_LANGS = {
         en_US: { words: 'the is are was were and you your to of with for this that it its in on not what how there have has be can will as by from an or which when than into through more means same also if so do does just', chars: '' },
         es_ES: { words: 'el la los las es son y de que en un una para con por del al cuando está hay muy pero como estoy cuántos', chars: 'ñ¿¡áíóú' },
@@ -382,7 +382,7 @@
     };
     for (const v of Object.values(LATIN_LANGS)) v.set = new Set(v.words.split(' '));
 
-    /** 粗略判断文本语言；没把握返回 null */
+    /* * Rough language detection; returns null when unsure */
     function guessLang(text, minScore = 2) {
         const t = String(text).replace(/§./g, '');
         if (/[぀-ヿ]/.test(t)) return 'ja_JP';
@@ -404,7 +404,7 @@
         return null;
     }
 
-    /** 从文件名里找语言提示：dialogue_es.js / lang-vi.js / spanish.js */
+    /* * Look for a language hint in the file name: dialogue_es.js / lang-vi.js / spanish.js */
     function langHintFromFile(file) {
         const base = String(file).split('/').pop().replace(/\.[^.]+$/, '');
         const NAMES = { spanish: 'es_ES', espanol: 'es_ES', vietnamese: 'vi_VN', french: 'fr_FR', german: 'de_DE',
@@ -416,8 +416,8 @@
     }
 
     /**
-     * 把简单的句式正则还原成句子：/^(.+) is my only one\.$/ → { parts: [{g:1}, {lit:" is my only one."}] }
-     * 只接受：普通文字、转义的标点、不嵌套的捕获组；其它语法（可选、分支、字符类…）返回 null
+     * Turn a simple pattern regex back into a sentence: /^(.+) is my only one\.$/ -> { parts: [{g:1}, {lit:" is my only one."}] }
+     * Accept only: plain text, escaped punctuation, non-nested capture groups; any other syntax (optional groups, alternation, character classes, ...) returns null
      */
     function regexToSentence(pattern) {
         let p = pattern;
@@ -431,7 +431,7 @@
                 const nx = p[i + 1];
                 if (nx === 'n') lit += '\n';
                 else if (/[.?*+()[\]{}|^$\\/\-]/.test(nx)) lit += nx;
-                else return null;           // \d \s \b … 出现在组外
+                else return null;           // \d \s \b ... appear outside a group
                 i++;
                 continue;
             }
@@ -444,7 +444,7 @@
                     if (p[j] === ')') depth--;
                 }
                 if (depth) return null;
-                if (p[j] === '?' || p[j] === '*' || p[j] === '+') return null;   // 可选组
+                if (p[j] === '?' || p[j] === '*' || p[j] === '+') return null;   // Optional group
                 if (lit) { parts.push({ lit }); lit = ''; }
                 parts.push({ g: ++group });
                 i = j - 1;
@@ -458,13 +458,13 @@
         return { parts, groups: group, text: parts.filter(x => x.lit).map(x => x.lit).join(' ') };
     }
 
-    /** 模板 `${a} de ${b} corazones.` 配合参数 (_, a, b) 或 (m) → m[1] 还原成 { parts: [{g:1}, {lit:" de "}, {g:2}, …] } */
+    /* * Template `${a} de ${b} corazones.` with arguments (_, a, b) or (m) -> m[1] restores { parts: [{g:1}, {lit:" de "}, {g:2}, ...] } */
     function templateToSentence(node, params) {
         const paramIdx = new Map();
         params.forEach((pa, i) => { if (pa.type === 'Identifier') paramIdx.set(pa.name, i); });
         const matchVar = params.length === 1 && params[0].type === 'Identifier' ? params[0].name : null;
         const groupOf = (expr) => {
-            // 允许 name(d)、translateOutput(c) 这类单参数包装
+            // Allow single-argument wrappers such as name(d) and translateOutput(c)
             let e = expr;
             while (e.type === 'CallExpression' && e.arguments.length === 1) e = e.arguments[0];
             if (e.type === 'Identifier' && paramIdx.has(e.name) && paramIdx.get(e.name) > 0) return paramIdx.get(e.name);
@@ -492,20 +492,20 @@
     }
 
     /**
-     * 找出脚本里的多语言表。
-     * @param fieldMode { mode: 'auto'|'off'|'manual', map: Map(字段名 → 语言) }
-     * @returns { groups: [Map(语言 → 字符串节点)], notes: [string] }
+     * Find the language tables inside the script.
+     * @param fieldMode { mode: 'auto'|'off'|'manual', map: Map(field name -> language) }
+     * @returns { groups: [Map(language -> string node)], notes: [string] }
      */
     function collectTranslationGroups(ast, fieldMode) {
         const groups = [];
         const notes = [];
         const sentenceRules = [];
         const used = new Set();
-        const ignoredNodes = new Set();   // 残留的无用字典条目：不提取
+        const ignoredNodes = new Set();   // Leftover unused dictionary entries are not extracted
         const userMap = (fieldMode && fieldMode.map) || new Map();
         if (fieldMode && fieldMode.mode === 'off') return { groups, notes, sentenceRules, ignoredNodes };
 
-        // 变量名 → 赋给它的对象字面量（const a = {...} / a = {...}），用于解析 { en_US: a } 或 register("en_US", a, b)
+        // Variable name -> the object literal assigned to it (const a = {...} / a = {...}), used to resolve { en_US: a } or register("en_US", a, b)
         const objBind = new Map();
         walk(ast, (n) => {
             if (n.type === 'VariableDeclarator' && n.id.type === 'Identifier' && n.init && n.init.type === 'ObjectExpression') objBind.set(n.id.name, n.init);
@@ -513,7 +513,7 @@
         });
         const resolveObj = (nd) => nd && (nd.type === 'ObjectExpression' ? nd : nd.type === 'Identifier' ? objBind.get(nd.name) : null);
 
-        // pairs: [[语言, 对象/数组节点]…]；同一路径下不同语言的字符串组成一组
+        // pairs: [[language, object/array node]...]; strings of different languages under the same path form one group
         const emitPairs = (pairs) => {
             const byPath = new Map();
             const collect = (node, lang, path) => {
@@ -533,8 +533,8 @@
             };
             for (const [lang, nd] of pairs) collect(nd, lang, '');
             let n = 0;
-            // 没有英文版本的条目：只有代码里用到这个字典键时才保留
-            // （作者改了键名后，其他语言字典里常残留旧键，如 gluttony_ring ↔ 英文的 gluttony_rings）
+            // Entries without an English version are kept only when the script references that dictionary key
+            // (after the author renames keys, other language dictionaries often keep the old ones, e.g. gluttony_ring vs the English gluttony_rings)
             let usedKey = null;
             const isUsed = (path) => {
                 if (!usedKey) {
@@ -543,7 +543,7 @@
                         if (isStr(x) && x.parent && x.parent.type !== 'Property') lits.add(x.value);
                         else if (isStr(x) && x.parent && x.parent.type === 'Property' && x.parent.value === x) lits.add(x.value);
                         else if (x.type === 'BinaryExpression' && x.operator === '+' && !(x.parent && x.parent.type === 'BinaryExpression' && x.parent.operator === '+')) {
-                            // "guide.mob." + t + ".name" 这类拼接出来的键
+                            // Keys assembled by concatenation such as "guide.mob." + t + ".name"
                             const parts = [];
                             const flat = (e) => { if (e.type === 'BinaryExpression' && e.operator === '+') { flat(e.left); flat(e.right); } else parts.push(e); };
                             flat(x);
@@ -564,17 +564,17 @@
             };
             let orphan = 0;
             for (const [path, m] of byPath) {
-                // 身份是属性路径。同一路径的各语言共用它；路径不同就是另一条，即使英文原文相同。
+                // Identity is the property path. Every language of the same path shares it; a different path is a different entry even with identical English text.
                 m.entryId = path.replace(/^\./, '');
                 if (!m.has('en_US') && /^\.[^.[\]]+(\.[^.[\]]+)+$/.test(path) && !isUsed(path)) { orphan++; continue; }
                 const vals = [...m.values()].map(nd => nd.value);
                 if (m.size >= 2 && new Set(vals).size > 1 && vals.some(v => looksLikeText(v, 'loose'))) { m.fromDict = true; groups.push(m); n++; }
-                // 只有某种非英语字典里才有的条目（作者没写英文）→ 也归到该语言
+                // An entry that exists only in one non-English dictionary (the author never wrote English) is assigned to that language
                 else if (m.size === 1 && !m.has('en_US') && looksLikeText(vals[0], 'loose')) { m.fromDict = true; groups.push(m); n++; }
             }
             if (orphan) {
                 notes.push(`${orphan} 条字典条目没有英文版本、代码中也没有用到（多为改名后残留的旧键），已忽略`);
-                // 这些字符串不再作为普通文字提取
+                // These strings are no longer extracted as ordinary text
                 const kept = new Set(groups); for (const m of byPath.values()) if (!m.has('en_US') && !kept.has(m)) for (const nd of m.values()) ignoredNodes.add(nd);
             }
             return n;
@@ -602,30 +602,30 @@
             used.add(objNode);
             let n = 0;
             for (const [path, m] of byPath) {
-                // 同一个语言对象里用属性路径；不同对象即使路径相同也要分开。
+                // Use the property path inside one language object; different objects stay separate even with the same path.
                 m.entryId = objNode.start + ':' + path.replace(/^\./, '');
                 const vals = [...m.values()].map(nd => nd.value);
-                // 各语言的值完全相同 → 不是译文（如每种语言下都有同一句英文原文）
+                // Identical values across languages are not translations (every language carries the same English sentence)
                 if (m.size >= 2 && new Set(vals).size > 1 && vals.some(v => looksLikeText(v, 'loose'))) { groups.push(m); n++; }
             }
             return n;
         };
 
-        // (a) 键名是语言代码 / 用户指定的字段
+        // (a) the key name is a language code / a user-specified field
         const langOfKey = (k) => userMap.get(k) || localeOfKey(k);
         walk(ast, (n) => {
             if (n.type !== 'ObjectExpression' || used.has(n)) return;
             const langProps = n.properties.filter(p => { const k = propKey(p); return k != null && langOfKey(k); });
             if (langProps.length < 2) return;
-            // { es: [{ s, v }], vi: [{ s, v }] } —— 每种语言下是“对象数组”，交给下面按数组识别平行字段
+            // { es: [{ s, v }], vi: [{ s, v }] } -- each language holds an "array of objects", handled by the parallel-field detection below
             if (!userMap.size && langProps.some(p => p.value.type === 'ArrayExpression' &&
                 p.value.elements.some(e => e && e.type === 'ObjectExpression'))) return;
             emit(n, langOfKey);
         });
 
-        // (a2) 按语言分开的字典，用带语言代码的调用登记：
-        //      register("en_US", dictA, dictB); register("ja_JP", dictC, dictD)   （打包后的脚本常见）
-        //      { en_US: dictA, ja_JP: dictC }（值是变量名）
+        // (a2) dictionaries split per language, registered through calls carrying the language code:
+        // register("en_US", dictA, dictB); register("ja_JP", dictC, dictD)   (common in bundled scripts)
+        // { en_US: dictA, ja_JP: dictC } (values are variable names)
         {
             const pairs = [];
             walk(ast, (n) => {
@@ -644,10 +644,10 @@
             }
         }
 
-        // (b) 自动识别“语言不同的平行字段”
-        //     对象数组 [{ s: "英文", v: "西语" }, ...]
-        //     成对数组 [["英文", "西语"], ...]（常见于 new Map([...])）
-        //     名称字典 { "end portal": "портал энда", ... }
+        // (b) auto-detect "parallel fields in different languages"
+        // Array of objects [{ s: "English", v: "Spanish" }, ...]
+        // Array of pairs [["English", "Spanish"], ...] (common in new Map([...]))
+        // Name dictionary { "end portal": "портал энда", ... }
         const INPUT_NAME = /input|alias|synonym|keyword|pattern|trigger|fold|normali[sz]e|intent/i;
         const ownerName = (node) => {
             let c = node;
@@ -661,7 +661,7 @@
             return '';
         };
         const analyze = (rows, kindLabel, label, allowLongNames) => {
-            const cols = new Map();   // 字段 → [文本]
+            const cols = new Map();   // Field -> [text]
             for (const r of rows) for (const [k, nd] of r) {
                 if (looksLikeText(nd.value, 'loose')) {
                     if (!cols.has(k)) cols.set(k, []);
@@ -670,9 +670,9 @@
             }
             const colLang = new Map();
             for (const [k, texts] of cols) {
-                // 只有一行时要求句子足够长，避免两个短词碰巧像不同语言
+                // With a single row the sentence must be long enough, so two short words do not accidentally look like different languages
                 if (texts.length < 2 && texts[0].split(/\s+/).length < 5) continue;
-                // 逐句判断后投票（个别句子里的人名、外来词不会带偏整列）
+                // Decide per sentence and vote (names and loanwords in individual sentences do not skew the whole column)
                 const cnt = new Map();
                 texts.forEach(t => { const g = guessLang(t); if (g) cnt.set(g, (cnt.get(g) || 0) + 1); });
                 const decided = [...cnt.values()].reduce((x, y) => x + y, 0);
@@ -685,9 +685,9 @@
                 }
                 colLang.set(k, lang);
             }
-            // 只有一个字段判断不出语言：
-            //  - 文件名有提示（dialogue_es.js）→ 用提示
-            //  - 另一列已确定是非英语，而这一列全是 ASCII 短句（"Ouch!"、"I'm here."）→ 视为英文原文
+            // A single field cannot be identified:
+            // - the file name hints a language (dialogue_es.js) -> use the hint
+            // - another column is already non-English while this one is all short ASCII ("Ouch!", "I'm here.") -> treat it as the English source
             const unknown = [...colLang].filter(([, l]) => !l).map(([k]) => k);
             const known = [...colLang.values()].filter(Boolean);
             const hint = fieldMode && fieldMode.fileHint;
@@ -697,7 +697,7 @@
                 else if (known[0] !== 'en_US' && texts.every(t => /^[\x20-\x7e—–’…]*$/.test(t))) colLang.set(unknown[0], 'en_US');
             }
             for (const [k, l] of [...colLang]) if (!l) colLang.delete(k);
-            // 同一种语言出现在多个字段（如 name 和 desc 都是中文）→ 不是平行翻译
+            // The same language appears in several fields (name and desc are both Chinese) -> not a parallel translation
             const langCount = new Map();
             for (const l of colLang.values()) langCount.set(l, (langCount.get(l) || 0) + 1);
             for (const [k, l] of [...colLang]) if (langCount.get(l) > 1) colLang.delete(k);
@@ -721,7 +721,7 @@
         if (!fieldMode || fieldMode.mode === 'auto') {
             walk(ast, (n) => {
                 if (n.type === 'ArrayExpression') {
-                    if (INPUT_NAME.test(ownerName(n))) return;   // 玩家输入归一化表（外语 → 英文），不是译文
+                    if (INPUT_NAME.test(ownerName(n))) return;   // The player-input normalisation table (foreign language -> English), not a translation
                     const rows = [];
                     let pairRows = 0;
                     for (const e of n.elements) {
@@ -741,9 +741,9 @@
                     }
                     return;
                 }
-                // 名称字典 { "end portal": "портал энда" } —— 键是原文、值是译文
+                // Name dictionary { "end portal": "портал энда" } -- key is the source, value the translation
                 if (n.type === 'ObjectExpression' && !used.has(n) && n.properties.length >= 3) {
-                    if (INPUT_NAME.test(ownerName(n))) return;   // 玩家输入归一化，不是译文
+                    if (INPUT_NAME.test(ownerName(n))) return;   // Player-input normalisation, not a translation
                     if (!n.properties.every(p => p.type === 'Property' && !p.computed && isStr(p.value) && propKey(p) != null)) return;
                     const rows = n.properties.map(p => new Map([['0', { value: propKey(p), pseudo: true }], ['1', p.value]]));
                     if (analyze(rows, '（名称字典）', k => (k === '0' ? '键' : '值'), true)) used.add(n);
@@ -751,7 +751,7 @@
             });
         }
 
-        // (b2) 逐条 .set("英文", "译文")：CURATED_OUTPUT.set(...); 按对象名分组
+        // (b2) entry-by-entry .set("English", "translation"): CURATED_OUTPUT.set(...); grouped by object name
         if (!fieldMode || fieldMode.mode === 'auto') {
             const byObj = new Map();
             walk(ast, (n) => {
@@ -767,8 +767,8 @@
             }
         }
 
-        // (c) 句式规则 [/^Good morning, (.+)\.$/, (m) => `Chào buổi sáng, ${m[1]}.`]
-        //     正则还原成英文句式，模板还原成译文句式，按捕获组对齐参数
+        // (c) sentence rules [/^Good morning, (.+)\.$/, (m) => `Chào buổi sáng, ${m[1]}.`]
+        // The regex restores the English sentence, the template restores the translated one, aligned by capture group
         if (!fieldMode || fieldMode.mode !== 'off') {
             walk(ast, (n) => {
                 if (n.type !== 'ArrayExpression') return;
@@ -806,15 +806,15 @@
     }
 
     // ---------------------------------------------------------------
-    //  玩家输入匹配表（聊天关键词 / 正则）—— 只导出，不修改
+    // Player-input matching table (chat keywords / regex) -- exported only, never modified
     // ---------------------------------------------------------------
 
-    /** 把 /\b(?:a|b c|d)\b/ 拆成 ["a", "b c", "d"]；拆不开返回 [原样] */
+    /* * Split /\b(?:a|b c|d)\b/ into ["a", "b c", "d"]; return [the original] when it cannot be split */
     function regexPhrases(pattern) {
         let p = pattern.replace(/^\^|\$$/g, '').replace(/^(\\b)+|(\\b)+$/g, '');
         const unwrap = /^\((?:\?:)?([\s\S]*)\)$/.exec(p);
         if (unwrap) {
-            // 确认首尾括号是一对
+            // Confirm the outer parentheses are a pair
             let depth = 0, ok = true;
             for (let i = 0; i < p.length; i++) {
                 if (p[i] === '\\') { i++; continue; }
@@ -840,7 +840,7 @@
     function langsOf(texts) {
         const set = new Set();
         for (const t of texts) { const g = guessLang(t, 1); if (g) set.add(g); }
-        // 短语太短判断不出时，整体再判断一次
+        // When the phrase is too short to decide, decide again on the whole text
         if (!set.size) { const g = guessLang(texts.join(' ')); if (g) set.add(g); }
         return [...set];
     }
@@ -848,7 +848,7 @@
     function collectInputTables(ast, file) {
         const rows = [];
         walk(ast, (n) => {
-            // [/正则/, "内部标记"]
+            // [/regex/, "internal marker"]
             if (n.type === 'ArrayExpression' && n.elements.length === 2) {
                 const [a, b] = n.elements;
                 if (a && a.type === 'Literal' && a.regex && isStr(b)) {
@@ -878,7 +878,7 @@
     }
 
     // ---------------------------------------------------------------
-    //  预扫描：用于跨文件判断
+    // Pre-scan: used for cross-file decisions
     // ---------------------------------------------------------------
 
     function collectScriptInfo(source) {
@@ -895,8 +895,8 @@
     }
 
     /**
-     * 保守判定 "接收者确定是原生 ActionFormData"：构造器本地名来自 @minecraft/server-ui 且全文件只有这一个绑定；
-     * 接收者变量的每个绑定都是普通声明、每个初值/赋值都是 new ActionFormData(...)（链式亦可）。不做作用域推理，任何不确定都返回 false。
+     * Conservative test that "the receiver is definitely a native ActionFormData": the constructor's local name comes from @minecraft/server-ui and the whole file has only this one binding;
+     * every binding of the receiver variable is a plain declaration and every initialiser/assignment is new ActionFormData(...) (chained calls allowed). No scope reasoning; anything uncertain returns false.
      */
     function actionFormChecker(ast) {
   let actionInfo = null;
@@ -951,19 +951,19 @@
             if (e.type !== 'Identifier') return false;
             const { bindCount, inits, declN } = getActionInfo();
             const list = inits.get(e.name) || [];
-            // 所有绑定都是普通 `const/let/var N = …` 声明（排除参数、解构、导入等别的绑定），且每个初值/赋值都是 new ActionFormData(...)
+            // Every binding is a plain `const/let/var N = ...` declaration (parameters, destructuring, imports and other bindings excluded), and every initialiser/assignment is new ActionFormData(...)
             return list.length > 0 && (bindCount.get(e.name) || 0) === (declN.get(e.name) || 0) && list.every(x => chainIsActionNew(x));
         };
         return definitelyActionRecv;
     }
 
     /**
-     * 跨文件预扫描：路由标记标题（"ACHV§l Progress"）的整段文字在所有脚本里分别以"title() 的第一个参数"和"其他位置"出现几次。
-     * 只有它在所有脚本里都只出现在 title() 参数位置时才允许拆分标记；否则整段文字会和别处共用同一个键，拆分会改掉别处的显示。
-     * 整段文字按提取器同样的拼接语义（flattenConcat）计算："ACHV§l " + "Progress" 也是这段文字的一次"其他用法"。
-     * 另外按文件基名记下所有 .title(…) 参数里出现的静态文字：标记后面的可见文字（Progress）如果也被普通标题使用，
-     * 同一个 title 系列里的旧键就无法凭文字判断归属。
-     * 返回 { uses: Map(整段文字 → { title, other }), titleTexts: Map(文件基名 → Set(文字)) }。
+     * Cross-file pre-scan: how often the whole routing-marker title ("ACHV§l Progress") appears in all scripts as "the first argument of title()" and as "anywhere else".
+     * Splitting the marker is allowed only when every script uses it exclusively as a title() argument; otherwise the whole text shares one key and splitting would change the display elsewhere.
+     * The whole text is computed with the extractor's concatenation semantics (flattenConcat): "ACHV§l " + "Progress" also counts as another use of that text.
+     * Also record, per file basename, every static text appearing in .title(...) arguments: if the visible text after the marker (Progress) is also used by an ordinary title,
+     * the old key in that title series cannot be attributed by text alone.
+     * Returns { uses: Map(whole text -> { title, other }), titleTexts: Map(file basename -> Set(text)) }.
      */
     function collectAchvTitles(infos) {
         const uses = new Map();
@@ -975,7 +975,7 @@
             if (!u) uses.set(t, u = { title: 0, other: 0 });
             if (isTitle) u.title++; else u.other++;
         };
-        // 与提取器相同：字符串、模板、+ 拼接；全部片段都是字面量时得到整段文字，否则 null
+        // Same as the extractor: strings, templates, + concatenation; the whole text results when every piece is a literal, otherwise null
         const staticText = (n) => {
             if (isStr(n)) return n.value;
             if (n.type !== 'TemplateLiteral' && !(n.type === 'BinaryExpression' && n.operator === '+')) return null;
@@ -1000,21 +1000,21 @@
                 if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && propName(n.callee) === 'title') titleArgs.push(...n.arguments);
                 const t = staticText(n);
                 if (typeof t !== 'string') return;
-                // 提取器写 lang 时会去掉首尾格式码（含尾部 §r）和空白："ACHV§l " + "Progress§r" 与 "ACHV§l Progress" 共用一个键
+                // The extractor strips leading/trailing format codes (including a trailing §r) and whitespace when writing lang: "ACHV§l " + "Progress§r" shares one key with "ACHV§l Progress"
                 const key = trimCodes(t);
                 if (!isAchv(key)) return;
-                // 拼接里的片段、拼出来的整段、模板：都算其他用法；只有"确定是原生 ActionFormData 的 title() 的、没有首尾格式码的字符串字面量参数"算标题用法
+                // Pieces of a concatenation, assembled whole texts and templates all count as other uses; only "a string literal argument, without leading/trailing format codes, of title() on a native ActionFormData" counts as a title use
                 if (inConcat(n)) { count(key, false); return; }
                 const p = n.parent;
                 const isTitle = isStr(n) && t === key && p && p.type === 'CallExpression' && p.arguments[0] === n && p.callee.type === 'MemberExpression' && propName(p.callee) === 'title' && recvOk(p.callee.object);
                 count(key, isTitle);
             });
-            // title(...) 参数里的静态文字（条件表达式分支、拼接片段也会落进同一个 title 系列）：原样、去首尾格式码、按行
+            // Static text in title(...) arguments (conditional branches and concatenation pieces also land in the same title series): verbatim, format codes stripped, per line
             for (const a of titleArgs) walk(a, (x) => {
                 const t = staticText(x);
                 if (t == null) return;
                 for (const v of [t, trimCodes(t), ...t.split(/\r?\n/).map(trimCodes)]) if (v) tset.add(v);
-                // 每个不同的整段静态标题文字（去首尾格式码）需要一个自己的键：用来判断旧 lang 的 title 系列是否"每个标题一个旧键"
+                // Every distinct whole static title text (format codes stripped) needs its own key: it decides whether the old lang's title series has "one old key per title"
                 if (trimCodes(t)) uset.set.add(trimCodes(t));
                 if (/[\r\n]/.test(t)) uset.multi = true;
             });
@@ -1023,7 +1023,7 @@
     }
 
     // ---------------------------------------------------------------
-    //  运行时（注入到脚本顶部）
+    // Runtime (injected at the top of the script)
     // ---------------------------------------------------------------
 
     function btaDailySite(ast, file) {
@@ -1542,10 +1542,10 @@
     const s = String(v);
     return lookup(s) || { text: s };
   };
-  // 多行文本按“每行去掉首尾空白”再比一次（代码常先 trim 每行再显示）
+  // Multi-line text is compared again after trimming each line (code often trims every line before display)
   const N = (s) => s.split("\\n").map((l) => l.trim()).join("\\n");
-  let upper = null;   // 全大写 → 键（第一次用到时才建；登记新文字时清掉重建）
-  // 占位符里还剩多少字母。颜色码里的字母（§a）不算。
+  let upper = null;   // All-caps -> key (created on first use; the table is cleared and rebuilt when new text is registered)
+  // How many letters remain in the placeholder. Letters inside colour codes (§a) do not count.
   const lettersOf = (s) => (String(s).replace(/\\u00a7./g, "").match(/\\p{L}/gu) || []).length;
   const residue = (n) => {
     if (n == null) return 0;
@@ -1601,7 +1601,7 @@
       const r = numberedLine(s);
       if (r) return r;
     }
-    // 全大写显示的标题（"EXPLOSIVE SNEEZES"、ability.toUpperCase()）：按不分大小写再找一次
+    // Titles displayed in all caps ("EXPLOSIVE SNEEZES", ability.toUpperCase()): look them up again case-insensitively
     const up = mm ? mm[2] : s;
     if (up.length < 120 && /\\p{Lu}/u.test(up) && up === up.toUpperCase() && up !== up.toLowerCase()) {
       if (!upper) { upper = new Map(); for (const [t, kk] of m) { const u = t.toUpperCase(); if (u !== t && !upper.has(u)) upper.set(u, kk); } }
@@ -1612,14 +1612,14 @@
         return r;
       }
     }
-    // 下面是模糊匹配：太长、或去掉颜色码和图标字形后没有字母的（小地图、进度条这类字形画）直接放弃，
-    // 否则每 tick 刷新的长字符串会让正则回溯卡死脚本（Watchdog hang）
+    // Fuzzy matching follows: strings that are too long, or that have no letters once colour codes and icon glyphs are removed (minimap, progress-bar glyph art), are skipped,
+    // otherwise long strings refreshed every tick make the regex backtrack and hang the script (watchdog hang)
     if (!/\\p{L}/u.test(s.replace(/\\u00a7./g, "").replace(/[\\ue000-\\uf8ff]/g, ""))) return null;
-    // 太长的（整页说明拼起来的）只试占位符少的句式：字面片段先排除，正则回溯有限
+    // Very long ones (whole pages of description): only try patterns with few placeholders, with literal pieces filtered out first, so backtracking stays bounded
     const long = s.length > FUZZY_MAX;
     const pat = (t) => {
-      // 最长的句式如果以占位符开头，会把更具体的句子吞进参数（"- Goal:" + 整句目标）。
-      // 这种匹配留下成句的原文时，继续找以文字开头的句式。普通句式仍用第一条（最长）匹配。
+      // When the longest pattern starts with a placeholder it swallows more specific sentences into the argument ("- Goal:" + the whole goal sentence).
+      // If that match leaves a complete sentence, keep looking for patterns that start with text. Ordinary patterns still use the first (longest) match.
       const score = patDepth < 2;
       patDepth++;
       try {
@@ -1635,7 +1635,7 @@
           if (!x) continue;
           let caps = x.slice(1);
           if (ord && ord.length) { const a = []; ord.forEach((g, i) => { if (a[g - 1] === undefined) a[g - 1] = caps[i]; }); for (let i = 0; i < a.length; i++) if (a[i] === undefined) a[i] = ""; caps = a; }
-          // "- Goal: %s." 的句号是字面量，里面的目标句自己也以句号结尾，对不上。句号改算进参数再试一次。
+          // The full stop in "- Goal: %s." is literal while the goal sentence inside ends with its own full stop, so it never matches. Retry with the full stop counted as an argument.
           const args = caps.map((cap, i) => {
             const next = lits[i + 1];
             if (next && /^[.!?]+$/.test(next)) {
@@ -1649,8 +1649,8 @@
           const r = residue(result);
           if (r === 0) return result;
           const openLead = !/\\p{L}/u.test(lits[0]);
-          // 单行以文字开头：留下的只是一个短名字时，最长句式就是最具体的。
-          // 留下整句（"- Goal: %s." 把句号算进字面量，里面的目标句对不上）就继续找能译完的。
+          // A single line starting with text: when what remains is only a short name, the longest pattern is the most specific.
+          // When a whole sentence remains ("- Goal: %s." counts the full stop as literal and the inner goal does not match), keep looking for one that translates fully.
           if (!openLead && r <= (t.indexOf("\\n") < 0 ? 12 : 40)) return result;
           if (r < bestR) { best = result; bestR = r; }
         }
@@ -1658,10 +1658,10 @@
         return best;
       } finally { patDepth--; }
     };
-    // 句式按 ASCII 化的写法再比一次（作者把 · → — 换掉了，如 "Unstable Sneeze - Practice 1"）：只在原样找不到时用
+    // Compare the pattern again in its ASCII-folded form (authors replace · with -, e.g. "Unstable Sneeze - Practice 1"): used only when the verbatim lookup fails
     const patF = (t) => {
       if (!pf) pf = p.map(([pk, , , ord, lits]) => { const fl = lits.map(G); return [pk, new RegExp("^" + fl.map(esc).join(fl.some((x) => x.indexOf("\\n") >= 0) ? "([\\s\\S]*?)" : "([^\\n]*?)") + "$"), ord, fl]; });
-      // 只用于去掉了颜色码的文字（中间还有颜色码的，说明没被 ASCII 化过，别放宽）
+      // Only for text with colour codes stripped (text that still has codes in the middle was never ASCII-folded, so do not relax the match)
       if (/§/.test(t.replace(/^(?:§.)+|(?:§.)+$/g, ""))) return null;
       const g = G(t);
       if (g === t && !/[-'"]/.test(t)) return null;
@@ -1676,7 +1676,7 @@
       }
       return null;
     };
-    // 整句已经登记过，短句式却从词的中间切开（"%s power" 吃掉 "About your power"，"%s unlocked from this power" 吃掉 "Not unlocked from this power"）
+    // The whole sentence is already registered but a short pattern cuts through the middle of a word ("%s power" swallowing "About your power", "%s unlocked from this power" swallowing "Not unlocked from this power")
     const suffixKey = (t) => {
       let best = null;
       const take = (i) => {
@@ -1712,8 +1712,8 @@
         }
       }
     }
-    // 整句前面还有颜色码（"§f- Goal: …"）。以占位符开头的句式不等颜色码，会把 "- Goal:" 吞进参数。
-    // 去掉两端颜色码再对一次，留下的原文更少就用那条。
+    // The whole sentence is preceded by colour codes ("§f- Goal: ..."). A pattern starting with a placeholder ignores colour codes and swallows "- Goal:" into the argument.
+    // Compare again after stripping colour codes from both ends and use that match when less text remains.
     if (r && residue(r) > 0 && mm && mm[2] && mm[2] !== s) {
       const inner = pat(mm[2]);
       if (inner && residue(inner) < residue(r)) {
@@ -1724,13 +1724,13 @@
     }
     if (glued && (!r || residue(glued) < residue(r))) return glued;
     if (r) return r;
-    // "Poison … · 30s"：奖品说明后面再拼持续时间。整句对不上时，先翻译前面的说明。
+    // "Poison ... · 30s": a duration is appended after the reward description. When the whole sentence does not match, translate the description first.
     const dur = /^(.*\\S)( · \\d+(?:\\.\\d+)?s)$/.exec(s);
     if (dur) {
       const head = one(dur[1]);
       if (head && residue(head) === 0) return head.concat([{ text: dur[2] }]);
     }
-    // "About your power (continued)"：续页只在标题后面加了括号，原标题已经登记
+    // "About your power (continued)": the continuation page only appends parentheses to the title, and the original title is already registered
     const cont = /^(.*\\S) \\(continued\\)$/.exec(s);
     if (cont) {
       const head = one(cont[1]);
@@ -1744,7 +1744,7 @@
       const head = one(plus[1]);
       if (head && head.some((e) => e && e.translate)) return [{ text: "+ §r" }, ...head];
     }
-    // "§8|||||||||| §7LOCKED"：进度条后面的状态词。前面没有单词时，把这个词换成译文。
+    // "§8|||||||||| §7LOCKED": a status word after the progress bar. When no word precedes it, replace just that word with its translation.
     const tailWord = /((?:\\u00a7.)*)([A-Za-z]{4,16})$/.exec(s);
     if (tailWord && m.get(tailWord[2])) {
       const pre = s.slice(0, s.length - tailWord[0].length);
@@ -1757,20 +1757,20 @@
       }
     }
     if (long) return null;
-    // 前面带序号（"01  Unstable Sneeze · Practice 1"）：序号原样，后面的整句再找
+    // Prefixed with a number ("01  Unstable Sneeze · Practice 1"): keep the number and match the rest of the sentence
     const ix = /^((?:\\u00a7.)*\\d{1,3}[\\s.)]+)(\\S[^\\n]*)$/.exec(s);
     if (ix && /\\p{L}/u.test(ix[2])) {
       const kk = m.get(ix[2]);
       const r5 = kk ? [{ translate: kk }] : (pat(ix[2]) || patF(ix[2]));
       if (r5) return [{ text: ix[1] }, ...r5];
     }
-    // 句式两端多了颜色码（如 "§c" + reason）
+    // Format codes were added on both ends of the pattern (such as "§c" + reason)
     if (mm && mm[2] !== s && mm[2] && (r = pat(mm[2]))) {
       if (mm[1]) r.unshift({ text: mm[1] });
       if (mm[3]) r.push({ text: mm[3] });
       return r;
     }
-    // 数值 + 名称（如 "+2.5 skill xp"、"12 xp"）：名称认识时只翻名称，数字和符号原样保留
+    // Number plus name (e.g. "+2.5 skill xp", "12 xp"): translate the name when known and keep digits and symbols as they are
     const nm = /^((?:\\u00a7.|[\\s\\d+\\-.,%:\\/()\\ue000-\\uf8ff])*)([\\s\\S]*?)((?:\\u00a7.|[\\s\\d+\\-.,%:\\/()\\ue000-\\uf8ff])*)$/.exec(s);
     if (nm && nm[2] && nm[2] !== s && /\\d/.test(nm[1] + nm[3]) && (k = m.get(nm[2]))) {
       const r3 = [{ translate: k }];
@@ -1778,21 +1778,21 @@
       if (nm[3]) r3.push({ text: nm[3] });
       return r3;
     }
-    // 颜色码被代码替换过（如浅色背景下把 §7 换成 §8）：忽略颜色码再比一次，用原文的颜色
+    // Colour codes were rewritten by code (replacing §7 with §8 on a light background): compare again ignoring colour codes and restore the original colours
     const core = mm ? mm[2] : s;
     const sf = F(core);
     if (sf && /[^\\s\\d\\p{P}]/u.test(sf)) {
       if (!cf) { cf = new Map(); for (const [t, kk] of m) { const f = F(t); if (f && !cf.has(f)) cf.set(f, kk); } }
       if ((k = cf.get(sf))) {
         const r2 = [{ translate: k }];
-        // 原文自带颜色码，两端只补回空白
+        // The source already has colour codes, so only whitespace is restored on both ends
         const w1 = mm ? F2(mm[1]) : "", w3 = mm ? F2(mm[3]) : "";
         if (w1) r2.unshift({ text: w1 });
         if (w3) r2.push({ text: w3 });
         return r2;
       }
     }
-    // "标签: 数值"（"Hit radius: 1.25 blocks"）：标签认识时翻译标签，后面的数值部分能找到就一起换
+    // "label: value" ("Hit radius: 1.25 blocks"): translate the label and replace the value part too when it can be found
     const lv = /^((?:\\u00a7.)*)([^:\\n]{2,40}?)(\\s*[:：]\\s*)([^\\n]+)$/.exec(s);
     if (lv && (k = m.get(lv[2].trim()))) {
       const r4 = [{ translate: k }, { text: lv[3] }];
@@ -1811,8 +1811,8 @@
       }
       return r4;
     }
-    // 同一行里有两句（折页把 "It cannot fire in water. Its reach…" 留在一行）。整行对不上时，先翻译以句号收尾的那句。
-    // 多行正文交给逐行匹配，避免把标题和第一句切成一段。
+    // Two sentences on one line (pagination keeps "It cannot fire in water. Its reach..." together). When the line does not match, translate the sentence ending with a full stop first.
+    // Multi-line bodies go to per-line matching so a title and its first sentence are not cut into one segment.
     if (s.indexOf("\\n") < 0 && /(?<=\\.)\\s+(?=[A-Z])/.test(s)) {
       const bits = s.split(/(?<=\\.)\\s+(?=[A-Z])/);
       if (bits.length > 1) {
@@ -1832,7 +1832,7 @@
     }
     return patF(s) || (mm && mm[2] !== s && mm[2] && patF(mm[2])) || runs(s) || list(s);
   };
-  // 按颜色码分段，每段都认识（或没有文字）时逐段翻译："§a+2 max health §8[flat]§r"
+  // Split by colour codes and translate each segment when every segment is known (or has no text): "§a+2 max health §8[flat]§r"
   const runs = (s) => {
     const parts = s.split(/(\\u00a7.)/);
     if (parts.length < 3) return null;
@@ -1850,8 +1850,8 @@
     }
     return hit ? els : null;
   };
-  // 比较用的写法：去掉颜色码；箭头 "->" 和 "→" 当成一样（有的界面字体没有 → 字形，作者会替换掉）
-  // 有的界面字体只有 ASCII，作者会先把 → — · 弯引号换掉、删掉其余非 ASCII 字符再显示：比较时两边都这样折一遍
+  // Comparison form: colour codes stripped; "->" and "→" are treated as the same (some UI fonts lack the → glyph, so authors replace it)
+  // Some UI fonts are ASCII-only, so authors replace → — · and curly quotes and drop other non-ASCII characters before display: fold both sides the same way when comparing
   const F = (t) => t.replace(/\u00a7./g, "").replace(/\\s*(?:\u2192|->)\\s*/g, " -> ").replace(/[\u2014\u2013\u00b7]/g, "-").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\\x20-\\x7e\\n\\p{L}\\p{N}]/gu, "").replace(/~/g, "-").replace(/[ \\t]+/g, " ").trim();
   const F2 = (t) => t.replace(/\u00a7./g, "");
   let cf = null, pf = null;
@@ -1869,15 +1869,15 @@
 
   let coverDepth = 0;
   const noWords = (s) => !/\\p{L}/u.test(String(s).replace(/\\u00a7./g, ""));
-  // 动作栏把几段已经登记的文字直接拼成一行（"§bCélula " + 序号 + " §8• §f" + "§7Vazia"）。
-  // 整句对不上句式，短句式又会把后面的句子吞进占位符。每段都对上、空隙里没有单词时，按段翻译。
+  // The action bar concatenates several registered fragments into one line ("§bCélula " + index + " §8• §f" + "§7Vazia").
+  // The whole line does not match a pattern and short patterns would swallow the following sentence into a placeholder. When every segment matches and no words sit in the gaps, translate segment by segment.
   const cover = (t) => {
     if (coverDepth > 0 || t.length > COVER_MAX || t.indexOf("\\n") >= 0 || !/\\p{L}/u.test(t)) return null;
     coverDepth++;
     try {
       const spans = [];
       const isLetterAt = (i) => i >= 0 && i < t.length && t[i - 1] !== "\\u00a7" && /\\p{L}/u.test(t[i]);
-      // 颜色码可以贴着下一个词（"§f" + "Bancada"）。只有字母连着字母才算词的中间。
+      // Colour codes may stick to the next word ("§f" + "Bancada"). Only letter-adjacent-to-letter counts as the middle of a word.
       const bound = (i, n) => !(isLetterAt(i) && isLetterAt(i - 1)) && !(isLetterAt(i + n - 1) && isLetterAt(i + n));
       const exactEnds = new Map();
       for (let i = 0; i + 4 <= t.length; i++) {
@@ -1887,7 +1887,7 @@
           if (bound(i, s.length)) spans.push([i, i + s.length, { translate: m.get(s) }]);
         }
       }
-      // 占位符能吃任意字符。按顺序找最早的字面片段即可，缺少后缀时不做正则回溯。
+      // Placeholders can consume any character. Find the earliest literal piece in order; do not backtrack when a suffix is missing.
       for (const [pk, , , ord, lits] of p) {
         const first = lits[0], last = lits.length - 1;
         if (!first) continue;
@@ -1928,7 +1928,7 @@
         at = en;
       }
       if (!noWords(t.slice(at))) return null;
-      // 只翻译最终采用的占位符。重叠候选和无法盖住整行的输入都不递归查词。
+      // Only translate the placeholders that are finally used. Overlapping candidates and inputs that cannot cover the whole line are not searched recursively.
       const els = [];
       const Tfree = (v) => { const d = coverDepth; coverDepth = 0; try { return T(v == null ? "" : v); } finally { coverDepth = d; } };
       at = 0;
@@ -1949,10 +1949,10 @@
       return els;
     } finally { coverDepth--; }
   };
-  // 句式比较用：和 F 一样折成 ASCII，但不去首尾空白（保持片段边界）
+  // For pattern comparison: ASCII-fold like F but keep leading/trailing whitespace (preserves piece boundaries)
   const G = (t) => t.replace(/§./g, "").replace(/\\s*(?:→|->)\\s*/g, " -> ").replace(/[—–·]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\\x20-\\x7e\\n\\p{L}\\p{N}]/gu, "").replace(/~/g, "-");
-  // 用逗号 / 分号 / 竖线等拼起来的列表（如 names.join(", ")）：每一项都认识时逐项翻译
-  // join("§7 or §f") 这类带文字的分隔符（静态扫描时登记）
+  // A list joined with commas / semicolons / pipes (e.g. names.join(", ")): translate entry by entry when every entry is known
+  // Separators carrying text such as join("§7 or §f") (registered during static scanning)
   const seps = [];
   const list = (s) => {
     const alt = seps.filter((x) => s.indexOf(x) >= 0).map(esc);
@@ -1967,7 +1967,7 @@
       }
       if (!x) continue;
       let k = m.get(x), y = null;
-      // 分隔符吃掉了这一项开头的颜色码（", \\u00a7eMagic connector"）：带上颜色码再找
+      // The separator consumed the leading colour code of an entry (", §eMagic connector"): look it up with the colour code included
       const lead = i > 0 ? (/(?:\\u00a7.)+$/.exec(parts[i - 1]) || [""])[0] : "";
       if (!k && lead && (k = m.get(lead + x))) {
         const last = els[els.length - 1];
@@ -1984,18 +1984,18 @@
     }
     return els;
   };
-  // 资源包界面拿来比较的文字（标题等于 'Magic' 时用自定义界面）：保持原文
-  // 界面按前缀识别的数据（"inspecting:" + 方块名…）：前缀原样保留，后面的文字照常翻译
+  // Text compared inside resource-pack UIs (a custom UI when the title equals 'Magic'): keep the original
+  // Data the UI recognises by prefix ("inspecting:" + block name...): keep the prefix verbatim and translate the text after it as usual
   const kept = new Set(), prefixes = [];
   const keep = (a, p) => { for (const x of a || []) kept.add(x); for (const x of p || []) if (prefixes.indexOf(x) < 0) prefixes.push(x); cache.clear(); };
-  // 名字后面跟着等级、时间、数量（"Illumination III (0:44)"、"Speed II 1:30"）：只翻译名字，后面原样保留
+  // A name followed by a level, time or count ("Illumination III (0:44)", "Speed II 1:30"): translate only the name and keep the rest verbatim
   const tailOne = (s) => {
     const t = /^([\\s\\S]*?[^\\s\\u00a7])((?:\\s+(?:\\u00a7.)*(?:[IVXLCDM]+|[\\d:.,%+\\-\\/\\u00d7x]+|\\([\\d:.,%+\\-\\/\\s]+\\))(?:\\u00a7.)*)+\\s*)$/.exec(s);
     if (!t || !/[A-Za-z\\u00c0-\\uffff]{2,}/.test(t[1])) return null;
     const h = one(t[1]);
     return h ? [...h, { text: t[2] }] : null;
   };
-  // " §8(chest/legs)"、"§a> Disable"：括号、斜杠、箭头等分开的几个词，每个都登记过 → 逐段换成译文
+  // " §8(chest/legs)", "§a> Disable": several words separated by brackets, slashes or arrows, each registered -> replace segment by segment
   const pieces = (s) => {
     if (s.length > 160 || !/[()\\[\\]\\/,·|<>«»•*:]/.test(s)) return null;
     const parts = s.split(/(\\u00a7.|[()\\[\\]\\/,·|<>«»•*:]+)/);
@@ -2023,7 +2023,7 @@
         return r;
       }
     }
-    // 按固定宽度排版的表单正文（"textures/...png" + 制表符补齐 + 进度 + 制表符补齐 + 描述）：只翻译最后一段，前面的位置不动
+    // Form bodies laid out in fixed-width columns ("textures/...png" + tab padding + progress + tab padding + description): translate only the last segment and leave the positions alone
     let r = null;
     const tab = s.lastIndexOf("\\t");
     if (tab >= 0 && tab < s.length - 1 && !m.has(s)) {
@@ -2033,12 +2033,12 @@
     if (!r) r = one(s);
     if (!r) r = tailOne(s);
     if (!r && tab < 0 && s.indexOf("\\n") >= 0) {
-      // 自动换行过的文字（作者按宽度把空格换成了换行）：换行还原成空格再找
+      // Word-wrapped text (the author replaced spaces with newlines to fit a width): restore newlines to spaces before matching
       const un = (t) => t.indexOf("\\n") >= 0 ? one(t.replace(/\\n/g, " ")) : null;
       const lines = (t, els, endR) => {
         let hit = false;
         const ls = t.split("\\n");
-        // 作者把几段拼成一页（"标题\\n\\n" + 说明 + "\\n\\n结尾"）：先找连续几行合起来正好是一条登记文字的（只查表，不做模糊匹配）
+        // The author concatenates several pieces into one page ("title\\n\\n" + body + "\\n\\nfooter"): first look for consecutive lines that together equal a registered text (table lookup only, no fuzzy matching)
         const exactRun = (x) => {
           let k = m.get(x) || m.get(N(x));
           if (k) return [{ translate: k }];
@@ -2057,7 +2057,7 @@
             }
           }
           if (run) { hit = true; els.push(...run); i = end; continue; }
-          // 能力档案按 62 列把空格换成换行。连续非空行用空格拼回去，整段对上就用最长的一段。
+          // Ability sheets replace spaces with newlines at 62 columns. Join consecutive non-empty lines with spaces and use the longest matching run.
           let span = null, spanJ = i;
           for (let j = i; j <= Math.min(ls.length - 1, i + 10); j++) {
             if (j > i && !String(ls[j]).replace(/\\u00a7./g, "").trim()) break;
@@ -2065,7 +2065,7 @@
             const joined = ls.slice(i, j + 1).join(" ").replace(/[ \\t]{2,}/g, " ");
             const hitJ = exactRun(joined) || one(joined);
             if (hitJ && residue(hitJ) === 0) {
-              // 每一行自己就能译完时，不要用跨行的短句式把它们粘成一行（学习监控的进度条）。
+              // When every line translates on its own, do not glue them into one line with a cross-line short pattern (the learning-monitor progress bar).
               let apart = true;
               for (let k = i; k <= j; k++) {
                 const part = one(String(ls[k]));
@@ -2082,9 +2082,9 @@
         }
         return hit;
       };
-      // 把换行还原成空格再匹配，是为了对上被按宽度折行的同一句。
-      // "% learned" 这类以占位符开头的短句式会在换行变成空格后吞掉整页，学习监控的进度条就被拉到说明同一行。
-      // 逐行留下的原文不多于整页匹配时，保留作者原来的换行。
+      // Newlines are restored to spaces for matching so the same width-wrapped sentence lines up.
+      // A short pattern starting with a placeholder such as "% learned" swallows the whole page once newlines become spaces, dragging the learning-monitor progress bar onto the description line.
+      // When the per-line leftovers are no larger than the whole-page match, keep the author's original newlines.
       if (s.indexOf("\\u00a7r\\n") < 0) {
         const u = un(s);
         const lineEls = [];
@@ -2094,13 +2094,13 @@
         else if (u && ur <= 40) r = u;
       }
       if (!r) {
-        // 多条拼在一起的（动作栏 "§r\\n" 分隔）：逐条找，每条再试还原换行、逐行
+        // Several entries joined together (action bar separated by "§r\\n"): handle each entry, then retry the newline restore per entry and per line
         const blocks = s.split("\\u00a7r\\n");
         const els = []; let hit = false;
         blocks.forEach((b, i) => {
           if (i) els.push({ text: "\\u00a7r\\n" });
           if (!b) return;
-          // 句尾的 §r 被当成了分隔符的一部分：补回来再找一次
+          // A trailing §r was treated as part of the separator: add it back and look again
           const u = un(b);
           const x = blocks.length > 1 ? (one(b) || (i < blocks.length - 1 && one(b + "\u00a7r")) || (u && residue(u) <= 40 ? u : null)) : null;
           if (x) { hit = true; els.push(...x); return; }
@@ -2111,12 +2111,12 @@
     }
     if (!r && tab < 0 && s.indexOf("\\n") < 0) r = pieces(s);
     r = r ? { rawtext: r } : null;
-    // 满了只丢最早的一批，不整个清空（每帧都变的字符串不会把常用文本挤掉）
+    // When full, drop only the oldest batch instead of clearing everything (strings that change every frame must not evict common text)
     if (cache.size >= 2000) { let n = 0; for (const x of cache.keys()) { cache.delete(x); if (++n >= 500) break; } }
     cache.set(s, r);
     return r;
   };
-  // 作者自己拼的 RawMessage（{translate:"eb.bar.mode", with:["Wall"]}）：with 里的文字参数也按登记表换成译文
+  // A RawMessage assembled by the author ({translate:"eb.bar.mode", with:["Wall"]}): text arguments inside with are also replaced with translations from the registry
   const R = (v, d) => {
     if (d > 6 || v === null || typeof v !== "object") return v;
     if (Array.isArray(v.rawtext)) {
@@ -2227,7 +2227,7 @@
     }
     return cmd;
   };
-  // 键 → 原文（第一条登记的是源语言）：读回 lore 时还原
+  // Key -> source (the first registration is the source language): restored when reading lore back
   const srcText = new Map(), srcPat = new Map();
   const back = (e) => {
     if (e == null) return "";
@@ -2248,7 +2248,7 @@
   };
   const GL = (it, opt) => {
     if (opt && (it == null || typeof it.getLore !== "function")) return undefined;
-    if (it == null || typeof it.getLore !== "function") return it.getLore();   // 和原来一样抛错，让外面的 catch 接住
+    if (it == null || typeof it.getLore !== "function") return it.getLore();   // Throw exactly as before so the outer catch handles it
     try {
       if (typeof it.getRawLore === "function") {
         const r = it.getRawLore();
@@ -2268,27 +2268,27 @@
     }
     for (const [k, lits, ord] of pats) {
       if (!srcPat.has(k)) srcPat.set(k, [lits, ord]);
-      // 两头都是占位符、中间只有一个词的句式（"%1$s %2$sSettings%3$s"）会吞掉整段正文：不参与模糊匹配
+      // A pattern with placeholders on both ends and a single word in between ("%1$s %2$sSettings%3$s") swallows whole bodies: excluded from fuzzy matching
       const wd = lits.join(" ").replace(/\\u00a7./g, " ").match(/\\p{L}[\\p{L}'’-]*/gu) || [];
       if (lits.length > 2 && !/\\p{L}/u.test(lits[0]) && !/\\p{L}/u.test(lits[lits.length - 1]) && wd.length <= 1 && !/[^\\s\\p{L}'’-]/u.test(lits.join("").replace(/\\u00a7./g, ""))) continue;
       const len = lits.join("").length;
-      // 句式本身不跨行时，占位符也不跨行：不然整页正文里一个句式会把别的几行吞进参数（显示串行）
+      // Patterns that do not span lines get placeholders that do not span lines either; otherwise one pattern in a page of body text swallows the other lines into its arguments (misaligned display)
       const cap = lits.some((x) => x.indexOf("\\n") >= 0) ? "([\\\\s\\\\S]*?)" : "([^\\\\n]*?)";
       p.push([k, new RegExp("^" + lits.map(esc).join(cap) + "$"), len, ord, lits]);
     }
     p.sort((a, b) => b[2] - a[2]);
     cache.clear();
   };
-  // 把 ID 拼成英文名的函数（"minecraft:iron_sword" → "Iron Sword"）：记下这段文字对应的翻译键
+  // A function that turns IDs into English names ("minecraft:iron_sword" -> "Iron Sword"): remember the translation key for that text
   const ids = new Map(), ents = new Map();
   const H = (id, text) => {
-    if (id && typeof id === "object" && typeof id.typeId === "string") id = id.typeId;   // 传的是 ItemStack / 方块
+    if (id && typeof id === "object" && typeof id.typeId === "string") id = id.typeId;   // An ItemStack / block is passed in
     if (typeof id === "string" && typeof text === "string" && text) {
       const full = id.indexOf(":") >= 0 ? id : "minecraft:" + id;
       const k = ids.get(full) || ents.get(full);
       if (k && m.get(text) !== k) {
         addExact(text, k);
-        cf = null; // 冒号标签也可能已经建过折叠索引，动态名称要在下次查找时加入。
+        cf = null; // A colon label may already have a folded index; dynamic names are added on the next lookup.
         cache.delete(text);
       }
       if (k && !srcText.has(k)) srcText.set(k, text);
@@ -2299,7 +2299,7 @@
     for (const k in a || {}) ids.set(k, a[k]);
     for (const k in b || {}) ents.set(k, b[k]);
   };
-  // 固定写入某种语言（名字标签等只认纯文字的位置）：按键查预先写入的译文，拼成纯文字
+  // Force a specific language (plain-text-only spots such as name tags): look the prewritten translation up by key and build plain text
   const baked = new Map();
   const bake = (o) => { for (const k in o || {}) baked.set(k, o[k]); };
   const render = (els, tb) => {
@@ -2325,7 +2325,7 @@
     const r = lookup(s);
     let t = r ? render(r.rawtext, tb) : null;
     if (t != null) return t;
-    // 最先匹配上的句式在这种语言里没有译文（同一句在别处又登记了一个键）：只在有译文的句式里再找一次
+    // The first matching pattern has no translation in this language (the same sentence is registered under another key elsewhere): retry among patterns that do have a translation
     for (const [pk, re, , ord] of p) {
       if (!tb.has(pk)) continue;
       const x = re.exec(s);
@@ -2335,7 +2335,7 @@
       t = render([{ translate: pk, with: { rawtext: caps.map((c) => { const y = bakeWith(tb, c); return { text: y }; }) } }], tb);
       if (t != null) return t;
     }
-    // 整句对不上（"\\u00a7fIron Sword \\u00a76x64"）：按颜色码 / 换行切开，逐段换
+    // The whole line does not match ("§fIron Sword §6x64"): split by colour code / newline and replace segment by segment
     let hit = false;
     const out = s.split(/(\\u00a7.|\\n)/).map((seg) => {
       if (!seg || /^(\\u00a7.|\\n)$/.test(seg)) return seg;
@@ -2349,8 +2349,8 @@
     return hit ? out : s;
   };
   const B = (s) => bakeWith(baked, s);
-  // 按玩家语言写入（包作者自己的 localizeText(player, …) 只认几种语言、只能返回纯文字的地方）：
-  // 每种语言一张 键→译文 表，按 player.clientSystemInfo.locale 选表
+  // Write in the player's language (the pack author's own localizeText(player, ...), which only knows a few languages and can only return plain text):
+  // one key -> translation table per language, selected by player.clientSystemInfo.locale
   const bakedL = new Map(), locCache = new Map();
   const bakeL = (o) => {
     for (const l in o || {}) {
@@ -2383,7 +2383,7 @@
     }
 
     // ---------------------------------------------------------------
-    //  主处理
+    // Main processing
     // ---------------------------------------------------------------
 
     /**
@@ -2393,20 +2393,20 @@
      * @param {object} opts { info, formSinksEnabled, collidingMethods:Set, runtimeKey, injectRuntime }
      */
     /**
-     * 跨文件预扫描：函数参数被拼进显示文本（模板字符串）时，
-     * 它的默认值和各处调用传入的字符串字面量也是玩家可见的文字，
-     * 如 cancelEvent(source, player, e, sourceName = 'item') 里的 'item' / 'block'。
-     * 返回 Map(定义所在文件 → [文字…])，在该文件里登记到运行时映射。
+     * Cross-file pre-scan: when a function parameter is concatenated into displayed text (template literal),
+     * its default value and the string literals passed at every call site are player-visible text too,
+     * e.g. 'item' / 'block' in cancelEvent(source, player, e, sourceName = 'item').
+     * Returns Map(defining file -> [text...]); those are registered into the runtime mapping in that file.
      */
     /**
-     * 固定长度 ASCII 数据包式 HUD（PalCraft 等）：脚本把各字段拼成一串纯 ASCII 字符，
-     * 资源包界面按字符位置截取显示。非 ASCII 字符会被替换、长度被截断，翻译键（rawtext）也塞不进去，
-     * 所以流进这些字段的文字无法本地化。
-     * 识别：
-     *   ① 去掉非 ASCII 的函数（函数体里有 /[^\x20-\x7e]/ 这类正则）→ 调用它时参数里的文字；
-     *   ② 和这类函数在同一文件的字段宽度表 [['name', 20], ['hint', 28], …] → 所有文件里以这些字段名为键的对象属性值里的文字
-     *      （值里调用了同文件函数的，连同那个函数 return 的文字）。
-     * 返回 Map(文字 → Set(文件))
+     * Fixed-width ASCII packet HUDs (PalCraft and friends): the script packs fields into a pure-ASCII string
+     * and resource-pack UIs slice it by character position. Non-ASCII characters get replaced and lengths truncated, and translation keys (rawtext) cannot be inserted,
+     * so text flowing into these fields cannot be localised.
+     * Detection:
+     * (1) functions that strip non-ASCII (a /[^\x20-\x7e]/ regex in the body) -> text in the arguments of calls to them;
+     * (2) a field-width table in the same file [['name', 20], ['hint', 28], ...] -> text in object property values keyed by those field names across all files
+     * (including text returned by functions of the same file called in the value).
+     * Returns Map(text -> Set(file))
      */
     function collectAsciiPacketTexts(infos) {
         const out = new Map();
@@ -2432,7 +2432,7 @@
                 if (hit) { const nm = fnName(f); if (nm) { sanitizers.add(nm); hasSan = true; } }
             });
             if (!hasSan) continue;
-            // 字段宽度表：至少 5 行 ['字段名', 数字]
+            // Field-width table: at least 5 rows of ['field name', number]
             walk(info.ast, (n) => {
                 if (n.type !== 'ArrayExpression') return;
                 const rows = n.elements.filter(e => e && e.type === 'ArrayExpression' && e.elements.length === 2 && isStr(e.elements[0]) && e.elements[1] && e.elements[1].type === 'Literal' && typeof e.elements[1].value === 'number');
@@ -2471,11 +2471,11 @@
     }
 
     function collectParamTexts(infos) {
-        const defs = new Map();   // 函数名 → [{ file, index }]
+        const defs = new Map();   // Function name -> [{ file, index }]
         const out = new Map();
         const add = (file, s) => {
             if (typeof s !== 'string' || !/^[A-Za-z][A-Za-z '-]{1,40}$/.test(s) || looksLikeCommand(s)) return;
-            if (/^[a-z]+[A-Z][A-Za-z]*$/.test(s)) return;   // weatherChange、isSprinting：代码里的名字
+            if (/^[a-z]+[A-Z][A-Za-z]*$/.test(s)) return;   // weatherChange, isSprinting: names in code
             if (!out.has(file)) out.set(file, new Set());
             out.get(file).add(s);
         };
@@ -2485,13 +2485,13 @@
                 if (hit || n.type !== 'TemplateLiteral') return;
                 const at = n.expressions.findIndex(e => e.type === 'Identifier' && e.name === name);
                 if (at < 0) return;
-                // `axe_throw_${side}_${type}`、`guide.${cat}.title`：参数紧贴 ID 字符，是拼 ID 用的，不是显示
+                // `axe_throw_${side}_${type}`, `guide.${cat}.title`: parameters glued to ID characters, used to build IDs, not display
                 const before = n.quasis[at].value.cooked || '', after = (n.quasis[at + 1] && n.quasis[at + 1].value.cooked) || '';
                 if (/[\w:.\/-]$/.test(before) || /^[\w:\/]|^\.\w/.test(after)) return;
-                // console.warn(`[temperature:${e}]`, …)：调试输出，不算显示
+                // console.warn(`[temperature:${e}]`, ...): debug output, not display
                 const c = n.parent;
                 if (c && c.type === 'CallExpression' && c.callee.type === 'MemberExpression' && c.callee.object.type === 'Identifier' && c.callee.object.name === 'console') return;
-                // debugPearl(owner, `fail: ${reason}`)：调试函数
+                // debugPearl(owner, `fail: ${reason}`): a debug function
                 if (c && c.type === 'CallExpression' && c.callee.type === 'Identifier' && DEBUG_ID.test(c.callee.name)) return;
                 const lit = n.quasis.map(q => q.value.cooked || '').join(' ');
                 if (/\bdebug\b/i.test(lit)) return;   // `[Bladeworks Debug] ${x} queued`
@@ -2524,7 +2524,7 @@
                 if (n.type !== 'CallExpression') return;
                 const nm = n.callee.type === 'Identifier' ? n.callee.name : propName(n.callee);
                 const ds = defs.get(nm) || [];
-                // 打包压缩过的脚本里短函数名（E、se）在各模块重复定义：对不上是哪一个，不认
+                // Short function names (E, se) are redefined per module in bundled/minified scripts: cannot tell which one, so not recognised
                 if (nameCount.get(nm) > 1) return;
                 for (const d of ds) if (isStr(n.arguments[d.index])) add(d.file, n.arguments[d.index].value);
             });
@@ -2533,10 +2533,10 @@
     }
 
     /**
-     * 跨文件的语言字典：同一目录下按语言命名的脚本（en.js / es.js / ru.js / uk.js / zh_cn.js…），
-     * 各自导出一个大对象（同样的键路径，不同语言的文字）。同一路径的各语言版本共用一个翻译键：
-     * 原文用英文写进源语言 lang，其他语言写进对应 lang；运行时任何一种语言的文字都对应到这个键。
-     * 返回 Map(文件 → { exact, patterns, nodes })，由 processScript 登记。
+     * Cross-file language dictionaries: scripts named after languages in one directory (en.js / es.js / ru.js / uk.js / zh_cn.js...),
+     * each exporting one large object (same key paths, different languages). Every language of a path shares one translation key:
+     * the source goes into the source-language lang in English, other languages into their own lang; at runtime any language maps to this key.
+     * Returns Map(file -> { exact, patterns, nodes }), registered by processScript.
      */
     function collectCrossFileDicts(infos, ctx) {
         const out = new Map();
@@ -2554,7 +2554,7 @@
         }
         for (const [dir, files] of byDir) {
             if (files.length < 2 || new Set(files.map(f => f.lang)).size < 2) continue;
-            // 每个文件里最大的对象字面量（字符串叶子最多）
+            // The largest object literal in each file (most string leaves)
             const countLeaves = (o) => { let n = 0; walk(o, (x) => { if (isStr(x)) n++; }); return n; };
             const dicts = [];
             for (const f of files) {
@@ -2584,11 +2584,11 @@
                 out.get(file)[kind].push(v);
             };
             const PH = /%(\d+)\$[sd]|%[sd]/g;
-            // 字典自己的引用语法（RPG 等）：
-            //   @路径      → 运行时换成字典里另一条（如 "@tile.sert:press"、"@items.$item"）
-            //   $变量 / $变量#  → 换成传入的值（# 结尾时连同后面一个空格一起替换）
-            // 这些在 lang 里无法解析，改成 %1$s 占位，运行时把作者解析好的整句按句式匹配，引用部分单独翻译
-            // @引用至少带一个 . 或 :（排除 @s、@a 这类目标选择器）
+            // The dictionary's own reference syntax (RPG and friends):
+            // @path      -> replaced at runtime by another dictionary entry (e.g. "@tile.sert:press", "@items.$item")
+            // $variable / $variable#  -> replaced by the passed value (a trailing # also swallows one following space)
+            // These cannot be resolved in lang, so they become %1$s placeholders; at runtime the author-resolved sentence is matched by pattern and the reference is translated separately
+            // An @reference must contain at least one . or : (excludes target selectors such as @s and @a)
             const REF = /@[A-Za-z0-9_\-$#]*[.:][A-Za-z0-9_.:\-$#]*[A-Za-z0-9_\-#]|\$#?[A-Za-z0-9_]+#?/g;
             const refsOf = (v) => {
                 const toks = [];
@@ -2626,7 +2626,7 @@
                 let value = src.node.value;
                 for (const x of m.values()) out.has(x.file) || add(x.file, 'exact', null), out.get(x.file).nodes.add(x.node);
                 if (!looksLikeText(value, 'loose') && ![...m.values()].some(x => hasCJK(x.node.value))) continue;
-                // 带 @引用 / $变量 的条目
+                // Entries carrying @references / $variables
                 const srcToks = PH.test(value) ? [] : refsOf(value);
                 PH.lastIndex = 0;
                 if (srcToks.length) {
@@ -2634,7 +2634,7 @@
                     const nums = new Map();
                     for (const t of srcToks) if (!nums.has(t.tok)) nums.set(t.tok, nums.size + 1);
                     const conv = refValue(value, (tok) => nums.get(tok));
-                    // 整条只是引用（"@quests.defaultRewardDescription"、"@tile.a & @tile.b"）：显示的就是被引用条目，不单独提取
+                    // A whole entry that is only a reference ("@quests.defaultRewardDescription", "@tile.a & @tile.b"): it displays the referenced entry, so it is not extracted separately
                     if (!conv.lits.some(l => /\p{L}/u.test(l))) continue;
                     const key = ctx.alloc(`${prefix}.${path.replace(/[^A-Za-z0-9_.:\-]/g, '_')}`, conv.value, { file: src.file, kind: 'script', scope: 'xdict:' + prefix + ':' + path });
                     groups++;
@@ -2642,14 +2642,14 @@
                         const c = x === src ? conv : refValue(x.node.value, (tok) => nums.get(tok));
                         ctx.addTranslation(key, lang, c.value);
                         add(x.file, 'patterns', [key, c.lits, c.order]);
-                        // 作者的 translate() 会去掉结尾的一个句点
+                        // The author's translate() strips one trailing period
                         const lastLit = c.lits[c.lits.length - 1];
                         if (lastLit.endsWith('.')) add(x.file, 'patterns', [key, [...c.lits.slice(0, -1), lastLit.slice(0, -1)], c.order]);
                     }
                     continue;
                 }
-                // 资源包 lang 里已经有同路径、同内容的键（作者把字典也导出成了 lang）：直接用它，不再新建重复的键
-                // 也认游戏自己的命名：mobs.<id> ↔ entity.<id>.name、tile.<id> ↔ tile.<id>.name、items.<id> ↔ item.<id>(.name)
+                // The resource-pack lang already has a key with the same path and content (the author also exported the dictionary into lang): reuse it instead of creating a duplicate
+                // Also accept the game's own naming: mobs.<id> <-> entity.<id>.name, tile.<id> <-> tile.<id>.name, items.<id> <-> item.<id>(.name)
                 const cands = [path, `${path}.name`];
                 const idm = /^(mobs|entities|tile|blocks|items?)\.(.+)$/.exec(path);
                 if (idm) {
@@ -2660,7 +2660,7 @@
                 }
                 const same = (k) => { const ex = ctx.existingValues && ctx.existingValues.get(k); return ex && (ex.has(value) || ex.has(value.replace(/\r?\n/g, '\\n'))); };
                 let reuse = cands.find(same);
-                // 原版物品 / 方块 / 生物：用游戏自带的翻译键（所有语言都有），英文内容一致才用
+                // Vanilla items / blocks / mobs: use the game's built-in translation keys (present in every language), only when the English content matches
                 if (!reuse && idm && NS.vanillaKeyFor) reuse = NS.vanillaKeyFor(idm[2], /^(mobs|entities)$/.test(idm[1]) ? 'entity' : /^(tile|blocks)$/.test(idm[1]) ? 'block' : 'item', value);
                 if (reuse && !cands.includes(reuse)) {
                     vanilla++;
@@ -2697,7 +2697,7 @@
                         add(x.file, 'patterns', [key, lits, order]);
                     } else {
                         add(x.file, 'exact', [x.node.value, key]);
-                        // 作者的 translate() 每调用一次去掉结尾的一个句点（有时调用不止一次）
+                        // Every call to the author's translate() strips one trailing period (sometimes more than once)
                         dotVariants(x.node.value).forEach(v => add(x.file, 'exact', [v, key]));
                     }
                     PH.lastIndex = 0;
@@ -2969,7 +2969,7 @@
     }
 
     function processScript(source, file, ctx, opts = {}) {
-        // 动作栏先按技能名切掉消息开头。第二条正则没有词边界，"Blink" 会切进 "Blinked"，玩家看到 "ed 5 blocks!"。
+        // The action bar cuts the message start by skill name first. The second regex has no word boundary, so "Blink" cuts into "Blinked" and players see "ed 5 blocks!".
         let hudBoundary = false;
         if (source.includes('withoutRepeatedAbility')) {
             const next = source.replace(/(\[✦✖⚡\]\\\\s\*"\+escaped\+")\\\\s\*/g, '$1(?![A-Za-z])\\\\s*');
@@ -3010,14 +3010,14 @@
         const colliding = opts.collidingMethods || new Set();
         const formEnabled = opts.formSinksEnabled !== false;
 
-        // ---- 调试输出：只在调试开关 / 调试标签 / 调试函数下执行的代码，文本不提取 ----
+        // ---- debug output: code that only runs behind a debug switch / tag / function; its text is not extracted ----
         const debugFile = DEBUG_FILE.test(file);
         const debugMemo = new Map();
-        // logCannon(c, msg) { debugCannon(`… ${msg}`) }：只把参数转给调试函数 / console 的包装函数也算调试输出
+        // logCannon(c, msg) { debugCannon(`... ${msg}`) }: wrappers that only forward arguments to a debug function / console count as debug output too
         const debugWrappers = new Set();
         {
-            // 只认“除了调试输出几乎什么也不做”的小函数：里面的调用只能是 console / 调试函数 / 别的调试包装，
-            // 以及取时间、格式化这类无副作用的调用
+            // Only accept small functions that do almost nothing but debug output: their calls may only be console / debug functions / other debug wrappers,
+            // plus side-effect-free calls such as time reads and formatting
             const PURE_OBJ = /^(system|Math|JSON|Date|String|Number|Object|Array)$/;
             const PURE_M = /^(toFixed|join|map|filter|slice|toString|padStart|padEnd|trim|floor|round|ceil|stringify|keys|values|entries|has|get|now)$/;
             const fns = [];
@@ -3038,14 +3038,14 @@
                 });
                 if (!bad) fns.push({ name, con, calls });
             });
-            // logCannonEvery → logCannon → debugCannon：一层层转给调试函数的也算
+            // logCannonEvery -> logCannon -> debugCannon: chains that forward to a debug function count as well
             for (let changed = true; changed;) {
                 changed = false;
                 for (const x of fns) if (!debugWrappers.has(x.name) && [...x.calls].every(c => debugWrappers.has(c) || DEBUG_ID.test(c)) && (x.con || [...x.calls].some(c => debugWrappers.has(c)))) { debugWrappers.add(x.name); changed = true; }
             }
         }
         const mentionsDebug = (e) => {
-            // 不进函数体：foo(() => {…debug…}).then(cb) 不算
+            // Do not descend into function bodies: foo(() => {...debug...}).then(cb) does not count
             const stack = [e];
             while (stack.length) {
                 const x = stack.pop();
@@ -3070,7 +3070,7 @@
             if (st && st.type === 'BlockStatement' && st.body.length === 1) st = st.body[0];
             return !!st && /^(ContinueStatement|ReturnStatement|BreakStatement)$/.test(st.type);
         };
-        // 父节点 p 让子节点 c 处在调试分支里吗
+        // Does parent p put child c inside a debug branch
         const debugEdge = (p, c) => {
             switch (p.type) {
                 case 'IfStatement': case 'ConditionalExpression':
@@ -3087,14 +3087,14 @@
                     return c !== p.callee && mentionsDebug(p.callee);
                 case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression':
                     return DEBUG_ID.test(fnName(p)) || debugWrappers.has(fnName(p));
-                // throw new ReferenceError("…")：开发者看的错误信息。new Error("…") 可能被送进聊天，不在这里排除。
+                // throw new ReferenceError("..."): an error message for developers. new Error("...") may reach chat and is not excluded here.
                 case 'NewExpression':
                     return c !== p.callee && p.callee.type === 'Identifier' && /Error$/.test(p.callee.name) && p.callee.name !== 'Error';
-                // const errors = { DURABILITY_MISSING: `Item must have …` }：错误信息表
+                // const errors = { DURABILITY_MISSING: `Item must have ...` }: an error message table
                 case 'VariableDeclarator':
                     return c === p.init && p.id.type === 'Identifier' && /^(errors?|errs?|error_?messages?|errorMsgs?)$/i.test(p.id.name);
                 case 'BlockStatement': case 'Program': case 'SwitchCase': {
-                    // if (!player.hasTag("debug_x")) continue; 之后的语句
+                    // Statements after if (!player.hasTag("debug_x")) continue;
                     const list = p.type === 'SwitchCase' ? p.consequent : p.body;
                     const i = list.indexOf(c);
                     for (let j = 0; j < i; j++) {
@@ -3124,13 +3124,13 @@
         let debugSkipped = 0, uiDataKept = 0, loreWarned = false, nameTagWarned = false;
         const skipDebug = (node) => { walk(node, (x) => { if (isStr(x) && !handled.has(x) && looksLikeText(x.value, 'loose')) debugSkipped++; handled.add(x); }); };
 
-        // 选一个文件中没出现过的运行时变量名
+        // Pick a runtime variable name that does not occur in the file
         let RT = '__i18n';
         while (source.includes(RT)) RT += '_';
 
-        // ---- 收集表单变量 / 表单类别名 ----
-        // 作者自己写的同名包装类（RPG 的 systems/ui.js 导出 ActionFormData，内部再拼字符串调原生表单）不算原生表单：
-        // 从本地文件导入的、文件里自己声明的同名类都排除，只认 @minecraft/server-ui
+        // ---- collect form variables / form class aliases ----
+        // A same-named wrapper class by the author (RPG's systems/ui.js exports ActionFormData and builds strings before calling the native form) is not a native form:
+        // classes imported from local files or declared in the file are excluded; only @minecraft/server-ui counts
         const formClassNames = new Set(FORM_CLASSES);
         const formVars = new Set();
         const localNs = new Set();      // import * as f from "./functions.js"
@@ -3151,7 +3151,7 @@
         const isFormNew = (n) => n && n.type === 'NewExpression' &&
             ((n.callee.type === 'Identifier' && formClassNames.has(n.callee.name)) ||
              (n.callee.type === 'MemberExpression' && FORM_CLASSES.has(propName(n.callee)) && !(n.callee.object.type === 'Identifier' && localNs.has(n.callee.object.name))));
-        // new ActionFormData().title(…) 这种链式调用的结果也是表单
+        // The result of a chained call such as new ActionFormData().title(...) is a form too
         const chainIsFormNew = (e) => {
             for (let g = 0; g < 200 && e; g++) {
                 if (isFormNew(e)) return true;
@@ -3161,8 +3161,8 @@
             }
             return false;
         };
-        // this.form / this.#form（私有字段）
-        // 按所在的类区分：两个类都有 #form，一个是原生表单、一个是作者的包装类
+        // this.form / this.#form (private field)
+        // Distinguished by owning class: two classes may both have #form, one native and one an author wrapper
         const classOf = (n) => { let c = n; while (c && c.type !== 'ClassBody') c = c.parent; return c ? c.start : -1; };
         const thisProp = (m) => {
             const nm = m && m.type === 'MemberExpression' && !m.computed && m.property.type === 'PrivateIdentifier' ? '#' + m.property.name : propName(m);
@@ -3190,19 +3190,19 @@
 
         const definitelyActionRecv = actionFormChecker(ast);
 
-        // ---- 改写表 ----
+        // ---- rewrite tables ----
         const overrides = new Map();   // node → () => string
-        // 套在表达式本身外面、又不影响别的改写（M(…) 等）的包装：H(id, 拼出来的名字)
+        // Wrappers around the expression itself that do not affect other rewrites (M(...) and friends): H(id, assembled name)
         const innerWrap = new Map();
-        const handled = new Set();     // 已作为显示参数处理过的节点（不再登记为候选）
-        const exact = [];              // [原文, 键]
-        const patterns = [];           // [键, [字面量片段…]]
-        const srcPats = [];            // [键, [字面量片段…]]：只用来把读回的 lore 还原成原文
+        const handled = new Set();     // Nodes already handled as display arguments (no longer registered as candidates)
+        const exact = [];              // [source, key]
+        const patterns = [];           // [key, [literal pieces...]]
+        const srcPats = [];            // [key, [literal pieces...]]: used only to restore read-back lore into the source text
         let usesGL = false;
         let usesRuntime = false;
 
-        // 流进固定长度 ASCII HUD 数据包的文字（跨文件预扫描得到）：无法本地化，不提取；
-        // 对照表里的一行（如 ['Sin companero', 'No partner']）有一项命中就整行跳过
+        // Text flowing into fixed-width ASCII HUD packets (from the cross-file pre-scan): not localisable, not extracted;
+        // when either entry of a table row (such as ['Sin companero', 'No partner']) matches, skip the whole row
         if (opts.asciiTexts && opts.asciiTexts.size) {
             const reported = new Set();
             const isPlain = (x) => !!x && (isStr(x) || (x.type === 'TemplateLiteral' && !x.expressions.length));
@@ -3211,14 +3211,14 @@
                 if (!isPlain(n)) return;
                 const from = opts.asciiTexts.get(valOf(n));
                 if (!from) return;
-                // 别的文件里只认对照表的一行（["Sin companero", "No partner"]），单独出现的同样文字可能用在聊天里
+                // Other files only know one row of the table (["Sin companero", "No partner"]) while the same text on its own may appear in chat
                 const inRow = n.parent && n.parent.type === 'ArrayExpression' && n.parent.elements.length >= 2 && n.parent.elements.length <= 4 && n.parent.elements.every(isPlain);
                 if (!from.has(file) && !inRow) return;
                 const row = inRow ? n.parent.elements : [n];
                 for (const e of row) {
                     handled.add(e);
                     const v = valOf(e);
-                    // 改了就会坏（界面按字符位置截取、只认 ASCII）：不列入“需人工翻译”免得误导，只在日志里说明
+                    // Changing it would break things (the UI slices by character position and only accepts ASCII): excluded from "needs human translation" to avoid misleading people, explained in the log only
                     reported.add(v);
                 }
             });
@@ -3227,17 +3227,17 @@
         const warnedCollide = new Set();
         const src = source;
 
-        // ---- 把 ID 拼成英文名的函数：(id) => id.split(":").pop().split("_").map(首字母大写).join(" ") ----
-        // 文字在运行时才生成，没有可提取的原文；给返回值套上 H(id, 文字)，运行时按 ID 记下对应的翻译键
-        // （原版用游戏自带键，包里自定义的物品 / 方块 / 实体用 item.<id>.name 等），之后显示时就能翻译
+        // ---- the ID-to-English-name helper: (id) => id.split(":").pop().split("_").map(capitalise).join(" ") ----
+        // The text is produced at runtime, so there is no source to extract; wrap the return value in H(id, text) and remember the translation key by ID at runtime
+        // (vanilla uses the game's own keys, custom items / blocks / entities use item.<id>.name, ...), so later displays can be translated
         let humanizers = 0, bakeSites = 0, localizerSites = 0;
         const humanizerNames = new Set();
         walk(ast, (n) => {
             if (!/Function/.test(n.type) || !n.params.length || n.params[0].type !== 'Identifier') return;
             const body = src.slice(n.body.start, n.body.end);
-            // 下划线 → 空格：split("_") 或 replace(/[._\-]+/g, " ") 这类；首字母大写：toUpperCase 或 .map(某个函数)
+            // Underscore -> space: split("_") or replace(/[._\-]+/g, " ") and similar; capitalise: toUpperCase or .map(someFunction)
             const underscore = /\.split\(\s*(?:"_"|'_'|\/[^/]*_[^/]*\/g?)\s*\)/.test(body) || /\.replace(?:All)?\(\s*\/[^/]*_[^/]*\/g?\s*,\s*(?:" "|' ')\s*\)/.test(body)
-                // new RegExp("(?<=\\w)[\\s_.]+(?=\\w)") 存进变量再 .split(i)
+                // new RegExp("(?<=\\w)[\\s_.]+(?=\\w)") stored in a variable and then .split(i)
                 || (/new RegExp\(\s*(?:"[^"]*_[^"]*"|'[^']*_[^']*')/.test(body) && /\.split\(\s*[A-Za-z_$][\w$]*\s*\)/.test(body));
             const capital = /toUpperCase\(\)/.test(body) || /\.map\(\s*[A-Za-z_$][\w$]*\s*\)/.test(body);
             // 也认按单词替换首字母的写法：.replace(/\w\S*/g, t => t.charAt(0).toUpperCase() + …)、.replace(/\b\w/g, …)
@@ -3260,7 +3260,7 @@
                 : par && (par.type === 'MethodDefinition' || par.type === 'Property') && par.key ? (par.key.name || par.key.value) : null;
             if (nm) humanizerNames.add(nm);
         });
-        // 包作者自己的 localizeText(player, text)：只认作者做过的几种语言 → 结果外面套 BL(player, …)
+        // The pack author's own localizeText(player, text), which only knows a few languages -> wrap the result in BL(player, ...)
         if (opts.localizers && opts.localizers.size && injectRuntime) {
             walk(ast, (n) => {
                 if (n.type !== 'CallExpression' || n.arguments.length < 2) return;
@@ -3278,11 +3278,11 @@
                 usesRuntime = true;
             });
         }
-        // 不写成函数、直接在表达式里拼的：item.typeId.replace(/^.*:/, "").replace(/_/g, " ") → 同样套上 H(item.typeId, …)
+        // Written inline instead of a function: item.typeId.replace(/^.*:/, "").replace(/_/g, " ") -> wrap in H(item.typeId, ...) as well
         walk(ast, (n) => {
             if (n.type !== 'CallExpression' || n.callee.type !== 'MemberExpression') return;
             const par = n.parent;
-            if (par && par.type === 'MemberExpression' && par.object === n) return;   // 只看链条最外层
+            if (par && par.type === 'MemberExpression' && par.object === n) return;   // Only inspect the outermost link of the chain
             let b = n, under = false;
             while (b && (b.type === 'CallExpression' || b.type === 'ChainExpression') && (b.type === 'ChainExpression' ? (b = b.expression) : true)) {
                 if (b.type !== 'CallExpression' || b.callee.type !== 'MemberExpression') break;
@@ -3322,14 +3322,14 @@
             if (p.expr) code = render(p.expr);
             else if (p.prefixNode) code = render(p.prefixNode);
             else {
-                // 拼接链左侧多个非字符串操作数（如 a + b + "文字"）：保持原样整体求值
+                // Several non-string operands on the left of a concatenation (a + b + "text"): keep evaluating the whole thing as-is
                 const { start, end } = p.prefixExpression;
                 code = `(${src.slice(start, end)})`;
             }
             return p.pct ? `(${code}+"%")` : code;
         };
-        // 标记已静态改写的节点。模板 ${…} 里的表达式、拼接里的非字面量部分会原样保留（运行时 T() 翻译），
-        // 其中的字符串（如 ${kit ? " Starter kit added." : ""}）仍要登记到运行时映射，所以不往里标记。
+        // Mark nodes already statically rewritten. Expressions inside template ${...} and non-literal parts of a concatenation are kept as-is (translated at runtime by T()),
+        // but the strings inside them (such as ${kit ? " Starter kit added." : ""}) still register into the runtime mapping, so do not mark inside.
         const markHandled = (node) => {
             const skip = new Set();
             walk(node, (n) => {
@@ -3345,17 +3345,17 @@
         const meta = (hint) => ({ file, kind: 'script', scope: 'script', hint });
         const keyBase = (hint) => `script.${fb}.${hint}`;
 
-        // `potion.${id}.splash.name`、`item.${ns}:${id}.name`：拼出来的是翻译键 / ID，不是文字
+        // `potion.${id}.splash.name`, `item.${ns}:${id}.name`: what is assembled is a translation key / ID, not text
         const isKeyTemplate = (parts) => {
             const t = parts.map(p => ('lit' in p) ? p.lit : 'x').join('');
             if (/^[\w:-]+(\.[\w:-]+)+$/.test(t) || /^[a-z0-9_]+:[\w./-]+$/.test(t) || /^[\w-]+(\/[\w.-]+)+$/.test(t)) return true;
-            // `@attributes.${id}.name: ${v}%`：去掉键名片段后没剩文字（只有标点、数字、占位）→ 是拼出来的引用，不是句子
+            // `@attributes.${id}.name: ${v}%`: nothing but punctuation, digits and placeholders remains once the key piece is removed -> an assembled reference, not a sentence
             const rest = t.replace(/[@%]?[A-Za-z_][\w:-]*(\.[\w:-]+)+/g, ' ').replace(/\bx\b/g, ' ');
             return /[@%][A-Za-z_][\w:-]*\.[\w:-]/.test(t) && !/[A-Za-z]{2,}/.test(rest);
         };
         /**
-         * 显示时插进去的变量，取值是文件里一组对象的同名属性（{ slot: 'head' }, { slot: 'ring' } … → `Slot: ${slot}`）：
-         * 这些 ID 会原样显示给玩家，登记成可翻译的词（只在显示处查表，不影响拿 ID 做判断的代码）
+         * A variable interpolated into the display whose value comes from a same-named property of a set of objects ({ slot: 'head' }, { slot: 'ring' } ... -> `Slot: ${slot}`):
+         * these IDs are shown to players verbatim, so register them as translatable words (looked up only at display sites, so code that compares IDs is unaffected)
          */
         let propVals = null;
         const ID_PROP_SKIP = /^(id|ids|type|typeid|identifier|tag|tags|key|keys|icon|texture|sound|event|item|block|entity|path|file|namespace|component|permutation|state|states)$/i;
@@ -3382,7 +3382,7 @@
             usesRuntime = true;
         }
 
-        /** 片段 → rawtext 元素代码数组；返回 null 表示没有可翻译文本且无动态部分 */
+        /* * Pieces -> rawtext element code array; null means there is no translatable text and no dynamic part */
         function buildElements(parts, hint) {
             parts = absorbLiteralPercent(parts);
             const lines = ctx.splitNewlines ? splitLines(parts) : [parts];
@@ -3393,7 +3393,7 @@
                 if (!line.length) return;
                 const lit = litText(line);
                 const dyn = line.some(p => !('lit' in p));
-                // 带 "%stats.total" 这类键引用：游戏显示 {text} 时会按键翻译，写进 lang 后 % 被转义就失效了 → 原样保留
+                // Carries key references such as "%stats.total": the game translates {text} by key, but once written into lang the % is escaped and the reference breaks -> keep as-is
                 if (NS.hasKeyRefs(lit)) {
                     if (wordy(lit)) ctx.report(file, hint || '文本', lit, '含 %键 引用（游戏按键翻译），写进 lang 会失效，保持原样');
                     hadRef = true;
@@ -3406,7 +3406,7 @@
                 if (dyn && isKeyTemplate(line)) { els.push(...line.map(p => ('lit' in p) ? JSON.stringify({ text: p.lit }) : `${RT}.T(${renderPart(p)})`)); usesRuntime = true; return; }
                 if ((looksLikeText(lit, 'loose') || (dyn && wordy(lit))) && !(line.length === 1 && ctx.isKey(lit))) {
                     if (injectRuntime) line.forEach(p => { if (!('lit' in p)) registerIdDisplay(p); });
-                    // 剥离首尾格式码
+                    // Strip leading/trailing format codes
                     const first = line[0], last = line[line.length - 1];
                     let lead = '', tail = '';
                     const body = line.map(p => ({ ...p }));
@@ -3443,16 +3443,16 @@
             });
             const hasDynamic = parts.some(p => !('lit' in p));
             if (!translated && !hasDynamic) return null;
-            // 整段只有键引用、没有要翻译的文字：保持作者原来的写法（游戏按键翻译），不改成 rawtext
+            // The whole segment holds only key references and no text to translate: keep the author's form (the game resolves the keys) instead of rawtext
             if (!translated && hadRef) return null;
             if (refRuntime) usesRuntime = true;
             return els;
         }
 
         /**
-         * 发给自定义界面的数据（"Hp:${hp}HpImage:${img}…"）：界面按前缀判断、按字符位置截取，
-         * 翻译或换成 rawtext 都会让界面读错 → 原样保留
-         * 判断：标题 / 动作栏的界面会截取文字，或开头是界面用来判断的前缀；并且字面部分都是“标签:”这类，没有成句的文字
+         * Data sent to custom UIs ("Hp:${hp}HpImage:${img}..."): the UI decides by prefix and slices by character position,
+         * so translating or converting to rawtext makes it read the wrong values -> keep as-is
+         * Test: the title / action-bar UI slices text, or the start is a prefix the UI keys on; and the literal parts are "label:" style with no complete sentences
          */
         function isUiData(parts, hint) {
             const lits = parts.filter(p => 'lit' in p).map(p => NS.stripFormatting(p.lit));
@@ -3466,8 +3466,8 @@
         }
 
         /**
-         * ACHV§l Progress（资源包界面靠标题里的 ACHV 路由到成就表单）：ACHV 和后面的格式码留成不可译的 {"text"} 节点，
-         * 只把可见文字交给语言键。条件不满足一律返回 false，由调用方按旧路径处理。
+         * ACHV§l Progress (the resource-pack UI routes to the advancement form by ACHV in the title): ACHV and the following format codes stay as untranslatable {"text"} nodes
+         * and only the visible text goes to a language key. Returns false whenever a condition fails, so the caller takes the legacy path.
          */
         function achvSplit(e) {
             if (!isStr(e) || !opts.achvTitles) return false;
@@ -3476,8 +3476,8 @@
             const tag = 'ACHV' + m[1], body = m[2];
             if (/(?:\u00a7.|\s)$/.test(body) || /[\r\n]/.test(body) || !looksLikeText(body, 'loose')) return false;
             const use = opts.achvTitles.uses.get(e.value);
-            if (!use || use.other > 0) return false;   // 整段文字在别处（任何脚本、包括静态拼接）也出现：它们共用一个键，不拆
-            // 可见文字也被同一 title 系列里的普通标题使用：拆分后两个键的值都是正文，旧键不能凭文字认领（见 allocMarked）
+            if (!use || use.other > 0) return false;   // The whole text also appears elsewhere (any script, including static concatenation): they share one key and are not split
+            // The visible text is also used by ordinary titles in the same title series: after splitting both keys hold body text and the old key cannot be claimed by text (see allocMarked)
             const contested = (opts.achvTitles.titleTexts.get(fb) || new Set()).has(body);
             const units = opts.achvTitles.titleUnits.get(fb);
             const r = ctx.allocMarked(keyBase('title'), tag, body, meta('title'), contested ? { consumers: units && !units.multi ? [...units.set].map(x => x.replace(/^ACHV(?:\u00a7.|\s)+/, '')) : [] } : null);

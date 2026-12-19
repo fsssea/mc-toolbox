@@ -11,6 +11,6 @@ export const NAME_OVERRIDES = {
   // 方块 id（不含 minecraft:）→ 你想要的名称
   sulfur_spike: '硫磺尖锥',
   sulfur_spike_base: '硫磺尖锥基座',
-  // 物品
-  // 实体
+  // Items
+  // Entities
 };

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# MC工具箱 Android 构建脚本
-# 依赖：JDK 17、Android SDK（build-tools 34.0.0 + platforms/android-35）
-# 用法：
+# MC Toolbox Android build script
+# Dependencies: JDK 17, Android SDK (build-tools 34.0.0 + platforms/android-35)
+# Usage:
 #   export JAVA_HOME=/path/to/jdk-17
 #   export ANDROID_SDK=/path/to/android-sdk
-#   export MCBE_KEYSTORE=/path/to/your.keystore   # 可选，不填则生成临时调试签名
+# export MCBE_KEYSTORE=/path/to/your.keystore   # optional; a temporary debug key is generated when unset
 #   bash build.sh
 set -e
 : "${JAVA_HOME:?请先 export JAVA_HOME}"
