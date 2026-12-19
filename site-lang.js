@@ -111,6 +111,8 @@
 
   function t(zh) {
     if (!zh) return zh;
+    /* 简体中文是原文语言：词表里没有它的键，也绝不能回退成英文 */
+    if (cur === "zh_CN") return zh;
     var d = DICT[cur] || {};
     if (d[zh] !== undefined && d[zh] !== "") return d[zh];
     var k1 = nk(zh), dn = normDict(cur);
@@ -140,8 +142,49 @@
     return false;
   }
 
+  /* 整句块：页面里被 <b>/<code> 切碎的句子，在叶子块上按「整句」查一次表，
+     命中就把整块换成这一句的译文（纯文本），避免逐片拼接出「半句外语半句原文」。
+     没命中就还原原 HTML，交给下面的逐节点逻辑，行为与以前一致。 */
+  var BLK_SEL = "p,li,h1,h2,h3,h4,h5,h6,td,th,dt,dd,summary,label,figcaption,blockquote,div,span,strong,em,small";
+  var BLK_STOP = "p,li,h1,h2,h3,h4,h5,h6,td,th,dt,dd,summary,label,figcaption,blockquote,div,span,strong,em,small,ul,ol,table,tr,section,article,form,details,pre,a,button,img,svg,input,select,textarea,nav";
+  var CJK = /[\u3400-\u9fff]/;
+  var ORIG_HTML = new WeakMap();   /* 元素 -> 第一次见到时的 innerHTML */
+  var BLK_KEY = new WeakMap();     /* 元素 -> 折叠空白后的整句中文键 */
+
+  function blockPass(root) {
+    if (!root || !root.querySelectorAll) return;
+    var list = root.querySelectorAll(BLK_SEL);
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var known = ORIG_HTML.get(el);
+      if (known === undefined) {
+        if (skipped(el)) continue;
+        if (el.getAttribute("data-i18n") !== null) continue;
+        if (el.querySelector(BLK_STOP)) continue;
+        var txt = el.textContent || "";
+        if (txt.length < 6 || !CJK.test(txt)) continue;
+        ORIG_HTML.set(el, el.innerHTML);
+        BLK_KEY.set(el, nk(txt));
+        known = el.innerHTML;
+      }
+      var key = BLK_KEY.get(el);
+      if (!key) continue;
+      if (cur === "zh_CN") {
+        if (el.innerHTML !== known) el.innerHTML = known;
+        continue;
+      }
+      var out = t(key);
+      if (!out || out === key) {
+        if (el.innerHTML !== known) el.innerHTML = known;
+        continue;
+      }
+      if (el.textContent !== out) el.textContent = out;
+    }
+  }
+
   function translateTree(root) {
     if (!root) return;
+    try { blockPass(root); } catch (e) {}
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode: function (n) {
         if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;

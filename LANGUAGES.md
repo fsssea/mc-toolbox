@@ -10,7 +10,7 @@ All 33 UI locales ship as hand-written packs under `assets/lang/`; keys are the 
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `zh_CN` | 简体中文 | [`lang/zh_CN_language.js`](assets/lang/zh_CN_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=zh_CN) |
 | 2 | `zh_TW` | 繁體中文 | [`lang/zh_TW_language.js`](assets/lang/zh_TW_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=zh_TW) |
-| 3 | `en_US` | English | [`lang/en_US_language.js`](assets/lang/en_US_language.js) | 1056 | — | [打开](https://mctoolbox.pages.dev/?lang=en_US) |
+| 3 | `en_US` | English | [`lang/en_US_language.js`](assets/lang/en_US_language.js) | 1109 | — | [打开](https://mctoolbox.pages.dev/?lang=en_US) |
 | 4 | `en_GB` | English (UK) | [`lang/en_GB_language.js`](assets/lang/en_GB_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=en_GB) |
 | 5 | `ja_JP` | 日本語 | [`lang/ja_JP_language.js`](assets/lang/ja_JP_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=ja_JP) |
 | 6 | `ko_KR` | 한국어 | [`lang/ko_KR_language.js`](assets/lang/ko_KR_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=ko_KR) |
@@ -52,14 +52,25 @@ All 33 UI locales ship as hand-written packs under `assets/lang/`; keys are the 
 
 九页官网（首页、下载页、文档、反馈站、5 个工具页）的可见文字比界面词条多，英文键已全部补齐：
 
-- `en_US` 额外收了 **631 条**正文与短标签（`assets/lang/en_US_language.js` 末尾的「站内九页正文与短标签」段），合计 1056 键；
+- `en_US` 额外收了 **631 条**正文与短标签（`assets/lang/en_US_language.js` 末尾的「站内九页正文与短标签」段），合计 1109 键（631 条逐句短串 + 226 条整句块）；
 - 其余 32 种语言仍是 427 条界面词条；
 - 运行时 `site-lang.js` 的顺序是「当前语言 → en_US → 简体中文原文」，所以任何语言下都不会再露出中文原句；
 - 查表时空白与换行会被折叠，标签被 `<b>` 切开也不会漏翻。
 
+### 整句块 / Whole-sentence blocks
+
+页面上一段话常被 `<b>`、`<code>`、`<span>` 切成七八个碎片（九页共 691 条碎片串，其中 416 条不到 10 个字）。逐片翻译拼回去，在英语里勉强能读，在日语 / 韩语 / 阿拉伯语这类语序不同的语言里会变成怪句。
+
+- `site-lang.js` 增加 `blockPass()`：先按「叶子块整句」查一次表，命中就把整块换成这一句的译文；没命中才还原原 HTML，走原来的逐节点逻辑；
+- `en_US` 因此多出 **226 条整句键**（`en_US_language.js` 末尾的 `@block-sentences` 段），整句英文由已有的逐节点英文拼出，并补齐了中文没有空格的词间空格；
+- 简体中文是原文语言，`t()` 在 `zh_CN` 下直接返回原文，不会因为某句只有英文译文就显示英文；
+- 其余 32 种语言的整句译文按同一套 226 条键逐句补，补齐一种上线一种。
+
+`blockPass()` looks up each leaf block as a whole sentence first. If a translation exists the block is replaced with that one sentence; otherwise the original HTML is restored and the per-node pass runs as before. This is what keeps a translated sentence from being assembled out of seven fragments.
+
 The nine site pages carry more visible copy than UI labels. All of it is now keyed in English:
 
-- `en_US` holds **631 extra** body/label strings (the "站内九页正文与短标签" block at the end of `en_US_language.js`), 1056 keys in total;
+- `en_US` holds **631 extra** body/label strings (the "站内九页正文与短标签" block at the end of `en_US_language.js`), 1109 keys in total (631 short strings + 226 whole sentences);
 - the other 32 locales keep their 427 UI keys;
 - `site-lang.js` resolves each string as **locale → en_US → Simplified Chinese source**, so no Chinese source text leaks through;
 - lookups collapse whitespace, so text split by inline tags still resolves.
