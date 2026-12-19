@@ -454,10 +454,14 @@
 
 
 
-  /* ---- 站内九页正文与短标签（1.2.9.4 r2 补全，556 条）----
-     说明：键是官网页面的可见文字，译文由维护者人工撰写英文；
-     其余 32 种语言暂未逐条翻译，运行时按 site-lang.js 的回退链取英文，
-     因此任何语言下都不会再露出中文原句。 */
+
+
+
+
+  /* ---- 站内九页正文与短标签（1.2.9.4 r2 补全，631 条）----
+     说明：键是官网页面的可见文字（含工具页 JS 动态生成的文字与 title/placeholder），
+     译文由维护者人工撰写英文；其余 32 种语言暂未逐条翻译，
+     运行时按 site-lang.js 的回退链取英文，因此任何语言下都不会再露出中文原句。 */
   (function (t) {
     var X = {
       "MC工具箱 1.2.9.4 · 33 种语言全界面 · 四端下载": "MC Toolbox 1.2.9.4 · 33-language UI · builds for all four platforms",
@@ -1016,6 +1020,81 @@
       "导入 .lang": "Import .lang",
       "提交反馈需要先用 GitHub 登录，这样每条记录都能对上人。": "Submitting feedback needs a GitHub login, so every record maps to a person.",
       "用 GitHub 登录": "Sign in with GitHub",
+      "弹一句提示": "Show a toast",
+      "弹对话框": "Show a dialog",
+      "复制文本": "Copy text",
+      "打开网址": "Open a URL",
+      "打开内置工具": "Open a built-in tool",
+      "弹出面板": "Show a panel",
+      "存一个值": "Store a value",
+      "读出并提示": "Read it back and show it",
+      "计数 +1": "Counter +1",
+      "代码片段": "Code snippet",
+      "Java 版 · 83 条指令": "Java edition · 83 commands",
+      "8 区块（256 方块见方）": "8 chunks (256 blocks across)",
+      "16 区块（512 方块见方）": "16 chunks (512 blocks across)",
+      "32 区块（1024 方块见方）": "32 chunks (1024 blocks across)",
+      "64 区块（2048 方块见方）": "64 chunks (2048 blocks across)",
+      "128 区块（4096 方块见方）": "128 chunks (4096 blocks across)",
+      "种子必填": "Seed is required",
+      "：数字或文字都行（文字按 Java hashCode 转数字）。填完点查询。": ": numbers or words both work (words are hashed with Java's hashCode). Fill it in and hit Search.",
+      "结构筛选 · 全部（18，密集 2 类默认关） · 群系 19 种": "Structure filter · all (18, the 2 dense types off by default) · 19 biomes",
+      "全部结构": "All structures",
+      "村庄": "Village",
+      "掠夺者前哨": "Pillager outpost",
+      "沙漠神殿": "Desert pyramid",
+      "沙漠水井": "Desert well",
+      "丛林神庙": "Jungle temple",
+      "沼泽小屋": "Witch hut",
+      "雪屋": "Igloo",
+      "海底神殿": "Ocean monument",
+      "林地府邸": "Woodland mansion",
+      "海底废墟": "Ocean ruins",
+      "沉船": "Shipwreck",
+      "废弃传送门": "Ruined portal",
+      "远古城市": "Ancient city",
+      "古迹废墟": "Trail ruins",
+      "试炼密室": "Trial chambers",
+      "埋藏宝藏": "Buried treasure",
+      "密集": "Dense",
+      "废弃矿井": "Mineshaft",
+      "要塞": "Stronghold",
+      "地图 · 中心 X 0 Z 0 · 1024 方块见方": "Map · center X 0 Z 0 · 1024 blocks across",
+      "还没有查询结果。": "No results yet.",
+      "填种子 → 点查询 → 这里会按距离排出结构和坐标。": "Enter a seed → hit Search → structures and coordinates are listed here by distance.",
+      "跟随界面语言（简体中文）": "Follows the interface language (Simplified Chinese)",
+      "MC工具箱首页": "MC Toolbox home",
+      "主导航": "Main navigation",
+      "目录": "Contents",
+      "向北翻（-Z）": "Page north (-Z)",
+      "向西翻（-X）": "Page west (-X)",
+      "回到第一个区块": "Back to the first chunk",
+      "向东翻（+X）": "Page east (+X)",
+      "向南翻（+Z）": "Page south (+Z)",
+      "自动 = 先量这台机器的显卡和内存再定；手动选就钉死那一档": "Auto = measure this machine's GPU and RAM first; a manual pick pins that tier",
+      "绕开 WebGL，直接用手机自带的 EGL + GLES3 画（安卓端专用，原生渲染，坏了点一下就能回来）": "Bypass WebGL and draw directly with the phone's own EGL + GLES3 (Android only, native renderer; tap again if it breaks)",
+      "不开窗口、不动画面，先用离屏方式把 EGL→着色器→深度→画一帧→读像素整条链跑一遍，挂在哪一步会直接写出来": "Without opening a window or touching the picture, run the whole EGL→shader→depth→draw one frame→read pixels chain offscreen; whichever step breaks is reported",
+      "跟游戏里一个样：灵动视效和光线追踪各有各的设置项": "Like the game: Vibrant Visuals and ray tracing each have their own settings",
+      "把现在用的这张图集导成一个小文件（几十 KB），发给别人就能用你手机里的真实贴图复现画面": "Export the atlas in use as a small file (tens of KB); send it to someone and they can reproduce the picture with the real textures from your phone",
+      "导入 .json / .mclight：我们自己的光影参数文件；.zip 里带 lumen.json 也行": "Import .json / .mclight, our own shader parameter files; a .zip containing lumen.json also works",
+      "可以选材质包、附加包，也可以直接选我的世界安装包（.apk），原版贴图会从里面读出来并存到本机": "Pick a texture pack, an add-on, or the Minecraft installer (.apk) itself; vanilla textures are read out of it and stored locally",
+      "整个文件夹倒进来：游戏目录里的 resource_packs 文件夹、或解压好的原版资源包目录": "Drop in a whole folder: the resource_packs folder in the game directory, or an extracted vanilla resource pack",
+      "先找 下载 目录里的 Minecraft 安装包；没有就去本机游戏目录里找资源包，临时副本用完即删": "Look for the Minecraft installer in Downloads first; otherwise look for resource packs in the local game directory, and delete temporary copies after use",
+      "本机安装包里的图对不上名字时用这个：按名字从官方示例资源包取那张小图（16×16，几十个方块也就几十 KB）": "Use this when textures inside the local installer do not match by name: fetch that small image (16×16, a few dozen blocks is only tens of KB) from the official sample resource pack by name",
+      "贴图没读出来时点这里，会把内部读到了什么原样列出来": "Tap here when textures fail to load; it lists exactly what was read internally",
+      "比如：一键查维度": "e.g. one-click dimension check",
+      "工具中心里显示的一行说明": "One-line description shown in the tool center",
+      "function body：拿 ctx 干活": "function body: do the work with ctx",
+      "搜指令名或关键词，如 fill / 传送 / 克隆": "Search a command or keyword, e.g. fill / teleport / clone",
+      "必填 · 数字或文字": "Required · number or words",
+      "标记名称": "Marker name",
+      "搜索标记，回车跳转": "Search markers, press Enter to jump",
+      "拖动调整宽度": "Drag to resize the width",
+      "搜索文字、坐标或位置": "Search text, coordinates or location",
+      "编辑文字": "Edit text",
+      "同一份体素，让 jar 里的 Mesher（就是安卓 dex 里那个类）再算一遍，比面数和哈希：对上了说明三端真的是同一套算法": "Run the same voxels through the Mesher in the jar (the same class as in the Android dex) and compare faces and hashes: a match proves all three platforms really do share one algorithm",
+      "1.2.9.4 发布清单": "1.2.9.4 release checklist",
+      "hello.mctoolbox            ← 其实是个 zip\n├── mctoolbox.json      必需 · 清单\n├── main.lua            可选 · Lua 入口（entry / engines.lua）\n├── main.js             可选 · JS 入口（engines.js）\n├── scripts/util.js     可选 · JS 模块，require 引入\n├── checksums.json      推荐 · 文件 SHA-256\n└── README.md           推荐 · 说明": "hello.mctoolbox              <- actually a zip\n├── mctoolbox.json        required · manifest\n├── main.lua              optional · Lua entry (entry / engines.lua)\n├── main.js               optional · JS entry (engines.js)\n├── scripts/util.js       optional · JS module, loaded by require\n├── checksums.json        recommended · file SHA-256\n└── README.md             recommended · notes",
     };
     for (var k in X) if (t[k] === undefined || t[k] === "") t[k] = X[k];
   })(L["en_US"]);

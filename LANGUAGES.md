@@ -10,7 +10,7 @@ All 33 UI locales ship as hand-written packs under `assets/lang/`; keys are the 
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `zh_CN` | 简体中文 | [`lang/zh_CN_language.js`](assets/lang/zh_CN_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=zh_CN) |
 | 2 | `zh_TW` | 繁體中文 | [`lang/zh_TW_language.js`](assets/lang/zh_TW_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=zh_TW) |
-| 3 | `en_US` | English | [`lang/en_US_language.js`](assets/lang/en_US_language.js) | 981 | — | [打开](https://mctoolbox.pages.dev/?lang=en_US) |
+| 3 | `en_US` | English | [`lang/en_US_language.js`](assets/lang/en_US_language.js) | 1056 | — | [打开](https://mctoolbox.pages.dev/?lang=en_US) |
 | 4 | `en_GB` | English (UK) | [`lang/en_GB_language.js`](assets/lang/en_GB_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=en_GB) |
 | 5 | `ja_JP` | 日本語 | [`lang/ja_JP_language.js`](assets/lang/ja_JP_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=ja_JP) |
 | 6 | `ko_KR` | 한국어 | [`lang/ko_KR_language.js`](assets/lang/ko_KR_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=ko_KR) |
@@ -52,14 +52,14 @@ All 33 UI locales ship as hand-written packs under `assets/lang/`; keys are the 
 
 九页官网（首页、下载页、文档、反馈站、5 个工具页）的可见文字比界面词条多，英文键已全部补齐：
 
-- `en_US` 额外收了 **556 条**正文与短标签（`assets/lang/en_US_language.js` 末尾的「站内九页正文与短标签」段），合计 981 键；
+- `en_US` 额外收了 **631 条**正文与短标签（`assets/lang/en_US_language.js` 末尾的「站内九页正文与短标签」段），合计 1056 键；
 - 其余 32 种语言仍是 427 条界面词条；
 - 运行时 `site-lang.js` 的顺序是「当前语言 → en_US → 简体中文原文」，所以任何语言下都不会再露出中文原句；
 - 查表时空白与换行会被折叠，标签被 `<b>` 切开也不会漏翻。
 
 The nine site pages carry more visible copy than UI labels. All of it is now keyed in English:
 
-- `en_US` holds **556 extra** body/label strings (the "站内九页正文与短标签" block at the end of `en_US_language.js`), 981 keys in total;
+- `en_US` holds **631 extra** body/label strings (the "站内九页正文与短标签" block at the end of `en_US_language.js`), 1056 keys in total;
 - the other 32 locales keep their 427 UI keys;
 - `site-lang.js` resolves each string as **locale → en_US → Simplified Chinese source**, so no Chinese source text leaks through;
 - lookups collapse whitespace, so text split by inline tags still resolves.
