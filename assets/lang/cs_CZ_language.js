@@ -432,5 +432,18 @@
     "开发工坊": "Vývojové studio",
     "扩展文档": "Dokumentace rozšíření",
     "朗读试听": "Ukázka hlasu",
+    "指令知识": "Příkazy",
+    "食物讲解": "Jídlo",
+    "武器与装备": "Zbraně a zbroje",
+    "方块知识": "Bloky",
+    "生物知识": "Mobové",
+    "附魔知识": "Očarování",
+    "Java 版": "Java edice",
+    "基岩版": "Bedrock edice",
+    "玩家": "Hráči",
+    "聊天": "Chat",
+    "实体": "Entity",
+    "数据": "Data",
+    "服务器": "Server",
   };
 })();

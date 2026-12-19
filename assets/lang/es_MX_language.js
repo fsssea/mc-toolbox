@@ -432,5 +432,18 @@
     "开发工坊": "Estudio de desarrollo",
     "扩展文档": "Documentación de extensiones",
     "朗读试听": "Demo de voz",
+    "指令知识": "Comandos",
+    "食物讲解": "Comida",
+    "武器与装备": "Armas y armaduras",
+    "方块知识": "Bloques",
+    "生物知识": "Criaturas",
+    "附魔知识": "Encantamiento",
+    "Java 版": "Edición Java",
+    "基岩版": "Edición Bedrock",
+    "玩家": "Jugadores",
+    "聊天": "Chat",
+    "实体": "Entidades",
+    "数据": "Datos",
+    "服务器": "Servidor",
   };
 })();

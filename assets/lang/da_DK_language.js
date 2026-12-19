@@ -432,5 +432,18 @@
     "开发工坊": "Udviklingsstudie",
     "扩展文档": "Udvidelsesdokumentation",
     "朗读试听": "Stemmedemo",
+    "指令知识": "Kommandoer",
+    "食物讲解": "Mad",
+    "武器与装备": "Våben og rustning",
+    "方块知识": "Blokke",
+    "生物知识": "Væsener",
+    "附魔知识": "Fortryllelse",
+    "Java 版": "Java-udgaven",
+    "基岩版": "Bedrock-udgaven",
+    "玩家": "Spillere",
+    "聊天": "Chat",
+    "实体": "Entiteter",
+    "数据": "Data",
+    "服务器": "Server",
   };
 })();

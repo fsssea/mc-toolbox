@@ -432,5 +432,18 @@
     "开发工坊": "Utvecklingsstudio",
     "扩展文档": "Tilläggsdokumentation",
     "朗读试听": "Röstdemo",
+    "指令知识": "Kommandon",
+    "食物讲解": "Mat",
+    "武器与装备": "Vapen och rustning",
+    "方块知识": "Block",
+    "生物知识": "Varelser",
+    "附魔知识": "Förtrollning",
+    "Java 版": "Java-utgåvan",
+    "基岩版": "Bedrock-utgåvan",
+    "玩家": "Spelare",
+    "聊天": "Chatt",
+    "实体": "Entiteter",
+    "数据": "Data",
+    "服务器": "Server",
   };
 })();

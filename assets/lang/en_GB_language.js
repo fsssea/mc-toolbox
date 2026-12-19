@@ -436,5 +436,18 @@
     "开发工坊": "Dev studio",
     "扩展文档": "Extension docs",
     "朗读试听": "Voice demo",
+    "指令知识": "Command knowledge",
+    "食物讲解": "Food",
+    "武器与装备": "Weapons & armour",
+    "方块知识": "Blocks",
+    "生物知识": "Mobs",
+    "附魔知识": "Enchanting",
+    "Java 版": "Java Edition",
+    "基岩版": "Bedrock Edition",
+    "玩家": "Players",
+    "聊天": "Chat",
+    "实体": "Entities",
+    "数据": "Data",
+    "服务器": "Server",
 };
 })();

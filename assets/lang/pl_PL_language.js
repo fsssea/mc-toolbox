@@ -432,5 +432,18 @@
     "开发工坊": "Studio tworzenia",
     "扩展文档": "Dokumentacja rozszerzeń",
     "朗读试听": "Demo mowy",
+    "指令知识": "Komendy",
+    "食物讲解": "Jedzenie",
+    "武器与装备": "Broń i zbroje",
+    "方块知识": "Bloki",
+    "生物知识": "Moby",
+    "附魔知识": "Zaklęcia",
+    "Java 版": "Java Edition",
+    "基岩版": "Bedrock Edition",
+    "玩家": "Gracze",
+    "聊天": "Czat",
+    "实体": "Encje",
+    "数据": "Dane",
+    "服务器": "Serwer",
   };
 })();

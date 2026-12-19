@@ -432,5 +432,18 @@
     "开发工坊": "Studio pengembangan",
     "扩展文档": "Dokumentasi ekstensi",
     "朗读试听": "Demo suara",
+    "指令知识": "Perintah",
+    "食物讲解": "Makanan",
+    "武器与装备": "Senjata & zirah",
+    "方块知识": "Blok",
+    "生物知识": "Makhluk",
+    "附魔知识": "Pesona",
+    "Java 版": "Edisi Java",
+    "基岩版": "Edisi Bedrock",
+    "玩家": "Pemain",
+    "聊天": "Obrolan",
+    "实体": "Entitas",
+    "数据": "Data",
+    "服务器": "Server",
   };
 })();

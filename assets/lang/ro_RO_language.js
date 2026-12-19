@@ -432,5 +432,18 @@
     "开发工坊": "Studio de dezvoltare",
     "扩展文档": "Documentație extensii",
     "朗读试听": "Demo voce",
+    "指令知识": "Comenzi",
+    "食物讲解": "Mâncare",
+    "武器与装备": "Arme și armuri",
+    "方块知识": "Blocuri",
+    "生物知识": "Creaturi",
+    "附魔知识": "Fermecare",
+    "Java 版": "Ediția Java",
+    "基岩版": "Ediția Bedrock",
+    "玩家": "Jucători",
+    "聊天": "Chat",
+    "实体": "Entități",
+    "数据": "Date",
+    "服务器": "Server",
   };
 })();

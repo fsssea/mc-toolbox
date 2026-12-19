@@ -432,5 +432,18 @@
     "开发工坊": "Geliştirme stüdyosu",
     "扩展文档": "Uzantı belgeleri",
     "朗读试听": "Ses demosu",
+    "指令知识": "Komutlar",
+    "食物讲解": "Yiyecek",
+    "武器与装备": "Silah ve zırh",
+    "方块知识": "Bloklar",
+    "生物知识": "Yaratıklar",
+    "附魔知识": "Büyüleme",
+    "Java 版": "Java Sürümü",
+    "基岩版": "Bedrock Sürümü",
+    "玩家": "Oyuncular",
+    "聊天": "Sohbet",
+    "实体": "Varlıklar",
+    "数据": "Veri",
+    "服务器": "Sunucu",
   };
 })();

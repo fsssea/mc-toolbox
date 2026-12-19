@@ -432,5 +432,18 @@
     "开发工坊": "Ontwikkelstudio",
     "扩展文档": "Extensiedocumentatie",
     "朗读试听": "Stemdemo",
+    "指令知识": "Commando's",
+    "食物讲解": "Eten",
+    "武器与装备": "Wapens en bepantsering",
+    "方块知识": "Blokken",
+    "生物知识": "Wezens",
+    "附魔知识": "Betovering",
+    "Java 版": "Java-editie",
+    "基岩版": "Bedrock-editie",
+    "玩家": "Spelers",
+    "聊天": "Chat",
+    "实体": "Entiteiten",
+    "数据": "Gegevens",
+    "服务器": "Server",
   };
 })();

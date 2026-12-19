@@ -432,5 +432,18 @@
     "开发工坊": "Xưởng phát triển",
     "扩展文档": "Tài liệu tiện ích",
     "朗读试听": "Bản demo giọng nói",
+    "指令知识": "Lệnh",
+    "食物讲解": "Thức ăn",
+    "武器与装备": "Vũ khí & giáp",
+    "方块知识": "Khối",
+    "生物知识": "Sinh vật",
+    "附魔知识": "Phù phép",
+    "Java 版": "Bản Java",
+    "基岩版": "Bản Bedrock",
+    "玩家": "Người chơi",
+    "聊天": "Trò chuyện",
+    "实体": "Thực thể",
+    "数据": "Dữ liệu",
+    "服务器": "Máy chủ",
   };
 })();

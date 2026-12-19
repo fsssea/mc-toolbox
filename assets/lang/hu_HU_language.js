@@ -432,5 +432,18 @@
     "开发工坊": "Fejlesztői stúdió",
     "扩展文档": "Bővítmény dokumentáció",
     "朗读试听": "Hangbemutató",
+    "指令知识": "Parancsok",
+    "食物讲解": "Étel",
+    "武器与装备": "Fegyverek és páncélok",
+    "方块知识": "Blokkok",
+    "生物知识": "Lények",
+    "附魔知识": "Bűvölés",
+    "Java 版": "Java kiadás",
+    "基岩版": "Bedrock kiadás",
+    "玩家": "Játékosok",
+    "聊天": "Csevegés",
+    "实体": "Entitások",
+    "数据": "Adatok",
+    "服务器": "Szerver",
   };
 })();

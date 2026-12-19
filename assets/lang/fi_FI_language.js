@@ -432,5 +432,18 @@
     "开发工坊": "Kehitysstudio",
     "扩展文档": "Laajennusdokumentaatio",
     "朗读试听": "Äänidemo",
+    "指令知识": "Komennot",
+    "食物讲解": "Ruoka",
+    "武器与装备": "Aseet ja haarniskat",
+    "方块知识": "Lohkot",
+    "生物知识": "Olennot",
+    "附魔知识": "Lumous",
+    "Java 版": "Java-versio",
+    "基岩版": "Bedrock-versio",
+    "玩家": "Pelaajat",
+    "聊天": "Chat",
+    "实体": "Olennot",
+    "数据": "Tiedot",
+    "服务器": "Palvelin",
   };
 })();
