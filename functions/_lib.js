@@ -1,4 +1,4 @@
-// 公共工具：无状态签名 Cookie 会话（不依赖 KV）、GitHub API、JSON 响应
+// 公共工具：无状态签名 Cookie 会话（不依赖 KV）、GitHub API、JSON 响应 (Shared utilities: stateless signed-cookie sessions (no KV), GitHub API, JSON responses)
 export const OWNER = 'fsssea';
 export const REPO = 'mc-toolbox';
 export const FOUNDERS = ['fsssea'];

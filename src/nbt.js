@@ -1,4 +1,4 @@
-// 基岩版 NBT 解析（支持小端/大端），纯 JS 实现
+// 基岩版 NBT 解析（支持小端/大端），纯 JS 实现 (Bedrock NBT parsing (little- and big-endian), pure JS)
 export function parseNBT(u8, offset = 0, little = true) {
   let p = offset;
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -46,7 +46,7 @@ export function parseNBT(u8, offset = 0, little = true) {
   return { root: { type: rootType, name: rootName, value: root.v }, end: p, consumed: p - offset };
 }
 
-// 把 NBT 结构翻译成普通 JS 对象
+// 把 NBT 结构翻译成普通 JS 对象 (Translate the NBT structure into a plain JS object)
 export function plain(node) {
   if (node === undefined) return undefined;
   const v = node.v !== undefined ? node.v : node;
@@ -63,25 +63,25 @@ export function plain(node) {
   }
 }
 
-// 直接把 parseNBT 的返回值转成普通对象
+// 直接把 parseNBT 的返回值转成普通对象 (Convert parseNBT's return value straight into a plain object)
 export function plainNBT(res) {
   return plain({ t: res.root.type, v: res.root.value });
 }
 
-// 自动跳过可能的 8 字节 level.dat 文件头
+// 自动跳过可能的 8 字节 level.dat 文件头 (Skip a possible 8-byte level.dat header automatically)
 export function parseNBTWithHeader(u8, little = true) {
   let best = null;
   for (const off of [0, 8]) {
     try {
       const r = parseNBT(u8, off, little);
       if (r.root.type === 10) { best = r; if (off === 8) return r; }
-    } catch (e) { /* 忽略 */ }
+    } catch (e) { /* ignore */ }
   }
   if (best) return best;
   throw new Error('无法解析 NBT');
 }
 
-// ---------- 序列化 ----------
+// ---------- 序列化 ---------- (---------- serialisation ----------)
 const TE = new TextEncoder();
 
 export function writeNBT(res, little = true) {
@@ -140,7 +140,7 @@ export function writeNBT(res, little = true) {
   return out.subarray(0, p);
 }
 
-// 写回 level.dat：保留原 8 字节头的前 4 字节，更新文件头里的长度字段
+// 写回 level.dat：保留原 8 字节头的前 4 字节，更新文件头里的长度字段 (Write back level.dat: keep the first 4 bytes of the original 8-byte header and update the length field in it)
 export function writeLevelDat(originalU8, res) {
   const body = writeNBT(res, true);
   const out = new Uint8Array(8 + body.length);

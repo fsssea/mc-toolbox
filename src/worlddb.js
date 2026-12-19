@@ -1,4 +1,4 @@
-// 读取/重建存档里的 LevelDB
+// 读取/重建存档里的 LevelDB (Read and rebuild the LevelDB inside a save)
 import { readLevelDb } from 'mcbe-leveldb-reader';
 import { buildDb } from './dbwrite.js';
 

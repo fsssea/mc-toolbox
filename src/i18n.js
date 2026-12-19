@@ -1,4 +1,4 @@
-// 基岩版常用语言支持：先做核心界面短语，未覆盖的句子保持原文（不伪造翻译）
+// 基岩版常用语言支持：先做核心界面短语，未覆盖的句子保持原文（不伪造翻译） (Common Bedrock language support: core UI phrases first, uncovered sentences stay verbatim (no fabricated translations))
 export const LANGS = [
   ['zh_CN', '简体中文'], ['zh_TW', '繁體中文'], ['en_US', 'English (US)'], ['en_GB', 'English (UK)'],
   ['ja_JP', '日本語'], ['ko_KR', '한국어'], ['fr_FR', 'Français'], ['de_DE', 'Deutsch'],
@@ -10,7 +10,7 @@ export const LANGS = [
   ['vi_VN', 'Tiếng Việt'], ['th_TH', 'ไทย'], ['ar_SA', 'العربية'], ['he_IL', 'עברית'], ['hi_IN', 'हिन्दी'],
 ];
 
-// 顺序与 SRC 对应
+// 顺序与 SRC 对应 (Order corresponds to SRC)
 const SRC = [
   '选择文件', '导出存档', '世界统计', '一键汉化', '译名修正', '更多工具', '制作器', '创作工坊',
   '世界观看', '玩家数据', '返回文件列表', '重新生成', '结构列表', '放大', '缩小', '适应宽度',
@@ -146,7 +146,7 @@ export function installI18n() {
     sel.value = autoMode ? 'auto' : lang;
     sel.onchange = () => setLang(sel.value);
     if (typeof navigator !== 'undefined' && navigator.languages) {
-      navigator.languages; // 系统语言变化时若为跟随模式则重新匹配
+      navigator.languages; // 系统语言变化时若为跟随模式则重新匹配 (When the system language changes in follow mode, re-match)
       window.addEventListener && window.addEventListener('languagechange', () => { if (autoMode) setLang('auto'); });
     }
   }

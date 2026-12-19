@@ -1,14 +1,12 @@
-/* 原版物品图标 —— 不内置贴图，运行时从官方资源包的开源镜像按需拉取
+/* 原版物品图标 —— 不内置贴图，运行时从官方资源包的开源镜像按需拉取 (Vanilla item icons -- no bundled textures, pulled on demand at runtime from the open-source mirror of the official resource pack)
  * ------------------------------------------------------------------
- * 真机反馈：只写一个 jsDelivr 域名，国内经常整片加载不出来，几十张全变占位。
+ * 现场反馈：只挂一个 jsDelivr 域名时，国内经常整批加载失败，几十个图标全成占位（Field report: with only one jsDelivr domain, whole batches often failed to load in China and dozens of icons became placeholders.）
  *
- * 这版的做法：
- *   1. 多个镜像轮着试（国内镜像排前面），哪张图在某个源上失败就把这个源标记为不可用，
- *      后面所有图直接跳过它，不会每张都白试一遍。
- *   2. 用 <img> 直连而不是 fetch —— file:// 页面里 fetch 跨域会被拦，
- *      img 不受这个限制，安卓 WebView 和桌面都稳。
- *   3. 全部源都失败才退回首字占位，并在列表上方说明"图源连不上"，不假装正常。
- * 本地不放任何 PNG，只有浏览器自己的 HTTP 缓存，符合"不内置贴图"。
+ * 这版的做法（This version works like this:）
+ *   1. 多个镜像轮着试（国内镜像排前面），某张图在某个源上失败就把这个源标记为不可用，后面所有图直接跳过它，不会每张都白试一遍（several mirrors are tried in turn, China mirrors first; when an image fails on a source, that source is marked unusable and every later image skips it, so nothing is retried for each image.）
+ *   2. 用 <img> 直连而不是 fetch —— file:// 页面里 fetch 跨域会被拦，img 不受这个限制，安卓 WebView 和桌面都稳（use <img> directly instead of fetch -- fetch is blocked by CORS from the page, while <img> is not restricted that way and works in both the Android WebView and desktop.）
+ *   3. 全部源都失败才退回首字占位，并在列表上方说明"图源连不上"，不假装正常（only when every source fails does the first-character placeholder appear, with a note above the list that the image sources are unreachable, never pretending all is well.）
+ * 本地不放任何 PNG，只有浏览器自己的 HTTP 缓存，符合"不内置贴图"（No PNG is stored locally; only the browser's own HTTP cache, which matches "no bundled textures".）
  */
 (function () {
   'use strict';
@@ -18,7 +16,7 @@
   var GH = 'InventivetalentDev/minecraft-assets';
   var P = 'assets/minecraft/textures/';
 
-  /* 国内镜像优先，GitHub 直连兜底 */
+  /* 国内镜像优先，GitHub 直连兜底 (China mirrors first, direct GitHub as the last resort) */
   var SOURCES = [
     { id: 'jsd-cn', name: '国内镜像', base: 'https://jsd.onmicrosoft.cn/gh/' + GH + '@' + VER + '/' + P },
     { id: 'jsd-mirror', name: '国内镜像2', base: 'https://cdn.jsdmirror.com/gh/' + GH + '@' + VER + '/' + P },
@@ -29,7 +27,7 @@
     { id: 'github', name: 'GitHub 直连', base: 'https://raw.githubusercontent.com/' + GH + '/' + VER + '/' + P }
   ];
 
-  /* 英文名对不上资源 id 的 */
+  /* 英文名对不上资源 id 的 (Where the English name does not match the resource id) */
   var OVER = {
     'Turtle Shell': 'turtle_helmet',
     'Leather Armor': 'leather_chestplate',
@@ -69,10 +67,10 @@
     return s.base + 'item/' + id + '.png';
   }
 
-  /* ---------------- 源状态：死了的源全局记下来 ---------------- */
+  /* ---------------- 源状态：死了的源全局记下来 ---------------- (---------------- source state: dead sources recorded globally ----------------) */
   var dead = {};
-  var cur = 0;                /* 当前首选源 */
-  var okSrc = -1;             /* 第一个成功的源，优先复用 */
+  var cur = 0;                /* 当前首选源 (The current preferred source) */
+  var okSrc = -1;             /* 第一个成功的源，优先复用 (The first source that succeeded, reused first) */
 
   function nextAlive(from) {
     var i = Math.max(0, from || 0);
@@ -100,7 +98,7 @@
     } catch (e) { }
   }
 
-  /* ---------------- 并发控制 ---------------- */
+  /* ---------------- 并发控制 ---------------- (---------------- concurrency control ----------------) */
   var queue = [], running = 0, MAX = 8;
   function pump() {
     while (running < MAX && queue.length) {
@@ -130,7 +128,7 @@
     if (img.parentNode) img.parentNode.className = 'ico has-icon';
   }
 
-  /* 依次尝试各个源，失败就把这个源标记为不可用 */
+  /* 依次尝试各个源，失败就把这个源标记为不可用 (Try each source in turn and mark a source unusable once it fails) */
   function trySrc(img, id, startAt, finish) {
     var i = startAt;
     function go() {
@@ -169,7 +167,7 @@
     });
   }
 
-  /* 渲染完调用一次：屏幕上先看见的先加载，下面的排后面 */
+  /* 渲染完调用一次：屏幕上先看见的先加载，下面的排后面 (Called once after rendering: what is visible on screen loads first, the rest queues behind) */
   function hydrate(root) {
     var box = root || document;
     var nodes = box.querySelectorAll ? box.querySelectorAll('img[data-id][data-pending]') : [];
@@ -189,7 +187,7 @@
     for (var k = 0; k < order.length; k++) load(order[k]);
   }
 
-  /* 生成图标盒子（src 由 hydrate 按可用源填） */
+  /* 生成图标盒子（src 由 hydrate 按可用源填） (Build the icon box (src filled by hydrate from available sources)) */
   function html(en, name) {
     var id = idOf(en);
     if (!id) return '';
@@ -210,7 +208,7 @@
     state: function () {
       return { cur: cur, okSrc: okSrc, dead: Object.keys(dead).map(Number), live: liveNames() };
     },
-    /* 兼容老调用 */
+    /* 兼容老调用 (Compatible with older callers) */
     fail: function (img) { miss(img); }
   };
 })();

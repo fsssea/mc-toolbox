@@ -1,5 +1,5 @@
-/* 原版知识讲解专区：主界面弹出的全屏面板，内容全在 tools/knowledge 里。
- * 只负责开/关和 iframe，不碰数据。 */
+/* 原版知识讲解专区：主界面弹出的全屏面板，内容全在 tools/knowledge 里。 (Vanilla knowledge zone: a full-screen panel opened from the main UI, all content in tools/knowledge.)
+ * It only handles opening / closing and the iframe and never touches data. */
 (function () {
   if (window.mctOpenKnowledge) return;
 
@@ -30,7 +30,7 @@
     box = document.createElement('div');
     box.id = 'mctKBPane';
     box.className = 'hide';
-    /* 标题和关闭都在页面自己身上，这里只留一个铺满的 iframe，免得两层栏 */
+    /* 标题和关闭都在页面自己身上，这里只留一个铺满的 iframe，免得两层栏 (The title and close button live in the page itself; only a full-bleed iframe is kept here so bars are not doubled) */
     box.innerHTML = '<iframe title="knowledge"></iframe>';
     document.body.appendChild(box);
     return box;

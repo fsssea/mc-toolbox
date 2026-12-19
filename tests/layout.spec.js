@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-// 每个曾经出过问题的尺寸都留在这里，修完不要删。
+// 每个曾经出过问题的尺寸都留在这里，修完不要删。 (Every size that once caused a problem is listed here; do not delete them after fixing.)
 const viewports = [
   { name: 'Android320', width: 320, height: 640, dpr: 2, mobile: true },
   { name: 'Android360', width: 360, height: 800, dpr: 3, mobile: true },

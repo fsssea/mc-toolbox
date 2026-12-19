@@ -1,4 +1,4 @@
-/* 网页版 / PWA：离线缓存与安装入口。Android WebView、Electron 下自动跳过。 */
+/* 网页版 / PWA：离线缓存与安装入口。Android WebView、Electron 下自动跳过。 (Web / PWA: offline cache and install entry. Skipped automatically in the Android WebView and Electron.) */
 (function () {
   'use strict';
   var isHttp = /^https?:$/.test(location.protocol);

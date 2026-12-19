@@ -1,4 +1,4 @@
-/* MC工具箱 6.0.0 独立模块 1：离线 Script API 文档中心 */
+/* MC工具箱 6.0.0 独立模块 1：离线 Script API 文档中心 (MC Toolbox 6.0.0 standalone module 1: offline Script API documentation centre) */
 (function () {
   'use strict';
   if (window.__mcApiDocsLoaded) return;
@@ -93,7 +93,7 @@
 
   root.innerHTML = `
   <style>
-    /* 宿主是浅色主题，变量会继承进来把深色面板冲成白底、签名变浅蓝看不清。
+    /* 宿主是浅色主题，变量会继承进来把深色面板冲成白底、签名变浅蓝看不清。 (The host uses a light theme, so inherited variables turn dark panels white and made signatures pale blue and unreadable.)
        这里把面板用的一套色值固定在 shadow 内，恢复原设计的深色代码文档样式。 */
     :host{all:initial;--panel:#151a22;--fg:#e8edf5;--sub:#96a0b0;--line:#2c3340;--input:#10141c;--code:#0d1117;--hover:#1b2330}
     *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -211,7 +211,7 @@
     var vv = window.visualViewport;
     var h = (vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight);
     var w = (vv && vv.width) ? vv.width : (window.innerWidth || document.documentElement.clientWidth);
-    // 小屏留 24px 边距，大屏封顶 900px；至少 320px，避免某些 WebView 把高度算成 0
+    // 小屏留 24px 边距，大屏封顶 900px；至少 320px，避免某些 WebView 把高度算成 0 (24px margins on small screens, capped at 900px on large ones, never below 320px (some WebViews compute the height as 0))
     var lim = w <= 600 ? 24 : 40;
     p.style.height = Math.max(320, Math.min(h - lim, 900)) + 'px';
     p.style.maxHeight = p.style.height;

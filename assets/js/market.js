@@ -1,18 +1,18 @@
-/* MC工具箱 · 市场
-   联网功能：从 catalog.json 拉当前上架内容，所有版本共用同一份目录。
-   - 低于 minApp 的条目不显示；maxApp 有值时高于它的也不显示
-   - 失败分七类，文案按真实原因给出（无网络 / 超时 / DNS / HTTP / 解析 / 空目录 / 无兼容项）
-   - 全部免费，直接下载；封面与截图用 PNG，不用代码画
-   - 五分制评分：编辑推荐分 + 本机评分，评分越高在「推荐」里越靠前
-   - 界面文案 33 种语言，缺哪种就退回英文（en_US） */
+/* MC工具箱 · 市场 (MC Toolbox · Market)
+   Online feature: pulls the current catalogue from catalog.json; every version shares one catalogue.
+   - entries below minApp are hidden; when maxApp is set, entries above it are hidden too
+   - failures fall into seven classes and the message names the real cause (offline / timeout / DNS / HTTP / parse / empty catalogue / nothing compatible)
+   - all free and downloaded directly; covers and screenshots are PNG, never drawn in code
+   - five-point score: editorial score plus local rating; higher scores rank earlier under Recommended
+   - UI copy in 33 languages, falling back to English (en_US) where missing */
 (function () {
   'use strict';
 
   var VER = '1.2.9.7-beta3';
   var TIMEOUT = 8000;
-  // 四个源依次尝试。第一个是 jsDelivr（走 GitHub 的 main 分支，国内相对可达，
-  // 带 CORS）；第二个是主站，同源时最快；第三个是 GitHub Pages 镜像；最后是 raw。
-  // 目录里的 file/cover/shots 都是相对路径，跟着命中的源一起解析。
+  // 四个源依次尝试。第一个是 jsDelivr（走 GitHub 的 main 分支，国内相对可达， (Four sources are tried in order. The first is jsDelivr (serving the repo's main branch, reasonably reachable in China,)
+  // 带 CORS）；第二个是主站，同源时最快；第三个是 GitHub Pages 镜像；最后是 raw。 (with CORS); the second is the main site (fastest when same-origin); the third is a GitHub Pages mirror; last is raw.)
+  // 目录里的 file/cover/shots 都是相对路径，跟着命中的源一起解析。 (Paths such as file/cover/shots in the catalogue are relative and resolve against the source that answered.)
   var SOURCES = [
     'https://cdn.jsdelivr.net/gh/fsssea/mc-toolbox@main/market/catalog.json',
     'https://mctoolbox.pages.dev/market/catalog.json',
@@ -20,7 +20,7 @@
     'https://raw.githubusercontent.com/fsssea/mc-toolbox/main/market/catalog.json'
   ];
   var K_RATE = 'mctMktRateV1', K_DL = 'mctMktDlV1', K_SRC = 'mctMktSrcV1';
-  // 上次成功的源放最前，避免每次都先撞一鼻子灰
+  // 上次成功的源放最前，避免每次都先撞一鼻子灰 (The last successful source goes first so every run does not start by hitting a wall)
   try {
     var lastOk = localStorage.getItem(K_SRC);
     if (lastOk) {
@@ -29,7 +29,7 @@
     }
   } catch (e) { }
 
-  // 调试：?mkt=<catalog 地址> 可指定单源，用于验证各种失败分支
+  // 调试：?mkt=<catalog 地址> 可指定单源，用于验证各种失败分支 (Debug: ?mkt=<catalogue URL> pins a single source, handy for exercising failure branches)
   var dbg = (location.search.match(/[?&]mkt=([^&]+)/) || [])[1];
   if (dbg) SOURCES = [decodeURIComponent(dbg)];
 
@@ -92,7 +92,7 @@
     return arr[T[key]] != null ? arr[T[key]] : UI.en_US[T[key]];
   }
 
-  /* ---------- 版本比较 ---------- */
+  /* ---------- 版本比较 ---------- (---------- version comparison ----------) */
   function vnum(s) {
     var a = String(s || '0').split('.'), out = [];
     for (var i = 0; i < 4; i++) out.push(parseInt(a[i] || 0, 10) || 0);
@@ -111,7 +111,7 @@
     return true;
   }
 
-  /* ---------- 本地评分与下载记录 ---------- */
+  /* ---------- 本地评分与下载记录 ---------- (---------- local ratings and download history ----------) */
   function readJson(k, dflt) {
     try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' ? v : dflt; } catch (e) { return dflt; }
   }
@@ -119,16 +119,16 @@
   var myRate = readJson(K_RATE, {});
   var myDl = readJson(K_DL, {});
 
-  /* ---------- 评分：五分制 ---------- */
-  // 目录里的 rating.avg 是编辑推荐分（新上架时 count 为 0）。
-  // 展示分：有真实用户票时按票数加权；只有编辑分时直接显示编辑分。
-  // 本机打分只把自己的那一票加进去，不覆盖编辑分。
+  /* ---------- 评分：五分制 ---------- (---------- ratings: five-point scale ----------) */
+  // 目录里的 rating.avg 是编辑推荐分（新上架时 count 为 0）。 (rating.avg in the catalogue is the editorial score (count is 0 when newly listed).)
+  // 展示分：有真实用户票时按票数加权；只有编辑分时直接显示编辑分。 (Displayed score: weighted by real user votes when present, otherwise the editorial score alone.)
+  // 本机打分只把自己的那一票加进去，不覆盖编辑分。 (A local rating only adds the user's own vote and never overrides the editorial score.)
   function avgOf(it) {
     var r = it.rating || {};
     var avg = Number(r.avg) || 0, cnt = Number(r.count) || 0;
     var mine = Number(myRate[it.id]) || 0;
     if (cnt) return mine ? (avg * cnt + mine) / (cnt + 1) : avg;
-    return avg || mine || 0;   // 只有编辑分时，本机打分不覆盖展示值
+    return avg || mine || 0;   // 只有编辑分时，本机打分不覆盖展示值 (With only an editorial score, the local rating does not override the displayed value)
   }
   function ratingCount(it) {
     var r = it.rating || {};
@@ -139,9 +139,9 @@
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
     return h / 4294967295;
   }
-  // 推荐权重：编辑推荐分为主（三次方拉开差距），真实用户票做平滑，
-  // 本机打分只做微调（打 4-5 分加权，1-2 分减权），下载与上新占少量权重，
-  // 抖动 ±5%，保证「分高者更常在前」而不至于次次一模一样。
+  // 推荐权重：编辑推荐分为主（三次方拉开差距），真实用户票做平滑， (Recommendation weight: the editorial score dominates (cubed to widen the gap), real votes smooth it,)
+  // 本机打分只做微调（打 4-5 分加权，1-2 分减权），下载与上新占少量权重， (local ratings only nudge (4-5 adds weight, 1-2 removes it), downloads and freshness carry a little, and)
+  // 抖动 ±5%，保证「分高者更常在前」而不至于次次一模一样。 (jitter of ±5% keeps higher scores usually on top without an identical order every time.)
   function score(it) {
     var r = it.rating || {};
     var avg = Number(r.avg) || 0, cnt = Number(r.count) || 0;
@@ -154,10 +154,10 @@
     return Math.pow(b, 3) * (1 + dl * 0.15) * adj * (0.95 + hash(it.id) * 0.1);
   }
 
-  /* ---------- 拉取目录 ---------- */
+  /* ---------- 拉取目录 ---------- (---------- fetch the catalogue ----------) */
   var state = { status: 'idle', err: null, code: '', items: [], all: 0, filter: 'all', q: '', sort: 'rec', url: '', updated: '', fp: '', open: {} };
 
-  // 目录指纹：同样版本 + 同一份清单，五端算出来的这串必然一样，用来核对「显示内容是否一致」
+  // 目录指纹：同样版本 + 同一份清单，五端算出来的这串必然一样，用来核对「显示内容是否一致」 (Catalogue fingerprint: same version plus the same manifest always yields the same string on all five platforms, used to verify displayed content matches)
   function fpOf(items) {
     var arr = items.map(function (it) { return it.id + '@' + (it.version || '') + '#' + (it.sha256 || ''); }).sort();
     var h = 0x811c9dc5;
@@ -243,7 +243,7 @@
     next();
   }
 
-  /* ---------- 渲染 ---------- */
+  /* ---------- 渲染 ---------- (---------- render ----------) */
   var root = null;
 
   function esc(s) {
@@ -409,7 +409,7 @@
     });
   }
 
-  /* ---------- 弹层 ---------- */
+  /* ---------- 弹层 ---------- (---------- overlay ----------) */
   var CSS =
     '#mctMkt{position:fixed;inset:0;z-index:9992;background:rgba(6,9,18,.78);display:flex;align-items:stretch;justify-content:center;' +
     'padding:18px;font-family:inherit;opacity:0;transition:opacity .18s}#mctMkt.on{opacity:1}' +
@@ -479,7 +479,7 @@
     '#mctMkt .mktHead{padding:11px 12px}#mctMkt .mktSearch{padding:9px 12px 0}#mctMkt .mktBody{padding:10px 12px 14px}}';
 
   function open() {
-    // 打开市场前收起更新日志弹层，避免两层叠在一起
+    // 打开市场前收起更新日志弹层，避免两层叠在一起 (Collapse the update-log overlay before opening the market so the two do not stack)
     try {
       var u = document.getElementById('mctUl');
       if (u) { u.classList.remove('on'); u.style.display = 'none'; }
@@ -515,7 +515,7 @@
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 190);
   }
 
-  /* ---------- 入口按钮 ---------- */
+  /* ---------- 入口按钮 ---------- (---------- entry buttons ----------) */
   function mount() {
     var bar = document.querySelector('.hdrctl');
     if (!bar || document.getElementById('btnMarket')) return;
@@ -531,7 +531,7 @@
   function relabel() {
     var b = document.getElementById('btnMarket');
     if (b) { b.textContent = t('title'); b.title = t('sub'); }
-    if (root) { // 语言切换后重建，避免半截旧文案
+    if (root) { // 语言切换后重建，避免半截旧文案 (Rebuilt after a language switch so no half-translated copy remains)
       close(); setTimeout(open, 200);
     }
   }

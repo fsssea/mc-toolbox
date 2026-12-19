@@ -63,7 +63,7 @@
     function setStatus(text) { status.textContent = text; }
 
     /* Official names come from the vanilla tables in assets/lang/vanilla,
-       the same files the 原版物品表 page lists. */
+       the same files the vanilla item table page lists. */
     const Names = MCBE.BlockNames;
     function uiLocale() {
         try {
@@ -1128,7 +1128,7 @@
     gridToggle.addEventListener('click', function () {
         gridOn = !gridOn;
         gridToggle.setAttribute('aria-pressed', gridOn ? 'true' : 'false');
-        try { localStorage.setItem('mcbe-show-grid', gridOn ? '1' : '0'); } catch (e) { /* 这台浏览器不记住网格开关 */ }
+        try { localStorage.setItem('mcbe-show-grid', gridOn ? '1' : '0'); } catch (e) { /*这台浏览器不记住网格开关 (this browser does not remember the grid toggle) */ }
         paintGrid();
     });
     rowEditorSave.addEventListener('click', saveOpenEditor);
@@ -1228,7 +1228,7 @@
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
             const width = Math.round(editor.getBoundingClientRect().width);
-            try { localStorage.setItem('mcbe-editor-width', String(width)); } catch (e) { /* 这台浏览器不保存宽度 */ }
+            try { localStorage.setItem('mcbe-editor-width', String(width)); } catch (e) { /*这台浏览器不保存宽度 (this browser does not save the width) */ }
             void ev;
         }
         window.addEventListener('pointermove', move);
@@ -1237,7 +1237,7 @@
     try {
         const savedWidth = Number(localStorage.getItem('mcbe-editor-width'));
         if (savedWidth >= 260 && savedWidth <= 1200) document.documentElement.style.setProperty('--editor-width', savedWidth + 'px');
-    } catch (e) { /* 没有已保存的宽度 */ }
+    } catch (e) { /*没有已保存的宽度 (no saved width) */ }
 
     save.addEventListener('click', async function () {
         if (!result) return;

@@ -18,18 +18,18 @@
     const DEFAULT_OPTIONS = {
         sourceLang: 'auto',            // auto | zh_CN | en_US | ...
         targetLangs: ['en_US', 'zh_CN'],
-        splitNewlines: false,          // lang supports \n newlines (verified in game); multi-line text uses one key by default
-        sayMode: 'tellraw',            // say/tell conversion: keep | tellraw | titleraw | actionbar
-        listCommandBlockNames: false,  // Command-block names are mostly author-side markers and are excluded from the manual-translation list by default
+        splitNewlines: false,          // lang 支持 \n 换行（游戏内实测），多行文本默认一个键 (lang supports \n newlines (verified in game); multi-line text uses one key by default)
+        sayMode: 'tellraw',            // say/tell 转换：keep | tellraw | titleraw | actionbar (say/tell conversion: keep | tellraw | titleraw | actionbar)
+        listCommandBlockNames: false,  // 命令方块名称多为作者工作用标记，默认不列入需人工翻译 (Command-block names are mostly author-side markers and are excluded from the manual-translation list by default)
         includeHiddenItems: false,
         removeJunkLang: true,
-        bakeZh: false,                 // Plain-text-only spots such as name tags are filled with Simplified Chinese (offered in the Simplified Chinese UI only)
-        bakeLang: null,                // Uploaded translated lang (Map key -> value), takes priority          // remove invalid template leftovers from language files (see lang-blacklist.js)     // items / blocks hidden from the creative inventory and hidden spawn eggs: not extracted by default
+        bakeZh: false,                 // 名字标签等只认纯文字的位置，按简体中文固定写入（仅简体中文界面提供） (Plain-text-only spots such as name tags are filled with Simplified Chinese (offered in the Simplified Chinese UI only))
+        bakeLang: null,                // 上传的已翻译 lang（Map 键→值），优先使用          // 删除语言文件里模板残留的无效条目（见 lang-blacklist.js）     // 创造物品栏里不显示的物品 / 方块、不显示的刷怪蛋：默认不提取 (Uploaded translated lang (Map key -> value), takes priority          // remove invalid template leftovers from language files (see lang-blacklist.js)     // items / blocks hidden from the creative inventory and hidden spawn eggs: not extracted by default)
         processScripts: true,
         injectRuntime: true,
         fillMissing: true,
         placeholderNames: true,
-        scriptLangFields: '',          // empty = auto-detect; off = disabled; s=en_US, v=vi_VN = manual
+        scriptLangFields: '',          // 空 = 自动识别；off = 关闭；s=en_US, v=vi_VN = 手动 (empty = auto-detect; off = disabled; s=en_US, v=vi_VN = manual)
         baseName: 'addon',
     };
 
@@ -71,7 +71,7 @@
         return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
     }
 
-    /* * Rehearsal filesystem that records writes without touching the originals */
+    /* * 只记写入、不改原文件的预演文件系统 (* Rehearsal filesystem that records writes without touching the originals) */
     class OverlayFS {
         constructor(base) { this.base = base; this.w = new Map(); this.gone = new Set(); }
         list() { const s = new Set(this.base.list().filter(p => !this.gone.has(p))); for (const k of this.w.keys()) s.add(k); return [...s]; }
@@ -82,7 +82,7 @@
         async move(a, b) { const v = this.w.has(a) ? this.w.get(a) : await this.base.readBytes(a); this.w.delete(a); this.gone.add(a); this.w.set(b, v); this.gone.delete(b); }
     }
 
-    /* * Other-language tables for vanilla names (~1 MB): loaded only during conversion, falls back to English on failure */
+    /* * 原版名字的其他语言表（约 1 MB）：转换时才加载，加载失败就只用英文 (* Other-language tables for vanilla names (~1 MB): loaded only during conversion, falls back to English on failure) */
     let intlLoading = null;
     NS.ensureVanillaIntl = function () {
         if (!NS.VANILLA || NS.VANILLA.intl) return Promise.resolve();
@@ -101,13 +101,13 @@
 
     async function runPipeline(fs, userOptions = {}, log = () => {}) {
         await NS.ensureVanillaIntl();
-        // When a re-conversion only has the translated lang back (no previous source), rehearse first to record this run's allocation order,
-        // align it against the previous keys, and only then convert for real, so extra or missing entries do not shift every translation
+        // 重新转换时只放回了译文 lang（没有上次的原文）：先预演一遍记下这次的分配顺序， (When a re-conversion only has the translated lang back (no previous source), rehearse first to record this run's allocation order,)
+        // 和上次的键整体对齐后再正式转换，避免新版本多 / 少提取几条后译文整体错位 (align it against the previous keys, and only then convert for real, so extra or missing entries do not shift every translation)
         if (!userOptions._alignDry && !userOptions.alignPlan) {
             let hasPrev = false;
             for (const p of fs.list()) {
                 if (!/\/texts\/[a-z]{2}_[A-Z]{2}\.lang$|^texts\/[a-z]{2}_[A-Z]{2}\.lang$/.test(p)) continue;
-                try { if ((await fs.readText(p)).includes(MARK)) { hasPrev = true; break; } } catch (e) { /* 读不了就算了 */ }
+                try { if ((await fs.readText(p)).includes(MARK)) { hasPrev = true; break; } } catch (e) { /*读不了就算了 (unreadable, ignore) */ }
             }
             if (hasPrev) {
                 try {
@@ -119,12 +119,12 @@
                         log(`[lang] 只放回了译文：已按占位符、格式代码、数字和长度把 ${n} 条和上次的键整体对齐`);
                         return runPipeline(fs, { ...userOptions, alignPlan: dry._alignPlan }, log);
                     }
-                } catch (e) { /* 预演失败就按原来的方式转换 */ }
+                } catch (e) { /*预演失败就按原来的方式转换 (dry run failed, convert the old way) */ }
             }
         }
         const opt = { ...DEFAULT_OPTIONS, ...userOptions };
         const allFiles = fs.list().filter(p => !isJunk(p));
-        // The whole conversion used to run in a single event-loop turn. Restoring translation-only input needs two passes, so the browser reports "page unresponsive".
+        // 整段转换原来都挤在同一次事件循环里。只放回译文时要扫两遍，浏览器会显示“此页面没有响应”。 (The whole conversion used to run in a single event-loop turn. Restoring translation-only input needs two passes, so the browser reports "page unresponsive".)
         let lastBreathe = Date.now();
         const breathe = async () => {
             const now = Date.now();
@@ -134,7 +134,7 @@
         };
         const soldierFormScripts = new Map();
         const shopCatalogs = new Map(), shopNameTables = new Map();
-        const pending = new Map();                 // Path -> new content
+        const pending = new Map();                 // 路径 → 新内容 (Path -> new content)
         const jsonCache = new Map();
         const readJson = async (p) => {
             if (jsonCache.has(p)) return jsonCache.get(p);
@@ -144,12 +144,12 @@
             return data;
         };
 
-        // ---------------- 1. Identify packs ----------------
+        // ---------------- 1. 识别包 ---------------- (---------------- 1. Identify packs ----------------)
         const packs = [];
         for (const p of allFiles) {
             if (!(p === 'manifest.json' || p.endsWith('/manifest.json'))) continue;
             const data = await readJson(p);
-            if (data === undefined) log(`[跳过] ${p}：JSON 解析失败`, 'warn');   // The whole pack gets skipped, so the user has to see it
+            if (data === undefined) log(`[跳过] ${p}：JSON 解析失败`, 'warn');   // 整个包都会被跳过，得让人看到 (The whole pack gets skipped, so the user has to see it)
             if (!data || !data.header) continue;
             const rootDir = p === 'manifest.json' ? '' : p.slice(0, -'/manifest.json'.length);
             packs.push({ root: rootDir, type: packTypeOf(data), manifestPath: p, manifest: data });
@@ -160,9 +160,9 @@
         const relOf = (p, pk) => pk.root === '' ? p : p.slice(pk.root.length + 1);
         for (const pk of packs) log(`[包] ${pk.root || '(根目录)'} → ${pk.type}  ${pk.manifest.header.name || ''}`);
 
-        // ---- the pack's own version / minimum supported version (printed at the end of the log, see app.js) ----
+        // ---- 包自身的版本号 / 最低可用版本（在日志最后输出，见 app.js） ---- (---- the pack's own version / minimum supported version (printed at the end of the log, see app.js) ----)
         const packVersions = packs.map(pk => ({ root: pk.root, type: pk.type, name: String(pk.manifest.header.name || ''), version: Array.isArray(pk.manifest.header.version) ? pk.manifest.header.version.join('.') : String(pk.manifest.header.version || '') }));
-        // When the pack name is a translation key (pack.name), substitute the real name after lang is read
+        // 包名写成翻译键（pack.name）时，等读完 lang 再换成实际名称 (When the pack name is a translation key (pack.name), substitute the real name after lang is read)
         let minVersion = null;
         if (NS.MinVersion) {
             const formats = [];
@@ -172,30 +172,30 @@
                 try {
                     const m = /"format_version"\s*:\s*"(\d+\.\d+(?:\.\d+)?)"/.exec(await fs.readText(p));
                     if (m) formats.push({ file: p, version: m[1] });
-                } catch (e) { /* 读不了的文件跳过 */ }
+                } catch (e) { /*读不了的文件跳过 (unreadable files are skipped) */ }
             }
             minVersion = NS.MinVersion.estimateAddon({ manifests: packs.map(pk => ({ path: pk.manifestPath, manifest: pk.manifest })), formats });
-            // Possible upper bound: patterns known to break in newer versions
+            // 可能的版本上限：已知在新版本里失效的写法 (Possible upper bound: patterns known to break in newer versions)
             const cfiles = [];
             for (const p of allFiles) {
                 const pk = packOf(p);
                 if (!pk || pk.type !== 'BP') continue;
                 const m = /^(blocks|items|biomes)\/.+\.json$/i.exec(relOf(p, pk));
                 if (!m) continue;
-                try { cfiles.push({ file: p, kind: m[1].toLowerCase().replace(/s$/, ''), data: parseJsonLenient(await fs.readText(p)) }); } catch (e) { /* 坏文件跳过 */ }
+                try { cfiles.push({ file: p, kind: m[1].toLowerCase().replace(/s$/, ''), data: parseJsonLenient(await fs.readText(p)) }); } catch (e) { /*坏文件跳过 (broken files are skipped) */ }
             }
             const ceiling = NS.MinVersion.checkCeiling({ manifests: packs.map(pk => ({ path: pk.manifestPath, manifest: pk.manifest })), files: cfiles });
             if (ceiling.length) { if (!minVersion) minVersion = { version: null, label: '', basis: [], beta: null }; minVersion.ceiling = ceiling; }
         }
 
-        // ---------------- 2. Read existing lang ----------------
+        // ---------------- 2. 读取已有 lang ---------------- (---------------- 2. Read existing lang ----------------)
         const knownKeys = new Set();
         const existingValues = new Map();
         const keyLangs = new Map();
         const prevKeys = new Set();
         const authorKeys = new Set();
-        const packLangs = new Map();   // Pack root -> Map(language -> {path, map, raw})
-        // Resource-pack lang wins: the game reads display text only from resource packs; behaviour-pack lang (wrongly placed by the author) is consulted only when the resource pack has none
+        const packLangs = new Map();   // 包根 → Map(语言 → {path, map, raw}) (Pack root -> Map(language -> {path, map, raw}))
+        // 资源包的 lang 优先：游戏显示文字只读资源包的；行为包里的 lang（作者放错位置）只在资源包没有时参考 (Resource-pack lang wins: the game reads display text only from resource packs; behaviour-pack lang (wrongly placed by the author) is consulted only when the resource pack has none)
         for (const pk of [...packs].sort((a, b) => (a.type === 'RP' ? 0 : 1) - (b.type === 'RP' ? 0 : 1))) {
             const langs = new Map();
             for (const p of allFiles) {
@@ -205,10 +205,10 @@
                 const raw = await fs.readText(p);
                 const map = parseLang(raw);
                 langs.set(m[1], { path: p, map, raw });
-                // Keys written by the previous conversion (after the marker line): claimed in order on the next run so existing translations survive
+                // 上次转换写进去的键（标记行之后）：再次转换时按顺序认领，保留已有译文 (Keys written by the previous conversion (after the marker line): claimed in order on the next run so existing translations survive)
                 const at = raw.indexOf(MARK);
                 if (at >= 0) for (const k of parseLang(raw.slice(at)).keys()) prevKeys.add(k);
-                // Content before the marker line (or the whole file when there is no marker) belongs to the pack author and is never deleted as an old key
+                // 标记行之前（或没有标记行的整个文件）是包作者自己的键：不会被当成旧键删除 (Content before the marker line (or the whole file when there is no marker) belongs to the pack author and is never deleted as an old key)
                 for (const k of parseLang(at >= 0 ? raw.slice(0, at) : raw).keys()) authorKeys.add(k);
                 for (const [k, v] of map) {
                     knownKeys.add(k);
@@ -238,8 +238,8 @@
         ctx.hiddenKeys = new Set();
         const info = { defs: { items: [], blocks: [], entities: [], spawnEggs: [] }, packRoot: '' };
 
-        // Text compared inside resource-pack UIs: (#title_text = 'Magic'), (#text = 'Advancements II'), ('Foo' = #x).
-        // These comparisons break once translated and custom UIs stop working -> keep the original in both scripts and UI
+        // 资源包界面里拿来比较的文字：(#title_text = 'Magic')、(#text = 'Advancements II')、('Foo' = #x)。 (Text compared inside resource-pack UIs: (#title_text = 'Magic'), (#text = 'Advancements II'), ('Foo' = #x).)
+        // 这些文字翻译后比较就失败，自定义界面不再生效 → 脚本和界面里都保持原文 (These comparisons break once translated and custom UIs stop working -> keep the original in both scripts and UI)
         ctx.uiCompared = new Set();
         ctx.uiPrefixes = new Set();
         ctx.uiMarkers = new Set();
@@ -249,16 +249,16 @@
             if (!pk || pk.type !== 'RP' || !/^ui\/.+\.json$/i.test(relOf(p, pk))) continue;
             let txt;
             try { txt = await fs.readText(p); } catch (e) { continue; }
-            // Also recognise $variables (common in chest_screen: "requires": "($temp_container_title = 'dorios trinkets')")
+            // 也认 $变量（chest_screen 里常见："requires": "($temp_container_title = 'dorios trinkets')"） (Also recognise $variables (common in chest_screen: "requires": "($temp_container_title = 'dorios trinkets')"))
             for (const m of txt.matchAll(/[#$][\w.]+\s*(=|-)\s*'([^']+)'|'([^']+)'\s*=\s*[#$][\w.]+/g)) {
                 const v = (m[2] || m[3]).trim();
                 if (v && /\p{L}{2,}/u.test(NS.stripFormatting(v))) ctx.uiCompared.add(v);
-                // (#title_text - 'inspecting:'): the UI strips this prefix before display; the text after it is translated as usual
+                // (#title_text - 'inspecting:')：界面减掉这个前缀再显示，前缀后面的文字照常翻译 ((#title_text - 'inspecting:'): the UI strips this prefix before display; the text after it is translated as usual)
                 if (m[1] === '-' && m[2] && /[:|]$/.test(m[2])) ctx.uiPrefixes.add(m[2]);
-                // (#title_text - 'ACHV'): the UI detects the advancement form by a routing marker at the start of the title, so the marker must stay out of the translation (only ACHV is protected, other markers are untouched)
+                // (#title_text - 'ACHV')：界面靠标题开头的路由标记识别成就表单，标记不能进译文（只保护 ACHV，其他标记不动） ((#title_text - 'ACHV'): the UI detects the advancement form by a routing marker at the start of the title, so the marker must stay out of the translation (only ACHV is protected, other markers are untouched))
                 if (m[1] === '-' && m[2] === 'ACHV') ctx.uiMarkers.add('ACHV');
             }
-            // UIs that read title / action-bar text as data (slicing by character position, '%.172s' * #text): scripts send data, so no translation
+            // 界面把标题 / 动作栏文字当数据读（按字符位置截取 '%.172s' * #text）：脚本发过去的是数据，不能翻译 (UIs that read title / action-bar text as data (slicing by character position, '%.172s' * #text): scripts send data, so no translation)
             if (/'%\.\d+s'\s*\*/.test(txt)) {
                 if (/#hud_title_text_string/.test(txt)) ctx.uiDataChannels.add('settitle');
                 if (/#hud_actionbar_text_string/.test(txt)) ctx.uiDataChannels.add('setactionbar');
@@ -266,7 +266,7 @@
         }
         if (ctx.uiCompared.size) log(`[界面] 资源包界面里有 ${ctx.uiCompared.size} 段文字用来判断显示哪个自定义界面（如标题等于 'Magic'），这些文字保持原文不翻译`, 'warn');
 
-        // Block IDs backed by a visible item (an item with the same ID, or block_placer + replace_block_item)
+        // 可见物品对应的方块 ID（同 ID 的物品，或 block_placer + replace_block_item 指向的方块） (Block IDs backed by a visible item (an item with the same ID, or block_placer + replace_block_item))
         ctx.visibleItemBlocks = new Set();
         for (const p of allFiles) {
             const pk = packOf(p);
@@ -282,7 +282,7 @@
             if (bp && bp.replace_block_item) { const b = typeof bp.block === 'string' ? bp.block : bp.block && bp.block.name; if (b) ctx.visibleItemBlocks.add(b); }
         }
 
-        // ---------------- 3. Pre-scan UI / scripts ----------------
+        // ---------------- 3. 预扫描 UI / 脚本 ---------------- (---------------- 3. Pre-scan UI / scripts ----------------)
         const uiData = [];
         const scriptInfos = new Map();
         let colonPrefix = false;
@@ -299,16 +299,16 @@
             }
             if (opt.processScripts && pk.type === 'BP' && /^scripts\/.*\.(js|mjs)$/i.test(rel)) {
                 const txt = await fs.readText(p);
-                // Scripts already converted (with the runtime): converting again would inject twice and re-extract registered text -> skip
+                // 已经转换过的脚本（带运行时）：再处理会重复注入、把已登记的文字再提取一遍 → 跳过 (Scripts already converted (with the runtime): converting again would inject twice and re-extract registered text -> skip)
                 if (txt.includes('// ---- end i18n runtime ----')) {
                     convertedScripts.add(p);
-                    // Swap the runtime for the current version (fixes old bugs such as the minimap glyph freeze)
+                    // 运行时换成当前版本（修复旧版本的问题，如小地图字形画卡死） (Swap the runtime for the current version (fixes old bugs such as the minimap glyph freeze))
                     const up = NS.upgradeRuntime ? NS.upgradeRuntime(txt) : null;
                     if (up) { pending.set(p, up); upgradedRuntimes++; }
                     continue;
                 }
                 scriptInfos.set(p, NS.collectScriptInfo(txt));
-                // Code slices by colon (label.slice(0, label.indexOf(":")), split(":")[0]) before display
+                // 代码按冒号截取前半段（label.slice(0, label.indexOf(":"))、split(":")[0]）再显示 (Code slices by colon (label.slice(0, label.indexOf(":")), split(":")[0]) before display)
                 if (/\.indexOf\(\s*["'`]:["'`]\s*\)|\.split\(\s*["'`]:["'`]\s*\)\s*\[\s*0\s*\]/.test(txt)) colonPrefix = true;
             }
         }
@@ -416,8 +416,8 @@
         const userMethods = new Set();
         let usesServerUi = false;
         const paramTexts = NS.collectParamTexts(scriptInfos);
-        // The author's own "return plain text in the player's language" helper (localizeText(player, ...)): wrap call sites in BL(player, ...)
-        // and write the translations known at conversion time into the script so languages the author never handled also display
+        // 包作者自己的“按玩家语言返回纯文字”函数（localizeText(player, …)）：调用处套 BL(player, …)， (The author's own "return plain text in the player's language" helper (localizeText(player, ...)): wrap call sites in BL(player, ...))
+        // 把转换时已有的各语言译文写进脚本，作者没做的语言也能显示译文 (and write the translations known at conversion time into the script so languages the author never handled also display)
         const localizers = NS.collectLocalizers ? NS.collectLocalizers(scriptInfos) : new Set();
         let localeBakeOf = null;
         if (localizers.size) {
@@ -451,7 +451,7 @@
         const collidingMethods = new Set(Object.keys(NS.SCRIPT_SINKS).filter(n => userMethods.has(n)));
         ctx.achvTitles = ctx.uiMarkers.has('ACHV') && NS.collectAchvTitles ? NS.collectAchvTitles(scriptInfos) : null;
         const bpManifest = packs.find(p => p.type === 'BP');
-        // Since @minecraft/server 2.2.0 (1.21.110) ItemStack.setLore accepts RawMessage, so item lore is translatable too
+        // @minecraft/server 2.2.0（1.21.110）起 ItemStack.setLore 接受 RawMessage，物品描述也能翻译 (Since @minecraft/server 2.2.0 (1.21.110) ItemStack.setLore accepts RawMessage, so item lore is translatable too)
         const rawLore = packs.some(pk => (pk.manifest.dependencies || []).some(d => {
             if (!d || d.module_name !== '@minecraft/server') return false;
             const v = String(d.version || '');
@@ -463,7 +463,7 @@
             const raw = String(opt.scriptLangFields || '').trim();
             if (!raw || raw.toLowerCase() === 'auto') return { mode: 'auto', map: new Map() };
             if (/^(off|none|关闭|否)$/i.test(raw)) return { mode: 'off', map: new Map() };
-            // Global: s=en_US, v=vi_VN    per file: dialogue_es.js:v=es_ES
+            // 全局：s=en_US, v=vi_VN    按文件：dialogue_es.js:v=es_ES (Global: s=en_US, v=vi_VN    per file: dialogue_es.js:v=es_ES)
             const map = new Map();
             const fileMaps = new Map();
             for (const part of raw.split(/[,，;；\s]+/)) {
@@ -478,7 +478,7 @@
         })();
         const runtimeKey = '__ADDON_I18N_' + NS.hash6(JSON.stringify(bpManifest ? bpManifest.manifest.header.uuid : opt.baseName));
 
-        // Force Simplified Chinese: user-supplied translation > the pack's zh_CN.lang > Chinese in the script dictionary > built-in Chinese names
+        // 固定写入简体中文：用户上传的译文 > 包自带的 zh_CN.lang > 脚本字典里的中文 > 游戏自带的中文名 (Force Simplified Chinese: user-supplied translation > the pack's zh_CN.lang > Chinese in the script dictionary > built-in Chinese names)
         let bakeOf = null;
         if (opt.bakeZh) {
             const userLang = opt.bakeLang instanceof Map ? opt.bakeLang : (opt.bakeLang ? new Map(Object.entries(opt.bakeLang)) : null);
@@ -496,9 +496,9 @@
             log(`[脚本] 名字标签等只认纯文字的位置按简体中文固定写入${userLang ? `（使用上传的译文 ${userLang.size} 条）` : ''}`, 'warn');
         }
 
-        // Custom item / block / entity IDs in the pack -> name keys (for script helpers that build English names out of IDs)
-        // A name key whose value carries a description line ("Copper Pillar~LINEBREAK~~LINEBREAK~§9Pack Name", shown on inventory hover):
-        // scripts that assemble names (crosshair block name, drop names, ...) only want the first line -> create a name-only key and take each language's first line
+        // 包里自定义的物品 / 方块 / 实体 ID → 名称翻译键（给“把 ID 拼成英文名”的脚本函数用） (Custom item / block / entity IDs in the pack -> name keys (for script helpers that build English names out of IDs))
+        // 名字键的值带了说明行（"Copper Pillar~LINEBREAK~~LINEBREAK~§9Pack Name"，物品栏悬停时显示）： (A name key whose value carries a description line ("Copper Pillar~LINEBREAK~~LINEBREAK~§9Pack Name", shown on inventory hover):)
+        // 脚本拼名字（准星方块名、掉落物名…）时只要第一行 → 另建一个只有名字的键，各语言取各自译文的第一行 (scripts that assemble names (crosshair block name, drop names, ...) only want the first line -> create a name-only key and take each language's first line)
         const shortKeys = new Map();
         const nameOnly = (k) => {
             if (shortKeys.has(k)) return shortKeys.get(k);
@@ -535,7 +535,7 @@
             return out;
         };
 
-        // ---------------- 4. Process file by file ----------------
+        // ---------------- 4. 逐文件处理 ---------------- (---------------- 4. Process file by file ----------------)
         let processed = 0;
         const deferredScriptTopics = [];
         const total = allFiles.length;
@@ -554,7 +554,7 @@
                 const content = await fs.readText(p);
                 const base = `function.${fileBaseOf(p)}.message`;
                 let changed = false;
-                // Process line by line and preserve the original newline style (\r\n, \n, and bare \r from classic Mac)
+                // 按行处理，保留原来的换行符（\r\n、\n，以及老式 Mac 的单独 \r） (Process line by line and preserve the original newline style (\r\n, \n, and bare \r from classic Mac))
                 const out = content.split(/(\r\n|\n|\r)/).map((line, i) => {
                     if (i % 2) return line;
                     const m = /^(\s*)([^]*?)(\s*)$/.exec(line);
@@ -568,7 +568,7 @@
                 continue;
             }
 
-            // ---- scripts ----
+            // ---- 脚本 ---- (---- scripts ----)
             if (pk.type === 'BP' && /^scripts\/.*\.(js|mjs)$/i.test(rel)) {
                 if (!opt.processScripts || convertedScripts.has(p)) continue;
                 const content = await fs.readText(p);
@@ -619,7 +619,7 @@
                 continue;
             }
 
-            // ---- structure files ----
+            // ---- 结构文件 ---- (---- structure files ----)
             if (pk.type === 'BP' && lower.startsWith('structures/') && lower.endsWith('.mcstructure') && NS.convertStructureBytes && fs.readBytes) {
                 try {
                     const r = NS.convertStructureBytes(await fs.readBytes(p), p, ctx);
@@ -659,7 +659,7 @@
             }
         }
 
-        // Tags around translated text that had "localize": false were flipped to true -- these files may not be the ones being processed
+        // 被翻译文本所在标签原来是 "localize": false 的，已改成 true —— 这些文件可能不是当前处理的文件 (Tags around translated text that had "localize": false were flipped to true -- these files may not be the ones being processed)
         if (info.uiDirty && info.uiDirty.size) {
             for (const p of info.uiDirty) {
                 if (!pending.has(p)) processed++;
@@ -668,8 +668,8 @@
             log(`[UI] ${info.localizeFlips} 个标签原为 "localize": false，已改为 true，否则会直接显示键名`, 'warn');
         }
 
-        // A block hidden in the creative menu but represented by a visible item with the same ID (or block_placer + replace_block_item):
-        // names are extracted / filled in as usual (e.g. sert:pink_lotus_waterlily)
+        // 方块藏在创造栏里、但有同 ID（或 block_placer + replace_block_item 指向它）的可见物品代替它出现： (A block hidden in the creative menu but represented by a visible item with the same ID (or block_placer + replace_block_item):)
+        // 名称照常提取 / 补全（如 sert:pink_lotus_waterlily） (names are extracted / filled in as usual (e.g. sert:pink_lotus_waterlily))
         if (ctx.hiddenKeys && ctx.hiddenKeys.size) {
             for (const it of info.defs.items) {
                 if (it.hidden) continue;
@@ -679,8 +679,8 @@
             }
         }
 
-        // After all scripts are extracted, register the upgrade colon theme: words already registered by other scripts reuse their key (no new allocation, no hijacking),
-        // but are still written into the current script's reg() so the runtime lookup works even when other scripts are missing or load in a different order
+        // 所有脚本提取完毕后再补登记升级冒号主题：已在其他脚本登记过的词直接复用其键（不新分配、不抢占）， (After all scripts are extracted, register the upgrade colon theme: words already registered by other scripts reuse their key (no new allocation, no hijacking),)
+        // 同时仍写入当前脚本的 reg()，确保即使其他脚本未加载或加载顺序不同，运行时查表也不会缺失 (but are still written into the current script's reg() so the runtime lookup works even when other scripts are missing or load in a different order)
         for (const item of deferredScriptTopics) {
             const extra = [];
             for (const entry of item.topics) {
@@ -767,10 +767,10 @@
             if (withLockedLabel) pending.set(missions, withLockedLabel);
         }
 
-        // ---------------- 5. Missing default names ----------------
+        // ---------------- 5. 缺失的默认名称 ---------------- (---------------- 5. Missing default names ----------------)
         const placeholders = [];
         if (opt.placeholderNames) {
-            // An item with the same ID already has a name (projectile entity <-> item): the entity reuses the item's name and translations instead of being translated again
+            // 同 ID 的物品已有名字（投掷物实体 ↔ 物品）：实体名直接用物品的名字和各语言译文，不用再翻一遍 (An item with the same ID already has a name (projectile entity <-> item): the entity reuses the item's name and translations instead of being translated again)
             const sameItemName = (id) => {
                 const per = new Map();
                 for (const k of [`item.${id}.name`, `item.${id}`]) {
@@ -800,18 +800,18 @@
             };
             for (const b of info.defs.blocks) if (!b.hasName && !b.hidden) addPh(`tile.${b.id}.name`, b.id, 'block', b.file);
             for (const e of info.defs.entities) {
-                // Projectiles that cannot be spawned only appear in death messages without an owner, so translating them is not worth it; same-ID items with a name are still reused
+                // 不能生成的弹射物：名字只会出现在“没有发射者”的死亡消息里，不值得翻译；同 ID 物品已有名称的照样沿用（不用另翻） (Projectiles that cannot be spawned only appear in death messages without an owner, so translating them is not worth it; same-ID items with a name are still reused)
                 if (e.projectile && !e.spawnable && !ctx.includeHiddenItems && !sameItemName(e.id)) { skippedProjectiles++; continue; }
                 addPh(`entity.${e.id}.name`, e.id, 'entity', e.file);
             }
             if (skippedProjectiles) log(`[实体] 跳过 ${skippedProjectiles} 个弹射物的占位名（玩家基本看不到；勾选“提取创造物品栏里不显示的物品”可生成）`);
             for (const id of info.defs.spawnEggs) if (!ctx.hiddenKeys.has(`item.spawn_egg.entity.${id}.name`)) addPh(`item.spawn_egg.entity.${id}.name`, id, 'spawn_egg', (info.defs.entities.find(e => e.id === id) || {}).file);
             for (const it of info.defs.items) {
-                if (it.hasName || !it.isDataDriven || it.hidden) continue;   // Items hidden from the creative menu are mostly technical and get no placeholder name
+                if (it.hasName || !it.isDataDriven || it.hidden) continue;   // 创造栏隐藏的物品多为技术用途，不生成占位名 (Items hidden from the creative menu are mostly technical and get no placeholder name)
                 const cands = [`item.${it.id}.name`, `item.${it.id}`, `tile.${it.id}.name`];
                 if (cands.some(k => knownKeys.has(k))) continue;
-                // A key name in lang whose case differs from the ID (item.x:decitem_mold_bud <-> ID decitem_Mold_bud) cannot be found by the game;
-                // point display_name at that existing key and reuse its translation instead of creating another
+                // lang 里的键名和 ID 大小写不一致（item.x:decitem_mold_bud ↔ ID decitem_Mold_bud）：游戏找不到它， (A key name in lang whose case differs from the ID (item.x:decitem_mold_bud <-> ID decitem_Mold_bud) cannot be found by the game;)
+                // 用 display_name 指向这个现成的键，沿用已有译文，不另建 (point display_name at that existing key and reuse its translation instead of creating another)
                 const lower = new Set(cands.map(k => k.toLowerCase()));
                 const ci = [...knownKeys].find(k => lower.has(k.toLowerCase()));
                 if (ci) {
@@ -828,25 +828,25 @@
             if (placeholders.length) log(`为 ${placeholders.length} 个没有名称的物品/方块/实体生成了占位名称（按 ID 推测，建议人工确认）`, 'warn');
         }
 
-        // Keys that are referenced but defined nowhere
+        // 引用了但哪都没定义的键 (Keys that are referenced but defined nowhere)
         const missingRefs = [...ctx.referenced.entries()].filter(([k]) =>
             !knownKeys.has(k) && !ctx.entries.has(k) && !/^(gui|options|menu|item|tile|entity|action|container|commands|death|effect|enchantment|potion|block|key|chat|selectWorld|createWorld|accessibility|tooltip|record|structure_block|hbui|xbox)\./.test(k));
 
-        // ---------------- 6. Determine the source language ----------------
+        // ---------------- 6. 确定源语言 ---------------- (---------------- 6. Determine the source language ----------------)
         const values = [...ctx.entries.values()].map(e => e.value);
         for (const m of ctx.packEntries.values()) values.push(...m.values());
         const sourceLang = opt.sourceLang === 'auto' ? detectSourceLang(values) : opt.sourceLang;
         log(`源语言：${sourceLang}${opt.sourceLang === 'auto' ? '（自动识别）' : ''}`);
         if (ctx.reusedPrev) log(`[lang] 沿用了 ${ctx.reusedPrev} 个上次转换生成的键（包里只有它们的译文），已有译文保留；附加包如果更新过内容，建议把上次输出的 en_US.lang 一起放回去，按原文核对更准确`, 'warn');
 
-        // ---------------- 7. Pair behaviour packs with resource packs; create one for packs without ----------------
-        // When several add-ons are converted together, each pack's text goes into its own resource pack and never mixes
+        // ---------------- 7. 行为包与资源包配对；没有资源包的行为包新建一个 ---------------- (---------------- 7. Pair behaviour packs with resource packs; create one for packs without ----------------)
+        // 多个附加包放在一起时，每个包的文字写进它自己的资源包，互不混合 (When several add-ons are converted together, each pack's text goes into its own resource pack and never mixes)
         const uuidOf = (pk) => pk.manifest.header && String(pk.manifest.header.uuid || '').toLowerCase();
         const depsOf = (pk) => (Array.isArray(pk.manifest.dependencies) ? pk.manifest.dependencies : []).map(d => String(d.uuid || '').toLowerCase()).filter(Boolean);
-        // Names with BP / RP suffixes stripped: Foo_BP <-> Foo_RP, Foo/BP <-> Foo/RP, Foo [BP] <-> Foo [RP]
+        // 去掉 BP / RP 等后缀后的名字：Foo_BP ↔ Foo_RP、Foo/BP ↔ Foo/RP、Foo [BP] ↔ Foo [RP] (Names with BP / RP suffixes stripped: Foo_BP <-> Foo_RP, Foo/BP <-> Foo/RP, Foo [BP] <-> Foo [RP])
         const stripKind = (t) => String(t || '').toLowerCase().replace(/[\[\]()]/g, ' ').trim()
             .replace(/[\s_\-.\/]*(bp|rp|behaviou?r[\s_-]*packs?|resources?[\s_-]*packs?|behaviou?r|resources?|beh|res|b|r)$/i, '').replace(/[\s_\-.\/]+$/, '');
-        // Compare the last path segment (behavior_packs/Foo_BP <-> resource_packs/Foo_RP); use the full path when the last segment is just BP/RP
+        // 比较最后一级文件夹名（behavior_packs/Foo_BP ↔ resource_packs/Foo_RP）；最后一级只是 BP/RP 时用整个路径 (Compare the last path segment (behavior_packs/Foo_BP <-> resource_packs/Foo_RP); use the full path when the last segment is just BP/RP)
         const baseName = (pk) => stripKind(pk.root.split('/').pop()) || stripKind(pk.root) || stripKind(pk.manifest.header && pk.manifest.header.name);
         const pairOf = new Map();   // BP.root → RP
         {
@@ -854,7 +854,7 @@
             const verOf = (v) => Array.isArray(v) ? v.join('.') : String(v || '');
             const lastSeg = (pk) => pk.root.split('/').pop().toLowerCase();
             const used = new Set();
-            // Several copies of one resource pack (common in saves: Foo, Foo(1), Foo(2)): prefer matching version and dependencies, then a same-named folder that is still unpaired
+            // 同一个资源包有多份（存档里常见：Foo、Foo(1)、Foo(2)）：优先版本和依赖一致的，再优先同名文件夹、还没配上的 (Several copies of one resource pack (common in saves: Foo, Foo(1), Foo(2)): prefer matching version and dependencies, then a same-named folder that is still unpaired)
             const best = (bp, cands, wantVer) => {
                 if (cands.length <= 1) return cands[0];
                 const score = (r) => (wantVer && verOf(r.manifest.header && r.manifest.header.version) === wantVer ? 4 : 0)
@@ -870,18 +870,18 @@
                     if (c.length) { rp = best(bp, c, verOf(d.version)); break; }
                 }
                 if (!rp) { const c = rpsAll.filter(r => depsOf(r).includes(uuidOf(bp))); if (c.length) rp = best(bp, c, null); }
-                // A behaviour pack and a resource pack share one uuid (the author copied a manifest without editing it)
+                // 行为包和资源包误用了同一个 uuid（作者复制 manifest 忘了改） (A behaviour pack and a resource pack share one uuid (the author copied a manifest without editing it))
                 if (!rp) { const c = rpsAll.filter(r => uuidOf(r) && uuidOf(r) === uuidOf(bp)); if (c.length) rp = best(bp, c, verOf(bp.manifest.header && bp.manifest.header.version)); }
                 if (rp) used.add(rp);
                 if (!rp) { const n = baseName(bp); if (n) rp = rpsAll.find(r => baseName(r) === n); }
-                // Pack names differing by a character or two (Keyyards Floating Texts <-> Keyyard Floating Texts): the single similar resource pack that is still unpaired
+                // 包名只差一两个字（Keyyards Floating Texts ↔ Keyyard Floating Texts）：唯一一个相近且还没配上的资源包 (Pack names differing by a character or two (Keyyards Floating Texts <-> Keyyard Floating Texts): the single similar resource pack that is still unpaired)
                 if (!rp) {
                     const nm = (pk) => stripKind(NS.stripFormatting(String((ctx.packEntries.get(pk.root) && ctx.packEntries.get(pk.root).get('pack.name')) || (pk.manifest.header && pk.manifest.header.name) || ''))).replace(/[^a-z0-9\u00c0-\uffff]+/g, '');
                     const lev = (a, b) => { if (Math.abs(a.length - b.length) > 2) return 9; let prev = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[b.length]; };
                     const a = nm(bp);
                     if (a.length >= 8) { const c = rpsAll.filter(r => !used.has(r) && ![...pairOf.values()].includes(r) && lev(a, nm(r)) <= 2); if (c.length === 1) rp = c[0]; }
                 }
-                // The translation resource pack this tool created last time (Foo_texts / Foo_texts_RP) was restored
+                // 本工具上次为它新建的翻译资源包（Foo_texts / Foo_texts_RP）又放回来了 (The translation resource pack this tool created last time (Foo_texts / Foo_texts_RP) was restored)
                 if (!rp) {
                     const want = NS.sanitizeKeyPart(bp.root.split('/').pop() || opt.baseName);
                     rp = rpsAll.find(r => { const n = r.root.split('/').pop(); return n === `${want}_texts` || n === `${want}_texts_RP`; });
@@ -892,7 +892,7 @@
             }
             if (packs.length > 2) for (const bp of bpsAll) log(`[配对] ${bp.root || '(根目录)'} → ${pairOf.has(bp.root) ? (pairOf.get(bp.root).root || '(根目录)') : '无资源包'}`);
         }
-        // Which packs each new key belongs to
+        // 每个新键属于哪些包 (Which packs each new key belongs to)
         const keyPacks = (k) => {
             const files = ctx.keyFiles.get(k) || new Set([ctx.entries.get(k) && ctx.entries.get(k).file].filter(Boolean));
             const set = new Set();
@@ -908,7 +908,7 @@
         let restructured = false;
         for (const bpNeedingRp of (ctx.entries.size > 0 ? [...unpairedBpsWithText] : [])) {
             const bps = [bpNeedingRp];
-            // The pack sits at the archive root (a single .mcpack) -> move it into a subfolder so it can be packaged together with the new resource pack as .mcaddon
+            // 包在压缩包根目录（单个 .mcpack）→ 挪进子文件夹，才能和新资源包一起打成 .mcaddon (The pack sits at the archive root (a single .mcpack) -> move it into a subfolder so it can be packaged together with the new resource pack as .mcaddon)
             const rootPack = packs.find(p => p.root === '');
             if (rootPack) {
                 const newRoot = `${NS.sanitizeKeyPart(opt.baseName)}_BP`;
@@ -936,7 +936,7 @@
                 : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
                     const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
                 });
-            // The translation resource pack created for it last time was restored (the original pack is being converted again): reuse it and its translations
+            // 上次转换为它新建的翻译资源包又放回来了（用原包再次转换）：沿用它和里面的译文 (The translation resource pack created for it last time was restored (the original pack is being converted again): reuse it and its translations)
             const prevRp = packs.find(p => p.type === 'RP' && p.root === rpRoot);
             if (prevRp || fs.list().some(f => f.startsWith(rpRoot + '/texts/') && /\.lang$/i.test(f))) {
                 let reuse = prevRp;
@@ -983,7 +983,7 @@
             if (!packLangs.has(rpRoot)) packLangs.set(rpRoot, new Map());
             ctx.setPackEntry(rpRoot, 'pack.name', `${realBpName} - Texts`);
             ctx.setPackEntry(rpRoot, 'pack.description', `Translations for ${realBpName}`);
-            // The behaviour pack depends on the new resource pack so both are enabled together
+            // 行为包依赖新资源包，保证一起启用 (The behaviour pack depends on the new resource pack so both are enabled together)
             for (const bp of bps) {
                 const m = bp.manifest;
                 m.dependencies = Array.isArray(m.dependencies) ? m.dependencies : [];
@@ -995,7 +995,7 @@
             rps = packs.filter(p => p.type === 'RP');
             log(`[新建] ${bpNeedingRp.root || '行为包'} 没有资源包，翻译只能放在资源包里 → 已新建 ${rpRoot}/ 并让行为包依赖它`, 'warn');
         }
-        // A reused translation resource pack: the behaviour pack depends on it and it is registered with the save as a newly created pack
+        // 沿用的旧翻译资源包：行为包依赖它，并当作新建的包交给存档登记 (A reused translation resource pack: the behaviour pack depends on it and it is registered with the save as a newly created pack)
         for (const [bpRoot, rp] of pairOf) {
             if (!rp.reusedTexts || createdRPs.includes(rp) || !rp.manifest || !rp.manifest.header) continue;
             const bp = packs.find(p => p.root === bpRoot);
@@ -1008,20 +1008,20 @@
             createdRPs.push(rp);
             log(`[沿用] ${bpRoot} 的翻译资源包 ${rp.root}/ 已存在，沿用其中的译文`);
         }
-        // Key -> the resource pack it is written into
+        // 键 → 要写入的资源包 (Key -> the resource pack it is written into)
         const rpTargets = (k) => {
             const out = new Set();
             for (const pk of keyPacks(k)) {
                 if (pk.type === 'RP') out.add(pk);
                 else if (pairOf.has(pk.root)) out.add(pairOf.get(pk.root));
             }
-            if (!out.size && rps.length) out.add(rps[0]);   // Fall back to the first resource pack when the source cannot be found
+            if (!out.size && rps.length) out.add(rps[0]);   // 找不到来源时退回第一个资源包 (Fall back to the first resource pack when the source cannot be found)
             return out;
         };
 
-        // ---------------- 8. Write lang ----------------
-        // ---- language-file blacklist: invalid template leftovers ----
-        // Key and value both match the blacklist and nothing in the pack has that entity or references the key -> delete from every language
+        // ---------------- 8. 写 lang ---------------- (---------------- 8. Write lang ----------------)
+        // ---- 语言文件黑名单：模板残留的无效条目 ---- (---- language-file blacklist: invalid template leftovers ----)
+        // 键和值都与黑名单相同，且包里没有对应实体 / 没有引用这个键 → 从所有语言里删除 (Key and value both match the blacklist and nothing in the pack has that entity or references the key -> delete from every language)
         const junkByPack = new Map();
         if (opt.removeJunkLang && NS.getLangBlacklist) {
             const bl = NS.getLangBlacklist();
@@ -1030,7 +1030,7 @@
             const refs = async () => {
                 if (refText === null) {
                     const parts = [];
-                    for (const f of allFiles) if (/\.(json|js|mjs|mcfunction|material)$/i.test(f)) { try { parts.push(await fs.readText(f)); } catch (e) { /* 读不了的文件跳过 */ } }
+                    for (const f of allFiles) if (/\.(json|js|mjs|mcfunction|material)$/i.test(f)) { try { parts.push(await fs.readText(f)); } catch (e) { /*读不了的文件跳过 (unreadable files are skipped) */ } }
                     refText = parts.join('\n');
                 }
                 return refText;
@@ -1166,8 +1166,8 @@
             for (const { alias } of bills) if (alias) walletAliasesByRp.get(rp.root).add(alias);
         }
 
-        // ---- keys generated by the previous conversion that are unused now (extra entries in the restored translation lang): delete them from every language ----
-        // Only consider keys this tool generated (after the marker line, or starting with script.); delete only when the rewritten files no longer mention the key
+        // ---- 上次转换生成、这次已经用不到的键（放回的译文 lang 里多出来的）：从各语言里删除 ---- (---- keys generated by the previous conversion that are unused now (extra entries in the restored translation lang): delete them from every language ----)
+        // 只看本工具生成的键（上次写在标记行之后的，或 script. 开头的）；改写后的文件里都找不到这个键名才删 (Only consider keys this tool generated (after the marker line, or starting with script.); delete only when the rewritten files no longer mention the key)
         {
             const cand = new Set();
             for (const langs of packLangs.values()) for (const e of langs.values()) for (const k of e.map.keys()) {
@@ -1185,7 +1185,7 @@
                         if (pending.has(f)) scan(String(pending.get(f)));
                         else if (/\.(json|js|mjs|mcfunction|material|txt)$/i.test(f)) scan(await fs.readText(f));
                         else if (/\.(mcstructure|nbt)$/i.test(f) && fs.readBytes) { const b = await fs.readBytes(f); let t = ''; for (let i = 0; i < b.length; i += 65536) t += String.fromCharCode.apply(null, b.subarray(i, i + 65536)); scan(t); }
-                    } catch (e) { /* 读不了的文件跳过 */ }
+                    } catch (e) { /*读不了的文件跳过 (unreadable files are skipped) */ }
                 }
                 for (const [f, c] of pending) if (!/\.lang$/i.test(f) && !allFiles.includes(f)) scan(String(c));
                 let n = 0;
@@ -1555,7 +1555,7 @@
                 if (routes.en.length || routes.es.length) pending.set(bank, NS.patchBtaBankHistory(pending.get(bank), routes));
             }
         };
-        const existingUntranslated = new Map();   // Key -> { value, file, langs }
+        const existingUntranslated = new Map();   // 键 → { value, file, langs } (Key -> { value, file, langs })
         const writeLangs = (pk, entries, isRP) => {
             const numberedKeys = numberedByRp.get(pk.root);
             const walletAliases = walletAliasesByRp.get(pk.root);
@@ -1563,13 +1563,13 @@
             const junk = junkByPack.get(pk.root) || new Set();
             const langs = packLangs.get(pk.root) || new Map();
             const texts = pk.root ? `${pk.root}/texts` : 'texts';
-            // Languages from the script's built-in table: only count keys written into this pack
+            // 脚本多语言表里的语言：只算写进这个包的键 (Languages from the script's built-in table: only count keys written into this pack)
             const ownTableLangs = new Set();
             if (isRP) for (const k of entries.keys()) { const t = ctx.translations.get(k); if (t) for (const l of t.keys()) ownTableLangs.add(l); }
             for (const k of soldierKeys || []) for (const lang of ctx.translations.get(k).keys()) ownTableLangs.add(lang);
             const langSet = new Set([...langs.keys(), ...opt.targetLangs, sourceLang, 'en_US', ...ownTableLangs]);
-            // Used for filling in: every key already in this pack
-            // Official names for vanilla IDs: use the game's own names per language (33 languages since 1.2.9.2)
+            // 补全用：本包已有的所有键 (Used for filling in: every key already in this pack)
+            // 原版 ID 的官方译名：每种语言直接用游戏自带的名称（1.2.9.2 起覆盖 33 种语言） (Official names for vanilla IDs: use the game's own names per language (33 languages since 1.2.9.2))
             const officialFor = (l, key) => {
                 const I = NS.VANILLA && NS.VANILLA.intl && NS.VANILLA.intl[l];
                 const v = I && I[key];
@@ -1584,7 +1584,7 @@
                 }
                 return null;
             };
-            // When filling in, carry over comments from the source-language file (section header, end-of-line notes) and keep the source order
+            // 补全时带上源语言文件里的注释（所在分节、行尾说明），并按源语言里的顺序排 (When filling in, carry over comments from the source-language file (section header, end-of-line notes) and keep the source order)
             const noteSrcs = [...new Set([sourceLang, 'en_US', ...langs.keys()])].map(l => langs.get(l)).filter(Boolean).map(e => NS.langNotes(e.raw, MARK));
             const noteOf = (k) => { for (const n of noteSrcs) if (n.has(k)) return n.get(k); return null; };
             const orderOf = new Map();
@@ -1608,7 +1608,7 @@
             for (const lang of langSet) {
                 const e = langs.get(lang);
                 const map = e ? e.map : new Map();
-                // Another spelling of the same name (item.x / item.x.name): delete it when the language already has the reused key, otherwise rename it to the reused key (translation kept)
+                // 同一名称的另一种写法（item.x / item.x.name）：这个语言已有沿用的键 → 删掉；没有 → 改名成沿用的键（保留译文） (Another spelling of the same name (item.x / item.x.name): delete it when the language already has the reused key, otherwise rename it to the reused key (translation kept))
                 let aliasN = 0, aliasRaw = null;
                 const aliasOf = (k) => { const o = ctx.nameAliases.get(k); return o && entries.has(o) && !entries.has(k) && !ctx.referenced.has(k) ? o : null; };
                 if (e && ctx.nameAliases.size) {
@@ -1625,7 +1625,7 @@
                     }
                     aliasRaw = out.join('\n');
                 }
-                // Renamed keys (%item.ntk:x.text -> %item.ntk.x.text): languages without the new key copy the old key's value
+                // 改了名的键（%item.ntk:x.text → %item.ntk.x.text）：没有新键的语言照抄旧键的值 (Renamed keys (%item.ntk:x.text -> %item.ntk.x.text): languages without the new key copy the old key's value)
                 let copyN = 0;
                 if (e && ctx.keyCopies.size) {
                     const extra = [];
@@ -1636,7 +1636,7 @@
                 const added = [];
                 for (const [k, v] of entries) {
                     if (map.has(k) || junk.has(k)) continue;
-                    // When the script's built-in table already has a translation for that language, use it directly
+                    // 脚本自带的多语言表里有这种语言的译文 → 直接使用 (When the script's built-in table already has a translation for that language, use it directly)
                     const tr = ctx.translations.get(k);
                     const offA = tr && tr.has(lang) ? null : officialFor(lang, k);
                     added.push(`${k}=${numberedLangValue(k, toLangValue(tr && tr.has(lang) ? tr.get(lang) : (offA || v)))}`);
@@ -1658,14 +1658,14 @@
                             const value = numberedKeys?.has(k) ? numberedLangValue(k, v) : v;
                             filled.push(`${k}=${value}`);
                             if (authored != null) continue;
-                            // Keys present in the pack that this language still lacks a translation for also go into the translation table, otherwise only newly extracted text gets translated
+                            // 包里原有、但这个语言还没有译文的键：也放进翻译表，不然只翻新提取的会漏掉它们 (Keys present in the pack that this language still lacks a translation for also go into the translation table, otherwise only newly extracted text gets translated)
                             if (!existingUntranslated.has(k)) existingUntranslated.set(k, { value, file: `${pk.root ? pk.root + "/" : ""}texts/${lang}.lang`, langs: new Set() });
                             existingUntranslated.get(k).langs.add(lang);
                         }
                     }
                 }
-                // Sentences whose target-language value equals the source verbatim (the author copied English as-is) are untranslated too
-                // Move them into the "to translate" section and list them in the table, otherwise only new text gets translated
+                // 包里原有、目标语言的值和源语言一字不差（作者直接复制了英文）的句子：也是没翻译， (Sentences whose target-language value equals the source verbatim (the author copied English as-is) are untranslated too)
+                // 移到“待翻译”段并列入翻译表，不然只会翻新提取的 (Move them into the "to translate" section and list them in the table, otherwise only new text gets translated)
                 const sameMoved = new Set();
                 if (opt.fillMissing && isRP && e && lang !== sourceLang) {
                     const srcE = langs.get(sourceLang) || langs.get('en_US');
@@ -1679,7 +1679,7 @@
                         existingUntranslated.get(k).langs.add(lang);
                     }
                 }
-                // A translation mixing %1$s and %s (the game renders "%3") is rewritten to use indices everywhere
+                // 已有译文里 %1$s 和 %s 混用（游戏会显示成 “%3”）→ 自动改成全部带序号 (A translation mixing %1$s and %s (the game renders "%3") is rewritten to use indices everywhere)
                 let raw = e ? (aliasRaw != null ? aliasRaw : e.raw) : '';
                 let fixedN = 0;
                 if (e) raw = raw.replace(/^([^#\s=][^=\r\n]*=)([^\r\n]*)$/gm, (line, k, v) => {
@@ -1689,20 +1689,20 @@
                     ctx.warn(`${e.path}: ${k.slice(0, -1)} 混用了 %1$s 和 %s，已改为 ${f}`);
                     return k + f;
                 });
-                // A reused default-name key whose value is still the old source (source language, not yet translated) is updated to the new display_name source
+                // 沿用的默认名称键：值还是旧原文的语言（源语言、还没翻译的）换成 display_name 的新原文 (A reused default-name key whose value is still the old source (source language, not yet translated) is updated to the new display_name source)
                 let overN = 0;
                 if (e && ctx.sourceOverride.size) raw = raw.replace(/^([^#\s=][^=\r\n]*)=([^\r\n]*)$/gm, (line, k, v) => {
                     const o = ctx.sourceOverride.get(k.trim());
                     if (!o || !entries.has(k.trim())) return line;
                     const nv = toLangValue(o.value);
                     if (v === nv) return line;
-                    // Replace only values still equal to the old source (source language, untranslated); finished translations are kept
+                    // 只替换还是旧原文的（源语言、还没翻译的语言）；已经翻好的译文保留 (Replace only values still equal to the old source (source language, untranslated); finished translations are kept)
                     if (!o.olds.some(x => toLangValue(x) === v || x === v)) return line;
                     overN++;
                     return `${k}=${nv}`;
                 });
                 let tagN = 0;
-                // After the UI marker was moved outside the translation: strip the leading "dingUI:quota_blue§z" from old values
+                // 界面标识移到译文外以后：旧值开头的 "dingUI:quota_blue§z" 去掉 (After the UI marker was moved outside the translation: strip the leading "dingUI:quota_blue§z" from old values)
                 if (e && ctx.tagStrip.size) raw = raw.replace(/^([^#\s=][^=\r\n]*)=([^\r\n]*)$/gm, (line, k, v) => {
                     const t = ctx.tagStrip.get(k.trim());
                     if (!t || !entries.has(k.trim()) || !v.startsWith(t)) return line;
@@ -1772,12 +1772,12 @@
             if (pk.type === 'RP') entries = new Map([...(entriesByRp.get(pk.root) || []), ...own]);
             else entries = own;
             if (!entries.size && !(pk.type === 'RP' && opt.fillMissing) && !junkByPack.has(pk.root) && !numberedByRp.has(pk.root)) continue;
-            // lang already has pack.name / pack.description but the manifest holds plain text (the game shows the manifest):
-            // the manifest wins, so delete that line from every language and write the manifest text again (other languages are marked as to translate)
+            // lang 里已有 pack.name / pack.description，但 manifest 写的是文字（游戏显示的是 manifest）： (lang already has pack.name / pack.description but the manifest holds plain text (the game shows the manifest):)
+            // 以 manifest 为准，删掉各语言里原来的这一行，按 manifest 原文重新写入（其他语言列为待翻译） (the manifest wins, so delete that line from every language and write the manifest text again (other languages are marked as to translate))
             const langs = packLangs.get(pk.root);
             for (const [k, v] of own) {
                 if (!langs || !(ctx.manifestHard && ctx.manifestHard.has(`${pk.root}\u0000${k}`))) continue;
-                if (prevKeys.has(k)) continue;   // Written by the previous conversion (restored translation lang): keep the translation
+                if (prevKeys.has(k)) continue;   // 上次转换写进去的（放回的译文 lang）：保留译文 (Written by the previous conversion (restored translation lang): keep the translation)
                 let dropped = 0;
                 for (const e of langs.values()) {
                     if (!e.map.has(k)) continue;
@@ -1811,10 +1811,10 @@
             pending.set(file, pending.get(file).replace(marker, () => `${registration}${runtime}.regFormLocales(${JSON.stringify(routes)});\n${marker}`));
         }
 
-        // ---------------- 9. Write back ----------------
+        // ---------------- 9. 写回 ---------------- (---------------- 9. Write back ----------------)
         for (const [p, c] of pending) fs.writeText(p, c);
 
-        // ---------------- 10. Translation work packages ----------------
+        // ---------------- 10. 翻译工作包 ---------------- (---------------- 10. Translation work packages ----------------)
         const trLangs = [...new Set([...ctx.translations.values()].flatMap(m => [...m.keys()]))];
         const rows = [['key', 'source_text', 'file', 'type', ...trLangs.map(l => `existing_${l}`)]];
         for (const [k, e] of ctx.entries) {
@@ -1825,10 +1825,10 @@
         for (const [k, x] of existingUntranslated) if (!ctx.entries.has(k)) rows.push([k, NS.fromLangValue ? NS.fromLangValue(x.value) : x.value, x.file, 'existing', ...trLangs.map(() => '')]);
         if (existingUntranslated.size) log(`[lang] 包里原有的 ${existingUntranslated.size} 个键在目标语言里还没有译文（缺少的已先填入原文，和原文一字不差的移到待翻译段），一并列入翻译表`, 'warn');
         const stringsCsv = '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
-        // Structures inside the add-on: editable by hand after conversion (uses the per-entry list taken before merging)
+        // 附加包里的结构：转换后可在编辑器里手动修改（用合并前的逐条列表） (Structures inside the add-on: editable by hand after conversion (uses the per-entry list taken before merging))
         const structureSession = NS.makeAddonStructureSession ? NS.makeAddonStructureSession(ctx, opt) : null;
-        // List the same file, position and text only once (stacked entities in structures, duplicate items in trade tables, ...) and record the occurrence count;
-        // entries merged from several refs join their refs with ; and are written back together on import
+        // 同一文件、同一位置、同一文字只列一次（结构里堆叠的实体、交易表里重复的物品等），记录出现次数； (List the same file, position and text only once (stacked entities in structures, duplicate items in trade tables, ...) and record the occurrence count;)
+        // 带 ref 的合并后所有 ref 用 ; 连接，导入时一起写回 (entries merged from several refs join their refs with ; and are written back together on import)
         {
             const seen = new Map();
             const merged = [];
@@ -1839,13 +1839,13 @@
             }
             ctx.untranslatable = merged;
         }
-        // Entries inside files (loot table set_name, script nameTag, say commands, ...): ref = F|index, editable in the UI or via an imported table
+        // 文件里的条目（战利品表 set_name、脚本 nameTag、say 命令……）：ref = F|序号，可在编辑器里改或导入翻译表写回 (Entries inside files (loot table set_name, script nameTag, say commands, ...): ref = F|index, editable in the UI or via an imported table)
         ctx.untranslatable.forEach((u, i) => { if (!u.refs.length) u.refs.push(`F|${i}`); });
         const manualSession = makeAddonManualSession(ctx.untranslatable, structureSession);
-        // Structure entries carry a ref: fill the translation column and use "import translation table" to write back into the structure
+        // 结构里的条目带 ref：在 translation 列填译文后可在编辑器里“导入翻译表”写回结构 (Structure entries carry a ref: fill the translation column and use "import translation table" to write back into the structure)
         const untrRows = [['ref', 'file', 'where', 'text', 'reason', 'count', 'translation'], ...ctx.untranslatable.map(u => [u.refs.join(';'), u.file, u.where, u.text, u.reason, u.count, ''])];
         const untranslatableCsv = '﻿' + untrRows.map(r => r.map(csvCell).join(',')).join('\r\n');
-        // Player-input matching table: grouped by internal marker / answer, lists the supported languages and leaves blank columns for missing ones
+        // 玩家输入匹配表：按内部标记 / 回答汇总，列出已支持的语言，留空列给要补充的语言 (Player-input matching table: grouped by internal marker / answer, lists the supported languages and leaves blank columns for missing ones)
         let inputCsv = null;
         if (ctx.inputTables.length) {
             const want = [...new Set([...opt.targetLangs, sourceLang, 'en_US', ...tableLangs])];
@@ -1911,9 +1911,9 @@
         const fileItems = list.filter(u => u.refs[0] && u.refs[0].startsWith('F|'));
         if (!fileItems.length && !structureSession) return null;
         const byRef = new Map(fileItems.map(u => [u.refs[0], u]));
-        const values = new Map();      // F ref -> new text
-        const writtenVals = new Map(); // F ref -> text already written into the file
-        const appliedNames = new Map(); // Original entity name -> new name already synced into commands / scripts
+        const values = new Map();      // F 引用 → 新文字 (F ref -> new text)
+        const writtenVals = new Map(); // F 引用 → 已写进文件的文字 (F ref -> text already written into the file)
+        const appliedNames = new Map(); // 实体原名 → 已同步进命令 / 脚本的新名 (Original entity name -> new name already synced into commands / scripts)
         const S = structureSession;
         const T = NS.NBT && NS.NBT.T;
         const editorList = [...(S ? S.ctx.untranslatable : []), ...fileItems.map(u => ({ ...u, ref: u.refs[0] }))];
@@ -1922,7 +1922,7 @@
         const session = {
             records: S ? S.records : [], ctx: ctxView, hiddenCats: S ? S.hiddenCats : new Set(NS.DEFAULT_HIDDEN_CATS || []),
             get edits() { return (S ? S.edits : 0) + values.size; },
-            set edits(v) { /* 由各自会话计数 */ },
+            set edits(v) { /* 由各自会话计数 (counted by each session) */ },
             resolve(ref) {
                 if (byRef.has(ref)) return { node: { t: T ? T.STRING : 8 }, path: [], rec: null };
                 return S ? S.resolve(ref) : null;
@@ -1940,8 +1940,8 @@
             get notice() { return S ? S.notice : null; },
             get structureChanged() { return S ? S.structureChanged : false; },
             workbook() {
-                // Like the editors: identical source, reason and category merge into one row (refs joined with ; and written back together on import);
-                // rows already edited on the page get the current translation filled into the translation column
+                // 和编辑器一样：原文、原因、类别都相同的合并成一行（ref 用 ; 连接，导入时一起写回）； (Like the editors: identical source, reason and category merge into one row (refs joined with ; and written back together on import);)
+                // 已经在网页里改过的，把现在的译文填进 translation 列 (rows already edited on the page get the current translation filled into the translation column)
                 const catOf = (u) => NS.worldCategoryOf ? NS.worldCategoryOf(u) : u.where;
                 const groups = new Map(), out = [];
                 for (const u of list) {
@@ -1973,7 +1973,7 @@
                 if (iRef < 0 || iTr < 0) throw new Error('表格缺少 ref 或 translation 列');
                 let applied = 0, skipped = 0;
                 const rest = [head];
-                // The table comes from another conversion (different options, indices do not match): look entries up by source text plus file
+                // 表格来自另一次转换（选项不同，序号对不上）：按原文 + 文件找回对应条目 (The table comes from another conversion (different options, indices do not match): look entries up by source text plus file)
                 const norm = (t) => String(t == null ? '' : t).replace(/\r\n/g, '\n');
                 const byText = new Map();
                 const byTextAny = new Map();
@@ -1991,7 +1991,7 @@
                         if (!ref.startsWith('F|')) { sRefs.push(ref); continue; }
                         let targets = [ref];
                         if (txt != null && (!byRef.has(ref) || norm(byRef.get(ref).text) !== txt)) {
-                            // A merged row's file reads "a.js and 2 others": search every file for the source text
+                            // 合并行的 file 是“a.js 等 3 处”：按原文在所有文件里找 (A merged row's file reads "a.js and 2 others": search every file for the source text)
                             targets = (iFile >= 0 && byText.get(r[iFile] + '\u0000' + txt)) || byTextAny.get(txt) || [];
                         }
                         if (!targets.length) { skipped++; continue; }
@@ -2005,11 +2005,11 @@
                 }
                 return { applied, skipped };
             },
-            /* * Write back before download: returns { structures, files } */
+            /* * 下载前写回：返回 { structures, files } (* Write back before download: returns { structures, files }) */
             async applyTo(fs) {
                 const structures = S ? S.applyTo(fs) : 0;
                 const byFile = new Map();
-                // Already written back once (downloaded, then edited again): start from the text written last time; reverting to the original also works
+                // 已经写回过一次（先下载、又改了）：从上次写进去的文字改起，改回原文也能写回 (Already written back once (downloaded, then edited again): start from the text written last time; reverting to the original also works)
                 for (const ref of new Set([...values.keys(), ...writtenVals.keys()])) {
                     const u = byRef.get(ref);
                     const cur = writtenVals.has(ref) ? writtenVals.get(ref) : u.text;
@@ -2027,9 +2027,9 @@
                     if (r.text !== src) { fs.writeText(file, r.text); files++; }
                     for (const x of (r.done || reps)) { if (x.to === byRef.get(x.ref).text) writtenVals.delete(x.ref); else writtenVals.set(x.ref, x.to); }
                 }
-                // An entity name changed (script .nameTag = / the entity name tag in a structure): every place in other files that looks the entity up by name changes too,
-                // otherwise @e[name=old], nameTag === "old" and getEntities({ name: "old" }) can no longer find the entity
-                const want = new Map(); // Original name -> the name wanted now
+                // 实体名（脚本 .nameTag = / 结构里的实体名字标签）改了：别的文件里按名字找它的地方一起改， (An entity name changed (script .nameTag = / the entity name tag in a structure): every place in other files that looks the entity up by name changes too,)
+                // 不然 @e[name=旧名]、nameTag === "旧名"、getEntities({ name: "旧名" }) 会找不到这个实体 (otherwise @e[name=old], nameTag === "old" and getEntities({ name: "old" }) can no longer find the entity)
+                const want = new Map(); // 原名 → 现在要的名字 (Original name -> the name wanted now)
                 for (const u of fileItems) if (/^\.nameTag =$/.test(u.where)) want.set(u.text, values.has(u.refs[0]) ? values.get(u.refs[0]) : u.text);
                 if (S && S.renames) for (const [o, v] of S.renames) want.set(o, v);
                 for (const o of appliedNames.keys()) if (!want.has(o)) want.set(o, o);
@@ -2109,7 +2109,7 @@
             for (const r of reps) if (!hit.has(r)) missed++;
             return { text: out, missed, done: [...hit] };
         }
-        // Other text (.mcfunction, ...): replaced line by line
+        // 其他文本（.mcfunction 等）：按行替换 (Other text (.mcfunction, ...): replaced line by line)
         const out = src.split('\n').map(line => { const n = sub(line); mark(line, n); return n; }).join('\n');
         for (const r of reps) if (!hit.has(r)) missed++;
         return { text: out, missed, done: [...hit] };

@@ -1,6 +1,6 @@
-/* 原版食物 · 基岩版
- * 条目与 Java 版对应，数值基本一致；基岩版有差别的地方（迷之炖菜可用花、部分效果）已在讲解里标注。
- * 每条：[中文名, 英文, 分类, 饥饿值, 饱和度, 来源, 吃下去的效果, 讲解] */
+/* 原版食物 · 基岩版 (Vanilla food · Bedrock)
+ * Entries correspond to the Java ones with broadly the same values; where Bedrock differs (flowers usable in suspicious stew, some effects) the notes say so.
+ * Each entry: [Chinese name, English, category, hunger, saturation, source, effect when eaten, notes] */
 window.MCT_FOOD_BEDROCK = [
   ['生猪排', 'Raw Porkchop', '肉类',3,1.8,'猪掉落；烧炼后变熟猪排', '无', '生肉只补 1.5 格饥饿，烤熟后翻倍还多。前期没炉子可以硬吃，但一块生猪排烤出来顶 8 点，忍一忍更划算。'],
   ['熟猪排', 'Cooked Porkchop', '肉类',8,12.8,'生猪排烧炼或烟熏', '无', '8 点饥饿 + 12.8 饱和，在肉里排第一梯队，和牛排完全同档。有猪圈就基本不用愁吃。'],

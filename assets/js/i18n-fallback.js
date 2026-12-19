@@ -1,10 +1,10 @@
 /*!
- * MC工具箱 界面兜底翻译（1.2.9.4）
- * 作用：把没能被主程序词表覆盖的中文原文，按「当前语言 → 英文 → 原样」的顺序就地替换。
- *   · 只处理纯文本节点与 title / placeholder / aria-label，不碰 HTML 结构；
- *   · 跳过 pre / code / textarea / script / style 与 [data-noi18n] 区域；
- *   · MutationObserver 持续接管动态插入的面板、弹窗、Toast，因此新加的界面也不会漏；
- *   · 中文界面（zh_CN）不做任何替换，保持原文。
+ * MC Toolbox UI fallback translation (1.2.9.4)
+ * Purpose: replace Chinese source text that the main dictionary does not cover, in the order "current language -> English -> verbatim".
+ * · Only text nodes and title / placeholder / aria-label are handled; HTML structure is never touched;
+ * · pre / code / textarea / script / style and [data-noi18n] regions are skipped;
+ * · a MutationObserver keeps handling dynamically inserted panels, modals and toasts, so new UI is covered too;
+ * · the Chinese UI (zh_CN) is left untouched.
  */
 (function () {
   if (window.__mctI18nFallback) return;
@@ -36,7 +36,7 @@
 
   var dict = (window.MCBE_LANG && window.MCBE_LANG[locale]) || {};
   var en = (window.MCBE_LANG && window.MCBE_LANG.en_US) || {};
-  // 繁体与英文各自优先，最终都回落到英文
+  // 繁体与英文各自优先，最终都回落到英文 (Traditional Chinese and English take priority in turn, both falling back to English)
   var chain = [dict];
   if (locale !== 'en_US' && locale !== 'en_GB') chain.push(en);
   if (locale !== 'zh_CN' && locale !== 'zh_TW') chain.push(window.MCBE_LANG && window.MCBE_LANG.zh_TW);
@@ -60,8 +60,8 @@
     if (!core || !HAN.test(core)) return null;
     var hit = lookup(core);
     if (hit && hit !== core) return lead + hit + tail;
-    // 「跟随系统（Deutsch）」这类「词条 + 括注」：只译前缀，括注原样保留
-    var m = /^(.{1,40}?)([（(][^（）()]*[）)])$/.exec(core);
+    // 「跟随系统（Deutsch）」这类「词条 + 括注」：只译前缀，括注原样保留 ("Follow system (Deutsch)" style "entry plus parenthetical": translate only the prefix and keep the parenthetical verbatim)
+    var m = /^(.{1,40}?)([((][^（）()]*[）)])$/.exec(core);
     if (m) {
       var base = lookup(m[1].trim());
       if (base) return lead + base + m[2] + tail;
@@ -143,7 +143,7 @@
 
   window.mctI18nNow = function (el) { try { sweep(el || document.body); } catch (e) {} };
 
-  /* 供内嵌页面（如区块编辑器 iframe）在拿到词表后手动触发一次 */
+  /* 供内嵌页面（如区块编辑器 iframe）在拿到词表后手动触发一次 (Lets embedded pages (such as the chunk editor iframe) trigger one pass manually once they have the dictionary) */
   window.mctI18nApply = function (d, loc, enD, twD) {
     if (d && typeof d === 'object') window.MCBE_LANG = window.MCBE_LANG || {}, window.MCBE_LANG[loc || locale] = d;
     if (enD) window.MCBE_LANG = window.MCBE_LANG || {}, window.MCBE_LANG.en_US = enD, en = enD;

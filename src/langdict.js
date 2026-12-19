@@ -1,4 +1,4 @@
-// 名称解析：优先用包里自带的 texts/*.lang，其次官方语言表，不在代码里硬编码方块名
+// 名称解析：优先用包里自带的 texts/*.lang，其次官方语言表，不在代码里硬编码方块名 (Name resolution: prefer the pack's own texts/*.lang, then the official language table; never hard-code block names)
 import { VANILLA_LANG } from './vanilla_lang.js';
 import { NAME_FIXES, NAME_OVERRIDES } from './name_overrides.js';
 
@@ -6,7 +6,7 @@ const CJK = /[\u4e00-\u9fa5]/;
 const pack = { block: new Map(), item: new Map(), entity: new Map() };
 let base = null;
 
-// 基岩官方语言表暂未收录的个别方块（留空表示全部走语言文件）
+// 基岩官方语言表暂未收录的个别方块（留空表示全部走语言文件） (The few blocks the official Bedrock table does not cover yet (empty means everything goes through language files))
 const EXTRA = {};
 
 const ALIAS = { grass_path: 'dirt_path', lit_furnace: 'furnace', flowing_water: 'water', flowing_lava: 'lava', grass: 'short_grass', villager_v2: 'villager', zombie_villager_v2: 'zombie_villager', wither_skeleton: 'wither_skeleton', snow_golem: 'snow_golem' };
@@ -32,13 +32,13 @@ function parseLang(text, into) {
   return n;
 }
 
-/** 打开压缩包时调用：把包内所有 zh_CN.lang 灌进来（模组自定义名称优先） */
+/* * 打开压缩包时调用：把包内所有 zh_CN.lang 灌进来（模组自定义名称优先） (* Called when opening an archive: load every zh_CN.lang inside (mod-defined names win)) */
 export function initNames(archive) {
   pack.block.clear(); pack.item.clear(); pack.entity.clear();
   if (!archive) return 0;
   const paths = archive.paths().filter(p => /(^|\/)texts\/zh[^/]*\.lang$/i.test(p));
   for (const p of paths) {
-    try { parseLang(archive.getText(p), pack); } catch (e) { /* 忽略坏文件 */ }
+    try { parseLang(archive.getText(p), pack); } catch (e) { /* ignore broken files */ }
   }
   return pack.block.size + pack.item.size + pack.entity.size;
 }
@@ -53,7 +53,7 @@ function ensureBase() {
 const fixes = new Map();
 let fixRaw = '';
 
-/** 读音修正层：用户自填，最高优先级，不内置任何纠错译文 */
+/* * 读音修正层：用户自填，最高优先级，不内置任何纠错译文 (* Reading correction layer: user-supplied, highest priority, with no built-in corrections) */
 export function loadNameFix() {
   fixes.clear();
   try { fixRaw = localStorage.getItem('mcbe_name_fix') || ''; } catch (e) { fixRaw = fixRaw || ''; }
@@ -68,7 +68,7 @@ export function loadNameFix() {
 export function getNameFixText() { return fixRaw; }
 export function saveNameFix(text) {
   fixRaw = text || '';
-  try { localStorage.setItem('mcbe_name_fix', fixRaw); } catch (e) { /* 内存态兜底 */ }
+  try { localStorage.setItem('mcbe_name_fix', fixRaw); } catch (e) { /* in-memory fallback */ }
   loadNameFix();
   return fixes.size;
 }

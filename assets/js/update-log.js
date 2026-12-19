@@ -1,11 +1,11 @@
-/* MC工具箱 · 更新日志弹层
-   数据来源：update_log/<版本>_<语言>'s_update_log.log
-   编译产物：js/update-log-data.js（window.MCT_UL_DATA[版本][语言]）
-   纯文字，无音频、无图片、无动画；内容超出时可上下拖动。
-   - 勾「今日不再提示」→ 当天不再弹
-   - 勾「本版本不再提示」→ 该版本永久不弹
-   - 点「确定」关闭，未勾选则下次启动继续提示
-   - window.mctShowUpdateLog() 可随时手动打开 */
+/* MC工具箱 · 更新日志弹层 (MC Toolbox · update-log overlay)
+   Data source: update_log/<version>_<language>'s_update_log.log
+   Build output: js/update-log-data.js (window.MCT_UL_DATA[version][language])
+   Plain text only, no audio, images or animation; long content scrolls vertically.
+   - "Do not show today" -> hidden for the rest of the day
+   - "Do not show for this version" -> never shown again for that version
+   - "OK" closes it; without a tick it appears again on the next start
+   - window.mctShowUpdateLog() opens it manually at any time */
 (function () {
   'use strict';
 
@@ -223,7 +223,7 @@
   };
 
 
-  /* 朗读按钮文案（33 种语言）：[朗读, 停止, 合成中, 音色] */
+  /* 朗读按钮文案（33 种语言）：[朗读, 停止, 合成中, 音色] (Read-aloud button copy (33 languages): [read, stop, synthesising, voice]) */
   var LBL = {
     zh_CN: ['朗读', '停止', '合成中', '音色'], zh_TW: ['朗讀', '停止', '合成中', '音色'],
     en_US: ['Read aloud', 'Stop', 'Synthesizing', 'Voice'], en_GB: ['Read aloud', 'Stop', 'Synthesising', 'Voice'],
@@ -244,8 +244,8 @@
     hi_IN: ['पढ़ें', 'रोकें', 'संश्लेषण', 'आवाज़']
   };
 
-  // 统一走 js/lang-resolve.js：设置里是 'auto'（跟随系统）时它会给回真实语言，
-  // 不会像以前那样把 'auto' 当语言码、最后一个都认不出来就掉到 en_US。
+  // 统一走 js/lang-resolve.js：设置里是 'auto'（跟随系统）时它会给回真实语言， (Always through js/lang-resolve.js: with 'auto' (follow system) in settings it returns the real language,)
+  // 不会像以前那样把 'auto' 当语言码、最后一个都认不出来就掉到 en_US。 (instead of treating 'auto' as a language code and falling through to en_US as before.)
   function locale() {
     var l = '';
     try {
@@ -401,13 +401,13 @@
     optVer.addEventListener('click', function () { toggle(optVer, 'ver'); });
 
 
-    /* ---------- 现场合成朗读（无内置音频，全部由 JS 算出来） ---------- */
+    /* ---------- 现场合成朗读（无内置音频，全部由 JS 算出来） ---------- (---------- live speech synthesis (no bundled audio; everything computed in JS) ----------) */
     var lbl = LBL[L] || LBL.en_US;
     var btn = wrap.querySelector('.ullen');
     var stat = wrap.querySelector('.ulstat');
     var playing = false;
 
-    /* ---------- 发音引擎：默认自动（有系统语音包就用系统语音，清楚得多） ---------- */
+    /* ---------- 发音引擎：默认自动（有系统语音包就用系统语音，清楚得多） ---------- (---------- engine: auto by default (use the system voice pack when present, far clearer) ----------) */
     var engSel = wrap.querySelector('.uleng');
     if (engSel && window.MCTTS && window.MCTTS.engine) {
       var ENG = /^zh/.test(L)
@@ -417,7 +417,7 @@
         var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; engSel.appendChild(o);
       });
       engSel.value = window.MCTTS.engine();
-      /* 本机有没有这门语言的语音包：有就标注出来，没有也不禁用（自动模式会自己回退） */
+      /* 本机有没有这门语言的语音包：有就标注出来，没有也不禁用（自动模式会自己回退） (Whether this machine has a voice pack for the language: annotate it, but do not disable without it (auto falls back)) */
       try {
         if (window.MCTTS.systemReady(L)) {
           var vn = window.MCTTS.systemVoiceName(L);
@@ -431,15 +431,15 @@
       });
     }
 
-    /* ---------- 方言：默认普通话；只有中文日志、且系统里确实装了方言数据时才显示 ---------- */
+    /* ---------- 方言：默认普通话；只有中文日志、且系统里确实装了方言数据时才显示 ---------- (---------- dialects: Mandarin by default; shown only for Chinese logs and when the system really has dialect data ----------) */
     var DIA = window.MCTTS_DIA;
-    /* 注意：脚注里有两行 .uldia —— 第 0 行是「发音引擎」，第 1 行才是方言。
-       以前写 querySelector('.uldia') 取到的是第一行，方言选项会被塞进引擎下拉里。 */
+    /* 注意：脚注里有两行 .uldia —— 第 0 行是「发音引擎」，第 1 行才是方言。 (Note: the footnote has two .uldia rows -- row 0 is the engine, row 1 is the dialect.)
+       querySelector('.uldia') used to hit the first row, so the dialect options ended up inside the engine dropdown. */
     var diaRows = wrap.querySelectorAll('.uldia');
     var diaRow = diaRows.length > 1 ? diaRows[1] : null;
     var diaSel = diaRow ? diaRow.querySelector('select') : null;
 
-    /* 语速下拉：改完立刻清缓存，下次点朗读就是新速度 */
+    /* 语速下拉：改完立刻清缓存，下次点朗读就是新速度 (Speed dropdown: the cache is cleared immediately, so the next read uses the new speed) */
     var spdSel = wrap.querySelector('.ulspd');
     if (spdSel && window.MCTTS && window.MCTTS.setSpeed) {
       var SPD = /^zh/.test(L)
@@ -473,7 +473,7 @@
       diaSel.value = DIA.get();
       diaSel.addEventListener('change', function () {
         if (!DIA.set(diaSel.value)) return;
-        // 换方言时立刻停掉旧声音，避免「点了粤语还在放普通话」
+        // 换方言时立刻停掉旧声音，避免「点了粤语还在放普通话」 (Switching dialect stops the old voice at once so "clicked Cantonese and still hearing Mandarin" cannot happen)
         try { window.MCTTS.stop(); } catch (e) { }
         idle(); setStat('');
       });
@@ -536,7 +536,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   }
 
-  // 跟随系统时，系统语言或界面语言一变，已经弹出的日志要当场换过来
+  // 跟随系统时，系统语言或界面语言一变，已经弹出的日志要当场换过来 (When following the system, a change of system or UI language must switch an open log on the spot)
   var lastBuilt = null;
   function refreshLang() {
     var L = locale();
@@ -552,7 +552,7 @@
   try { window.addEventListener('mctlangchange', function () { try { refreshLang(); } catch (e) { } }); } catch (e) { }
 
   window.mctShowUpdateLog = function () { closed = false; show(true); };
-  window.mctShowChangelog = window.mctShowUpdateLog;   // 旧接口兼容
+  window.mctShowChangelog = window.mctShowUpdateLog;   // 旧接口兼容 (Old interface compatibility)
 
   function boot() {
     if (window.top !== window.self) return;

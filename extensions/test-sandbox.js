@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /*
- * 扩展系统最小回归测试（无第三方依赖）
+ * Minimal regression test for the extension system (no third-party dependencies)
  *
- * 用法：在仓库根目录执行
+ * Usage: run from the repository root
  *   node extensions/test-sandbox.js
  *
- * 覆盖：清单校验、路径穿越、包读取、Lua 沙箱隔离、权限拦截、
- *       超时中断、虚拟存档读写与导出。
+ * Covers: manifest validation, path traversal, pack reading, Lua sandbox isolation, permission blocking,
+ * timeout interruption, virtual save read/write and export.
  */
 
 'use strict';
@@ -32,7 +32,7 @@ function ok(name, cond, detail) {
 }
 function section(t) { console.log('\n' + t); }
 
-// 1.2.9.4 起 lang/ 是强制项：所有清单校验用例都带上最小语言包
+// 1.2.9.4 起 lang/ 是强制项：所有清单校验用例都带上最小语言包 (Since 1.2.9.4 lang/ is mandatory: every manifest validation case carries a minimal language pack)
 const LF = ['lang/langs.json', 'lang/zh_CN.json'];
 function VM(m, files) { return Ext.validateManifest(m, (files || []).concat(LF)); }
 
@@ -111,7 +111,7 @@ function hooks(logs) {
   ok('读取到语言包', !!(pkg.lang && pkg.lang.codes && pkg.lang.codes.length === 5), pkg.lang && JSON.stringify(pkg.lang.codes));
   ok('语言文本可用', !!(pkg.lang && pkg.lang.texts.zh_CN && pkg.lang.texts.zh_CN.name), pkg.lang && pkg.lang.texts.zh_CN && pkg.lang.texts.zh_CN.name);
 
-  // 1.2.9.4 起语言包是强制项：没有 lang/ 的老包必须被拒
+  // 1.2.9.4 起语言包是强制项：没有 lang/ 的老包必须被拒 (Language packs are mandatory since 1.2.9.4: old packs without lang/ must be rejected)
   const bare = new JSZip();
   bare.file('mctoolbox.json', read('extensions/text-replace/mctoolbox.json'));
   bare.file('main.lua', read('extensions/text-replace/main.lua'));

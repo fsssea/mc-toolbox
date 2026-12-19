@@ -1,8 +1,8 @@
-/* 把区块的子区块数据铺成一块可以直接喂给 WebGL 的体素网格。
+/* 把区块的子区块数据铺成一块可以直接喂给 WebGL 的体素网格。 (Lay out a chunk's subchunk data as a voxel mesh that can be fed straight to WebGL.)
  *
- * 为什么不用图片：一个 64×64×384 的方块体积是 157 万格，如果每格贴一张 PNG，
- * 内存和显存都会爆。这里只存「每格是哪种方块」的编号（Uint8），纹理用程序
- * 生成的 16×16 图案图集（256 KB 一整套），放大到极限也能看到方块自己的花纹。
+ * Why no images: a 64x64x384 block volume is 1.57 million cells, and a PNG per cell would blow up both
+ * memory and video memory. Only the id of "which block is in this cell" is stored (Uint8), with textures from
+ * a procedurally generated 16x16 pattern atlas (256 KB for the set), so even fully zoomed in each block keeps its own pattern.
  */
 (function (root, factory) {
     const deps = (typeof module === 'object' && module.exports)
@@ -32,7 +32,7 @@
         return id === 'air' || id === 'cave_air' || id === 'void_air';
     }
 
-    /* 从存档里读世界种子（level.dat 的 RandomSeed，Long） */
+    /* 从存档里读世界种子（level.dat 的 RandomSeed，Long） (Read the world seed from the save (RandomSeed in level.dat, a Long)) */
     function readSeed(files) {
         if (!files || !files.get) return null;
         let path = null;
@@ -50,7 +50,7 @@
         if (!tags || !tags.length) return null;
         const root = tags[0];
         let fields = root.v || [];
-        /* 基岩版一般平铺，个别存档包了一层 Level */
+        /* 基岩版一般平铺，个别存档包了一层 Level (Bedrock is usually flat, but some saves wrap it in a Level layer) */
         const level = NBT.child(fields, 'Level');
         if (level && Array.isArray(level.v)) fields = level.v;
         const seed = NBT.child(fields, 'RandomSeed') || NBT.child(fields, 'seed');
@@ -63,7 +63,7 @@
         return null;
     }
 
-    /* 世界范围：所有区块的 x/z 与它们的段范围 */
+    /* 世界范围：所有区块的 x/z 与它们的段范围 (World extent: x/z of every chunk and their section ranges) */
     function bounds(chunks, dim) {
         let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, count = 0;
         (chunks || []).forEach(function (chunk) {
@@ -78,10 +78,10 @@
         return { minX: minX, maxX: maxX, minZ: minZ, maxZ: maxZ, count: count };
     }
 
-    /* sections: open.js 给的 Map('dim:x:z' -> {parts: Map(sub -> bytes)})
+    /* sections: open.js 给的 Map('dim:x:z' -> {parts: Map(sub -> bytes)}) (sections: the Map('dim:x:z' -> {parts: Map(sub -> bytes)}) from open.js)
      * opt: { cx, cz, nx, nz, yMin, yMax, dim }
-     * 返回 { w, h, d, yMin, yMax, data, names }，data 里 0 表示空气，
-     * 其余是 names 的下标（渲染器再按「面」去挑对应的贴图） */
+     * Returns { w, h, d, yMin, yMax, data, names }, where 0 in data means air and
+     * the rest are indices into names (the renderer then picks the texture per face) */
     function build(sections, opt) {
         const dim = opt.dim || 0;
         const nx = opt.nx, nz = opt.nz;
@@ -93,7 +93,7 @@
         function idOf(name) {
             if (!name) return 0;
             const key = String(name);
-            if (isAir(key)) return 0;   /* 空气永远占 0，不然整段空气会被当成实心方块画出来 */
+            if (isAir(key)) return 0;   /* 空气永远占 0，不然整段空气会被当成实心方块画出来 (Air always occupies 0, otherwise an all-air section is drawn as solid blocks) */
             if (table.has(key)) return table.get(key);
             if (names.length >= 255) return 0;
             names.push(key);
@@ -135,7 +135,7 @@
                     }
 
                     const layers = st.layers || [];
-                    /* 只看最底下那一层（水/草之类第二层装饰略过，避免一个格子画两遍） */
+                    /* 只看最底下那一层（水/草之类第二层装饰略过，避免一个格子画两遍） (Only the lowest layer counts (second-layer decoration such as water and grass is skipped so no cell is drawn twice)) */
                     let layer = null;
                     for (let n = 0; n < layers.length; n++) {
                         if (layers[n] && (layers[n].indices || layers[n].palette.length)) { layer = layers[n]; break; }
@@ -145,7 +145,7 @@
                     const tiles = new Uint8Array(palette.length);
                     for (let p = 0; p < palette.length; p++) tiles[p] = idOf(palette[p] ? palette[p].name : '');
                     if (!layer.indices) {
-                        /* bits=0：整段一个方块 */
+                        /* bits=0：整段一个方块 (bits=0: the whole section is one block) */
                         const tile = tiles[0];
                         if (!tile) return;
                         for (let i = 0; i < 4096; i++) {

@@ -1,8 +1,8 @@
-/* Java 版原版指令知识库。
- * 字段：n 名称 / c 分类 / v 起始版本 / s 语法 / p 参数 / e 示例 / m 备注
- * 语法按官方帮助的写法：<必填> [可选] (a|b) 多选一。 */
+/* Java 版原版指令知识库。 (Vanilla command knowledge base for Java.)
+ * Fields: n name / c category / v since version / s syntax / p parameters / e example / m notes
+ * Syntax follows the official help: <required> [optional] (a|b) choose one. */
 window.MCT_CMD_JAVA = [
-/* ---------------- 世界 ---------------- */
+/* ---------------- 世界 ---------------- (---------------- world ----------------) */
 {n:'fill',c:'世界',v:'1.8',s:[
  '/fill <from> <to> <block> [destroy|hollow|keep|outline|replace]',
  '/fill <from> <to> <block> replace [<filter>]'],
@@ -66,7 +66,7 @@ window.MCT_CMD_JAVA = [
  p:[['<pos>','出生点坐标'],['<angle>','出生朝向，角度制']],e:'/setworldspawn 0 64 0',m:'新玩家第一次进服会落在这里。'},
 {n:'spawnpoint',c:'世界',v:'1.4',s:['/spawnpoint [<targets>] [<pos>] [<angle>]'],
  p:[['<targets>','给谁设，默认自己'],['<pos>','复活点坐标']],e:'/spawnpoint @a 0 70 0 90',m:'只影响个人复活点，不影响世界出生点。'},
-/* ---------------- 玩家 ---------------- */
+/* ---------------- 玩家 ---------------- (---------------- player ----------------) */
 {n:'gamemode',c:'玩家',v:'1.3',s:['/gamemode <gamemode> [<target>]'],
  p:[['<gamemode>','survival|creative|adventure|spectator，也可写 0~3'],['<target>','默认是自己']],
  e:'/gamemode creative @a',m:'生存服里要开作弊或 OP 才能用。'},
@@ -133,7 +133,7 @@ window.MCT_CMD_JAVA = [
  m:'做菜单按钮全靠它。'},
 {n:'trigger',c:'玩家',v:'1.8',s:['/trigger <objective> [add|set] [<value>]'],
  p:[['<objective>','一个 trigger 类型的计分板目标']],e:'/trigger start set 1',m:'普通玩家也能用，是唯一不需要 OP 的"命令按钮"。'},
-/* ---------------- 实体 ---------------- */
+/* ---------------- 实体 ---------------- (---------------- entities ----------------) */
 {n:'summon',c:'实体',v:'1.7',s:['/summon <entity> [<pos>] [<nbt>]'],
  p:[['<entity>','实体 ID'],['<pos>','生成坐标'],['<nbt>','实体 NBT，可改血量、装备、名字']],
  e:'/summon minecraft:zombie ~ ~ ~ {CustomName:\'"守卫"\',IsBaby:0b}',
@@ -192,7 +192,7 @@ window.MCT_CMD_JAVA = [
  p:[['<attribute>','属性 ID，如 minecraft:generic.max_health'],['base set','直接设定基础值'],
     ['modifier','加一个可叠加的修饰器，方便后期移除']],
  e:'/attribute @s minecraft:generic.max_health base set 40',m:'改血量上限后要顺手把血补满，否则显示半颗心。'},
-/* ---------------- 数据 / 服务器 ---------------- */
+/* ---------------- 数据 / 服务器 ---------------- (---------------- data / server ----------------) */
 {n:'execute',c:'数据',v:'1.13',s:[
  '/execute as <targets> at @s run <command>',
  '/execute at <targets> run <command>',

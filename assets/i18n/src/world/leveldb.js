@@ -1,13 +1,13 @@
 /* ================================================================
- *  world/leveldb.js —— Mojang LevelDB（基岩版存档 db/ 文件夹）读写
+ * world/leveldb.js -- Mojang LevelDB (the db/ folder of a Bedrock save) reader/writer
  *
- *  读：MANIFEST（当前有效的 .ldb 列表、序列号）→ 所有 .ldb 表 + .log 日志
- *      → 每个键取序列号最大的版本（删除记录会屏蔽旧值）
- *  写：不改动任何 .ldb，只在当前 .log 末尾追加一条 WriteBatch。
- *      游戏打开存档时会重放日志，新值覆盖旧值。这是 LevelDB 正常的写入方式。
+ * Read: MANIFEST (currently live .ldb list, sequence numbers) -> all .ldb tables plus .log journals
+ * -> for each key take the version with the highest sequence number (delete records mask older values)
+ * Write: never touch any .ldb; append one WriteBatch to the end of the live .log.
+ * The game replays the journal when opening the save and the new values override the old ones. This is LevelDB's normal write path.
  *
- *  压缩：Mojang 版用 zlib（类型 2）和 raw deflate（类型 4）。
- *  解压函数由外部提供（浏览器 DecompressionStream / Node zlib）：
+ * Compression: Mojang's build uses zlib (type 2) and raw deflate (type 4).
+ * Decompressors are provided from outside (browser DecompressionStream / Node zlib):
  *      NS.inflate(bytes, 'deflate' | 'deflate-raw') → Promise<Uint8Array>
  * ================================================================ */
 (function (root) {
@@ -16,7 +16,7 @@
     const BLOCK = 32768;
     const HEADER = 7;
 
-    // ---------------- 基础 ----------------
+    // ---------------- 基础 ---------------- (---------------- basics ----------------)
     function varint(b, p) {
         let result = 0, shift = 0, byte;
         do {
@@ -60,8 +60,8 @@
         return new Uint8Array(await out.arrayBuffer());
     }
 
-    // ---------------- 日志文件（.log / MANIFEST） ----------------
-    /** 读出日志里的完整记录（拼接 FIRST/MIDDLE/LAST 分片） */
+    // ---------------- 日志文件（.log / MANIFEST） ---------------- (---------------- journal files (.log / MANIFEST) ----------------)
+    /* * 读出日志里的完整记录（拼接 FIRST/MIDDLE/LAST 分片） (* Read complete records out of a journal (joining FIRST/MIDDLE/LAST fragments)) */
     function readLogRecords(b) {
         const records = [];
         let pending = null;
@@ -71,9 +71,9 @@
             if (left < HEADER) { p += left; continue; }
             const len = b[p + 4] | (b[p + 5] << 8);
             const type = b[p + 6];
-            if (type === 0 && len === 0) { p += left; continue; }   // 块尾填充
+            if (type === 0 && len === 0) { p += left; continue; }   // 块尾填充 (Block-tail padding)
             const data = b.subarray(p + HEADER, p + HEADER + len);
-            if (p + HEADER + len > b.length) break;                 // 截断的尾部
+            if (p + HEADER + len > b.length) break;                 // 截断的尾部 (Truncated tail)
             if (type === 1) records.push(data);
             else if (type === 2) pending = [data];
             else if (type === 3) { if (pending) pending.push(data); }
@@ -93,7 +93,7 @@
         return { records, end: p };
     }
 
-    /** 生成追加到日志末尾的字节（按 32KB 块切片，带 CRC） */
+    /* * 生成追加到日志末尾的字节（按 32KB 块切片，带 CRC） (* Build the bytes appended to the end of the journal (32KB blocks with CRC)) */
     function encodeLogRecord(existingLength, payload) {
         const out = [];
         let pos = existingLength;
@@ -157,7 +157,7 @@
     // ---------------- MANIFEST ----------------
     function parseManifest(b) {
         const { records } = readLogRecords(b);
-        const files = new Map();     // 文件号 → level
+        const files = new Map();     // 文件号 → level (File number -> level)
         let logNumber = 0, prevLogNumber = 0, nextFile = 0, lastSeq = 0n;
         for (const rec of records) {
             let p = 0;
@@ -232,9 +232,9 @@
         }
     }
 
-    // ---------------- 整个数据库 ----------------
+    // ---------------- 整个数据库 ---------------- (---------------- the whole database ----------------)
     /**
-     * @param files Map(文件名 → Uint8Array)，只需 db/ 下的文件（名字不带目录）
+     * @param files Map(file name -> Uint8Array), only the files under db/ (names without directories)
      * @returns { get(keyU8), entries(), info }
      */
     async function openDb(files, filter) {
@@ -245,7 +245,7 @@
         let maxSeq = man.lastSeq;
         const put = (key, seq, type, value) => {
             if (seq > maxSeq) maxSeq = seq;
-            if (filter && !filter(key)) return;     // 只保留需要的键（地形等大数据跳过，省内存）
+            if (filter && !filter(key)) return;     // 只保留需要的键（地形等大数据跳过，省内存） (Keep only the keys needed (skip large data such as terrain to save memory))
             const h = hex(key);
             const old = latest.get(h);
             if (!old || seq > old.seq) latest.set(h, { seq, type, key: key.slice(), value: value ? value.slice() : null });
@@ -258,7 +258,7 @@
             if (!b) throw new Error(`缺少数据文件 ${name}`);
             await readTable(b, put);
         }
-        // 日志：编号 ≥ log_number 的都要重放
+        // 日志：编号 ≥ log_number 的都要重放 (Journals: every number >= log_number must be replayed)
         const logs = [...files.keys()].filter(n => /^\d+\.log$/.test(n)).map(n => [parseInt(n, 10), n])
             .filter(([num]) => num >= man.logNumber || (man.prevLogNumber && num === man.prevLogNumber)).sort((a, b) => a[0] - b[0]);
         for (const [, name] of logs) {
@@ -277,18 +277,18 @@
     }
 
     /**
-     * 生成追加了修改的日志文件内容。
-     * @param files   db 文件 Map
-     * @param db      openDb 的结果
+     * Produce the journal file content with the edits appended.
+     * @param files   the db file Map
+     * @param db      the result of openDb
      * @param puts    [{ key, value }]
-     * @returns { name, bytes }  新的日志文件（替换原文件）
+     * @returns { name, bytes }  the new journal file (replacing the original)
      */
     function appendPuts(files, db, puts) {
         if (!puts.length) return null;
         let name = db.info.currentLog;
         let base = name ? files.get(name) : new Uint8Array(0);
         if (!name) name = String(db.info.logNumber).padStart(6, '0') + '.log';
-        // 只保留可解析的部分，截掉可能的半截尾巴
+        // 只保留可解析的部分，截掉可能的半截尾巴 (Keep only the parsable part and cut a possible half-record tail)
         const { end } = readLogRecords(base);
         base = base.subarray(0, Math.min(end, base.length));
         const seq = db.info.lastSeq + 1n;

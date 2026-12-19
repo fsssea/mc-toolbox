@@ -1,5 +1,5 @@
-/* MC工具箱 · 语音合成门面：音色档案、韵律、播放、缓存
- * 对外只有几个方法：ensureVoice / speak / synthesize / wavBlob / stop
+/* MC工具箱 · 语音合成门面：音色档案、韵律、播放、缓存 (MC Toolbox · speech synthesis facade: voice profiles, prosody, playback, caching)
+ * The public surface is a few methods: ensureVoice / speak / synthesize / wavBlob / stop
  */
 (function (global) {
   'use strict';
@@ -15,12 +15,12 @@
     onState: null, timer: 0, utter: null
   };
 
-  /* ---------- 发音引擎 ----------
-   * auto   优先用手机/系统自带的语音包（清楚、像真人），没有才退回自研合成
-   * system 只用系统语音包
-   * synth  只用自研合成（纯 JS 算波形的那个）
-   * 自研合成是离线、零素材兜底，但共振峰合成的清晰度天生比不过专业语音包，
-   * 所以在能用到系统语音的地方就别硬用自研的。
+  /* ---------- 发音引擎 ---------- (---------- speech engine ----------)
+   * auto   prefer the phone's / system voice packs (clear, human-like), fall back to our own synthesis only when absent
+   * system use the system voice pack only
+   * synth  use our own synthesis only (the pure-JS waveform engine)
+   * Our own synthesis is the offline, zero-asset fallback, but formant synthesis is inherently less clear than professional voice packs,
+   * so never force it where a system voice is available.
    */
   var EKEY = 'mctTtsEngine', ENGINE = 'auto';
   try {
@@ -56,14 +56,14 @@
     }
     return exact || loose || null;
   }
-  /* 这台设备能不能用系统语音读这门语言 */
+  /* 这台设备能不能用系统语音读这门语言 (Whether this device can read this language with a system voice) */
   T.systemReady = function (code) { return !!(SS && pickVox(code)); };
   T.systemVoiceName = function (code) {
     var v = pickVox(code);
     return v ? (v.name || v.lang || '') : '';
   };
 
-  /* ---------- 音色档案：第一次生成后长期保存 ---------- */
+  /* ---------- 音色档案：第一次生成后长期保存 ---------- (---------- voice profile: generated once and kept ----------) */
   function storeGet() {
     try { var s = localStorage.getItem(VKEY); return s ? JSON.parse(s) : null; } catch (e) { return null; }
   }
@@ -79,7 +79,7 @@
       T.voice.born = st.born || '';
       return T.voice;
     }
-    // 首次：用「安装标识 + 固定盐」派生，同一台设备重装前不会变
+    // 首次：用「安装标识 + 固定盐」派生，同一台设备重装前不会变 (First time: derived from "install id + fixed salt", so it stays put until a reinstall on the same device)
     var salt = 'kan-mctoolbox-voice-2026';
     var dev = '';
     try {
@@ -93,7 +93,7 @@
     return v;
   };
 
-  /* 声音编号 → 种子（可跨设备、跨版本复现同一副嗓子） */
+  /* 声音编号 → 种子（可跨设备、跨版本复现同一副嗓子） (Voice number -> seed (reproduces the same voice across devices and versions)) */
   T.fromId = function (id) {
     var m = String(id || '').toUpperCase().match(/MK-([A-Z0-9]{4})-([A-Z0-9]{4})/);
     if (!m) return null;
@@ -120,10 +120,10 @@
     return v;
   };
 
-  /* ---------- 韵律 ---------- */
+  /* ---------- 韵律 ---------- (---------- prosody ----------) */
   var RATE = { ja_JP: 0.80, zh_CN: 1.00, zh_TW: 1.00, ko_KR: 0.96, vi_VN: 0.94, th_TH: 1.00, ar_SA: 1.00, he_IL: 1.02, hi_IN: 1.00 };
-  /* 语速：数值越大越慢（音素时长按倍数放大）。默认 1.28，比原速慢两成多。
-     界面上的「语速」下拉会调这里，并写进 localStorage，下次启动沿用。 */
+  /* 语速：数值越大越慢（音素时长按倍数放大）。默认 1.28，比原速慢两成多。 (Speed: larger is slower (phoneme durations scaled). Default 1.28, a fifth slower than natural.)
+     The UI speed dropdown drives this and writes it to localStorage for the next start. */
   var SPEED = 1.28;
   try { var sp0 = parseFloat(localStorage.getItem('mct_tts_speed')); if (sp0 >= 0.7 && sp0 <= 2.2) SPEED = sp0; } catch (e) { }
   T.speed = function () { return SPEED; };
@@ -140,7 +140,7 @@
     var rate = (RATE[code] || 1.0) * v.rate * SPEED;
     var out = [], i = 0;
     while (i < tokens.length) {
-      // 收集一个短语
+      // 收集一个短语 (Collect one phrase)
       var phrase = [], pauses = [];
       while (i < tokens.length) {
         var t = tokens[i];
@@ -154,7 +154,7 @@
       var q = pauses.length && /^[?？]/.test('') ? 0 : 0;
       var DIA = global.MCTTS_DIA;
       var diaOn = !!(DIA && DIA.isActive && DIA.isActive() && /^zh/.test(code));
-      // 方言模式压平句调：音高空间要留给字调，否则句尾下倾会吃掉粤语 21/13 的对比
+      // 方言模式压平句调：音高空间要留给字调，否则句尾下倾会吃掉粤语 21/13 的对比 (Dialect mode flattens sentence intonation: pitch space must stay for lexical tones, otherwise the falling tail swallows the Cantonese 21/13 contrast)
       var f0s = v.f0 * (diaOn ? 1.04 : 1.10), f0e = v.f0 * (diaOn ? 0.95 : 0.86);
       for (var k2 = 0; k2 < phrase.length; k2++) {
         var tk = phrase[k2];
@@ -169,7 +169,7 @@
         if (type === 'v') {
           ms = BASE_V * (tk.s ? 1.45 : 1) * rate;
           if (tk.tone === 0 || tk.tone === undefined) ms *= 1.0;
-          if (code === 'ja_JP') ms *= 2.0; // 日语：一个假名一个短元音，塞音短
+          if (code === 'ja_JP') ms *= 2.0; // 日语：一个假名一个短元音，塞音短 (Japanese: one mora per short vowel, short stops)
         } else if (type === 'glide') ms = 62 * rate;
         else if (type === 'liq') ms = BASE_C.liq * rate;
         else if (type === 'nas') ms = BASE_C.nas * rate;
@@ -177,11 +177,11 @@
         else if (type === 'fric') ms = BASE_C.fric * rate;
         else if (type === 'aff') ms = BASE_C.aff * rate;
 
-        if (tk.dur) ms *= tk.dur;   // 入声：整字缩短
+        if (tk.dur) ms *= tk.dur;   // 入声：整字缩短 (Entering tones: the whole syllable shortened)
 
         var f0a = base, f0b = base;
         if (type === 'v' && tk.pt && tk.pt.length >= 2) {
-          // 方言调值直接给基频端点（2 点＝平/升/降，3 点＝降升，如 213）
+          // 方言调值直接给基频端点（2 点＝平/升/降，3 点＝降升，如 213） (Dialect tone values drive F0 endpoints directly (2 points = level/rise/fall, 3 points = fall-rise, e.g. 213))
           if (tk.pt.length >= 3) {
             var h1 = ms * 0.48, h2 = ms - h1;
             out.push({ p: tk.p, ms: Math.max(18, h1), f0a: base * tk.pt[0], f0b: base * tk.pt[1], gain: tk.s ? 1.08 : 1 });
@@ -197,10 +197,10 @@
           else if (tone === 4) { f0a = base * 1.24; f0b = base * 0.78; }
           else if (tone === 5) { f0a = base * 1.06; f0b = base * 0.72; }
         }
-        // 句末降调 + 拉长
+        // 句末降调 + 拉长 (Falling, lengthened sentence end)
         if (k2 === phrase.length - 1 && type === 'v') { ms *= 1.28; f0b *= 0.92; }
-        /* 重音：一句话第一个音节最重、末音节收轻，中间平。
-           以前所有音节等响度，耳朵抓不到词边界，听感是一串珠子。 */
+        /* 重音：一句话第一个音节最重、末音节收轻，中间平。 (Stress: the first syllable of a sentence is heaviest, the last lightest, the middle flat.)
+           Every syllable used to have equal loudness, so the ear found no word boundaries and it sounded like beads on a string. */
         var acc = 1;
         if (type === 'v') {
           var rel = phrase.length > 1 ? k2 / (phrase.length - 1) : 0;
@@ -214,14 +214,14 @@
     return out;
   }
 
-  /* ---------- 合成 ---------- */
+  /* ---------- 合成 ---------- (---------- synthesis ----------) */
   function render(text, code) {
     var v = T.ensureVoice();
     var t0 = (global.performance && performance.now) ? performance.now() : Date.now();
     var synth = new CORE.Synth(v, { breathy: /^(zh|ja|ko|vi|th|hi)/.test(code) });
     var voiced = 0, nPhon = 0;
-    /* 长文本按句切分逐句合成，句间插静音：
-       以前整段连读，句子之间没有停顿，听感是一口气不断的怪声。 */
+    /* 长文本按句切分逐句合成，句间插静音： (Long text is split into sentences and synthesised one at a time with silence in between:)
+       The old build read everything in one run with no pauses between sentences, sounding like one unbroken strange noise. */
     var parts = [], cur = '', txtAll = String(text || '');
     for (var ci = 0; ci < txtAll.length; ci++) {
       var ch = txtAll.charAt(ci);
@@ -239,7 +239,7 @@
         var ph = CORE.PH[s.p];
         if (!ph) continue;
         if (ph.t === 'v' && s.f0a && s.f0b && s.f0b !== s.f0a && s.ms > 90) {
-          // 声调/升降调分两段渲染，保留相位连续
+          // 声调/升降调分两段渲染，保留相位连续 (Tone and pitch contour are rendered in two segments to keep phase continuity)
           synth.render(ph, s.ms / 2, { f0a: s.f0a, f0b: s.f0a, gain: s.gain, nextF1: ph.f[0] });
           synth.render(ph, s.ms / 2, { f0a: s.f0a, f0b: s.f0b, gain: s.gain, nextF1: ph.f[0] });
         } else {
@@ -247,7 +247,7 @@
         }
         if (ph.t === 'v') {
           voiced++;
-          /* 字与字之间留一点缝：连成一片是「听不出字」的另一半原因 */
+          /* 字与字之间留一点缝：连成一片是「听不出字」的另一半原因 (Leave a small gap between characters: running them together is the other half of "cannot make out the words") */
           if (i < segs.length - 1) synth.silence(10);
         }
       }
@@ -268,7 +268,7 @@
   }
 
   function cacheKey(text, code) {
-    // 方言进缓存键：切换方言后必须重新合成，否则会放出上一段的音频
+    // 方言进缓存键：切换方言后必须重新合成，否则会放出上一段的音频 (The dialect goes into the cache key: switching dialects must resynthesise, otherwise the previous audio is played)
     return (T.voice ? T.voice.id : '?') + '|' + code + '|' + diaId() + '|' + text.length + '|' + CORE.hashStr(text);
   }
 
@@ -280,7 +280,7 @@
     var k = cacheKey(text, code);
     if (T.cache[k]) return T.cache[k];
     var r = render(text, code);
-    // 只留最近 6 条，别把内存撑爆
+    // 只留最近 6 条，别把内存撑爆 (Keep only the last 6 entries so memory does not blow up)
     var keys = Object.keys(T.cache);
     if (keys.length > 6) delete T.cache[keys[0]];
     T.cache[k] = r;
@@ -293,11 +293,11 @@
     return new Blob([CORE.encodeWav(r.samples, r.sr)], { type: 'audio/wav' });
   };
 
-  /* ---------- 播放 ---------- */
+  /* ---------- 播放 ---------- (---------- playback ----------) */
   function notify(state, extra) { if (typeof T.onState === 'function') try { T.onState(state, extra || {}); } catch (e) { } }
 
   T.stop = function () {
-    Q.token++;                   // 作废正在跑的逐句队列，避免停完自己接着念下一句
+    Q.token++;                   // 作废正在跑的逐句队列，避免停完自己接着念下一句 (Invalidate the running sentence queue so a stop does not immediately continue with the next sentence)
     if (T.timer) { clearInterval(T.timer); T.timer = 0; }
     if (SS) { try { SS.cancel(); } catch (e) { } }
     T.utter = null;
@@ -306,10 +306,10 @@
     if (T.playing) { T.playing = false; notify('stop', { at: 0, dur: T.dur }); }
   };
 
-  /* ---------------- 分段播放 ----------------
-   * 更新日志这种长文本如果一次性合成，会得到十几分钟音频、几十 MB 的 WAV：
-   * 手机上光算就要卡几十秒，播放时还一顿一顿 —— 听感就是「含糊 + 全是噪声」。
-   * 改成一句一句合成、一句一句播：第一句一秒内出声，内存只占一句。
+  /* ---------------- 分段播放 ---------------- (---------------- segmented playback ----------------)
+   * Long text such as the update log, synthesised in one go, becomes ten-odd minutes of audio and tens of MB of WAV:
+   * on a phone that is tens of seconds of computation and stuttering playback -- which sounds like "mumbling plus noise".
+   * Synthesising and playing sentence by sentence instead: the first sentence sounds within a second and memory holds one sentence at a time.
    */
   function splitText(text) {
     var t = String(text || '').replace(/\s+/g, ' ').trim();
@@ -320,7 +320,7 @@
       if ('。！？；!?;\n'.indexOf(c) >= 0) { parts.push(cur); cur = ''; }
     }
     if (cur.trim()) parts.push(cur);
-    /* 单句太长再按逗号切，避免一句合成好几秒还没出声 */
+    /* 单句太长再按逗号切，避免一句合成好几秒还没出声 (Over-long sentences are split again at commas so a single sentence does not take seconds to start) */
     var out = [];
     for (var k = 0; k < parts.length; k++) {
       var s = parts[k];
@@ -351,7 +351,7 @@
     return out;
   }
 
-  /* 播一段 PCM，播完（或被停掉）回调 done */
+  /* 播一段 PCM，播完（或被停掉）回调 done (Play a PCM segment and call done when it finishes (or is stopped)) */
   function playPcm(r, idx, total, done) {
     function report(engine) {
       notify('play', { at: 0, dur: r.seconds, gen: r.ms, seg: idx + 1, segs: total, engine: engine || 'synth' });
@@ -363,7 +363,7 @@
         notify('progress', { at: getAt(), dur: r.seconds, seg: idx + 1, segs: total });
       }, 200);
     }
-    /* ① 首选 <audio> + WAV：系统解码器按 WAV 头里的 22.05 kHz 播，任何 WebView 都不会变速变调 */
+    /* ① 首选 <audio> + WAV：系统解码器按 WAV 头里的 22.05 kHz 播，任何 WebView 都不会变速变调 ((1) Prefer <audio> with WAV: the system decoder plays it at the 22.05 kHz in the WAV header, so no WebView changes speed or pitch) */
     var usedAudio = false;
     try {
       var url = URL.createObjectURL(new Blob([CORE.encodeWav(r.samples, r.sr)], { type: 'audio/wav' }));
@@ -381,7 +381,7 @@
       return;
     } catch (e) { }
 
-    /* ② 退回 WebAudio */
+    /* ② 退回 WebAudio ((2) Fall back to WebAudio) */
     function viaCtx() {
       try {
         var AC = global.AudioContext || global.webkitAudioContext;
@@ -409,12 +409,12 @@
     if (!usedAudio) viaCtx();
   }
 
-  /* 系统语音播一句 */
+  /* 系统语音播一句 (Play one sentence with the system voice) */
   function speakSystem(text, code, vox, idx, total, my, then, onFail) {
     var u = new global.SpeechSynthesisUtterance(String(text));
     if (vox) u.voice = vox;
     u.lang = (vox && vox.lang) || sysCode(code);
-    /* 界面上的 SPEED 越大越慢，系统 rate 越大越快，所以取倒数 */
+    /* 界面上的 SPEED 越大越慢，系统 rate 越大越快，所以取倒数 (A larger SPEED in the UI means slower, while a larger system rate means faster, so invert it) */
     u.rate = Math.max(0.55, Math.min(1.6, 1.05 / SPEED));
     u.pitch = 1; u.volume = 1;
     var est = Math.max(0.6, String(text).length / (4.2 * u.rate));
@@ -431,7 +431,7 @@
       if (T.timer) { clearInterval(T.timer); T.timer = 0; }
       var er = (ev && ev.error) || '';
       if (er === 'interrupted' || er === 'canceled') return;
-      /* 系统语音这条路走不通（没装语音包 / 引擎不响应）→ 交给调用方回退 */
+      /* 系统语音这条路走不通（没装语音包 / 引擎不响应）→ 交给调用方回退 (The system voice path failed (no voice pack / engine not responding) -> let the caller fall back) */
       if (onFail) { onFail(er); return; }
       notify('error', { message: '系统语音播不出来：' + (er || 'unknown') });
     };
@@ -449,7 +449,7 @@
     }, 200);
   }
 
-  /* 自研合成播一句 */
+  /* 自研合成播一句 (Play one sentence with our own synthesis) */
   function synthOnce(text, code, idx, total, my, then) {
     var r;
     try { r = T.synthesize(text, code); } catch (e) {
@@ -459,18 +459,18 @@
     if (!r || !r.samples.length) { then(); return; }
     T.dur = r.seconds;
     playPcm(r, idx, total, function () {
-      if (my !== Q.token) return;        // 中途被停掉了
+      if (my !== Q.token) return;        // 中途被停掉了 (Stopped midway)
       then();
     });
   }
 
-  /* 播一句：系统语音优先，真的不行才用自研合成 */
+  /* 播一句：系统语音优先，真的不行才用自研合成 (Play one sentence: system voice first, our own synthesis only when that really fails) */
   function playOne(text, code, idx, total, my, then) {
     if (ENGINE !== 'synth') {
       var vox = pickVox(code);
       if (vox) { speakSystem(text, code, vox, idx, total, my, then); return; }
-      /* 有些 WebView 明明能播，getVoices() 却是空的（安卓上很常见）。
-         这种情况别急着判死刑：先不带 voice 让系统自己挑，真报错再退回自研。 */
+      /* 有些 WebView 明明能播，getVoices() 却是空的（安卓上很常见）。 (Some WebViews can play but return an empty getVoices() (very common on Android).)
+         Do not give up yet in that case: let the system pick a voice first and fall back to our own synthesis only on a real error. */
       if (SS && ENGINE === 'auto') {
         speakSystem(text, code, null, idx, total, my, then, function () {
           if (my !== Q.token) return;
@@ -486,7 +486,7 @@
     synthOnce(text, code, idx, total, my, then);
   }
 
-  /* 对外：把任意长的文字拆句逐句播出 */
+  /* 对外：把任意长的文字拆句逐句播出 (Public: split any length of text and play it sentence by sentence) */
   T.speakSegments = function (segs, code) {
     if (typeof segs === 'string') segs = splitText(segs);
     code = code || 'zh_CN';
@@ -505,7 +505,7 @@
       var txt = Q.list[Q.i], idx = Q.i;
       Q.i++;
       if (idx > 0) {
-        /* 句间留一点缝，像真人换气 */
+        /* 句间留一点缝，像真人换气 (Leave a small gap between sentences, like a person breathing) */
         setTimeout(function () { if (my === Q.token) playOne(txt, Q.code, idx, total, my, next); }, 140);
       } else {
         playOne(txt, Q.code, idx, total, my, next);
@@ -515,7 +515,7 @@
     return { segments: total };
   };
 
-  /* 兼容旧接口：T.speak(整段文字) → 内部自动拆句 */
+  /* 兼容旧接口：T.speak(整段文字) → 内部自动拆句 (Legacy interface: T.speak(whole text) -> split internally) */
   T.speak = function (text, code, onState) {
     T.stop();
     if (onState) T.onState = onState;

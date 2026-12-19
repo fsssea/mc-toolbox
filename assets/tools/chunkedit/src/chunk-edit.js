@@ -169,7 +169,7 @@
         return true;
     }
 
-    /* 造一个全空气的空段（存档里本来没有这一段时，往里放方块要先有它） */
+    /* 造一个全空气的空段（存档里本来没有这一段时，往里放方块要先有它） (Create an all-air empty section (it must exist before blocks can be placed into a save that lacked it)) */
     function blankSection(version, sectionY) {
         return {
             version: version || 9,
@@ -183,8 +183,8 @@
         };
     }
 
-    /* 整段清空：调色板只剩空气，4096 格全指过去。第二层（水/半砖）一起清，
-     * 否则清完地表下面还留着一层水。 */
+    /* 整段清空：调色板只剩空气，4096 格全指过去。第二层（水/半砖）一起清， (Clear the whole section: the palette keeps only air and all 4096 cells point to it. Clear the second layer (water/slabs) too,)
+     * otherwise a layer of water remains under the surface after clearing. */
     function clearSection(decoded) {
         if (!decoded || !decoded.layers.length) return false;
         decoded.layers.forEach(function (layer) {
@@ -198,7 +198,7 @@
         return true;
     }
 
-    /* 一层（y 取 0..15）整层填成同一个方块 */
+    /* 一层（y 取 0..15）整层填成同一个方块 (Fill one layer (y from 0..15) entirely with the same block) */
     function fillLayer(decoded, yLocal, name) {
         if (!decoded || !decoded.layers.length) throw new Error('子区块没有图层');
         const layer = decoded.layers[0];
@@ -221,7 +221,7 @@
         return 256;
     }
 
-    /* 整个 16×16×16 段填满（Y 切层里铺满三层时用得上） */
+    /* 整个 16×16×16 段填满（Y 切层里铺满三层时用得上） (Fill the whole 16x16x16 section (used when filling three layers in a Y slice)) */
     function fillSection(decoded, name) {
         if (!decoded || !decoded.layers.length) throw new Error('子区块没有图层');
         const layer = decoded.layers[0];
@@ -242,7 +242,7 @@
         return 4096;
     }
 
-    /* 这一层现在有几个非空气方块（清空/填充后用来核对） */
+    /* 这一层现在有几个非空气方块（清空/填充后用来核对） (How many non-air blocks this layer currently holds (used to verify after clearing/filling)) */
     function countLayer(decoded, yLocal) {
         if (!decoded || !decoded.layers.length) return 0;
         const layer = decoded.layers[0];

@@ -1,20 +1,20 @@
 import { parseNBT } from './nbt.js';
 
-// 解析一个子区块（v8/v9）。返回各层的调色板与索引。
+// 解析一个子区块（v8/v9）。返回各层的调色板与索引。 (Parse one subchunk (v8/v9). Returns each layer's palette and indices.)
 export function parseSubchunk(u8, padding = 2) {
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   const version = dv.getUint8(0);
   const layerCount = dv.getUint8(1);
   let p = 2;
   let yIndex = 0;
-  if (version >= 9) { yIndex = dv.getInt8(2); p = 3; }   // v9 才有 YIndex
+  if (version >= 9) { yIndex = dv.getInt8(2); p = 3; }   // v9 才有 YIndex (Only v9 has YIndex)
   const layers = [];
   for (let li = 0; li < layerCount; li++) {
     if (p >= u8.length) break;
     const header = dv.getUint8(p++);
     const bits = header >> 1;
     const storageType = header & 1;
-    if (storageType !== 0) {                       // 非方块层（如旧版 meta），跳过
+    if (storageType !== 0) {                       // 非方块层（如旧版 meta），跳过 (Non-block layers (such as the old meta layer) are skipped)
       layers.push({ bits, palette: [], indices: null, skipped: true });
       continue;
     }
@@ -28,7 +28,7 @@ export function parseSubchunk(u8, padding = 2) {
     const w = new Uint32Array(words);
     for (let i = 0; i < words; i++) { w[i] = dv.getUint32(p + i * 4, true); }
     p += words * 4;
-    // 调色板
+    // 调色板 (Palette)
     const palCount = dv.getInt32(p, true); p += 4;
     const palette = [];
     for (let i = 0; i < palCount; i++) {
@@ -40,7 +40,7 @@ export function parseSubchunk(u8, padding = 2) {
       });
       p = r.end;
     }
-    // 索引（YZX 顺序：y 变化最快）
+    // 索引（YZX 顺序：y 变化最快） (Indices (YZX order: y varies fastest))
     const mask = (1 << bits) - 1;
     const indices = new Uint16Array(4096);
     for (let i = 0; i < 4096; i++) {

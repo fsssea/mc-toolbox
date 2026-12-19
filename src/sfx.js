@@ -1,4 +1,4 @@
-// 5.0.3 按钮音效：WebAudio 实时合成，不打包音频文件
+// 5.0.3 按钮音效：WebAudio 实时合成，不打包音频文件 (5.0.3 button sounds: synthesised live with WebAudio, no audio files bundled)
 const KEY = 'mcbeSfx';
 let ctx = null;
 let enabled = true;
@@ -115,11 +115,11 @@ export function initSfx() {
   document.addEventListener('pointerdown', (e) => {
     const el = targetOf(e);
     if (!el) return;
-    // 画布上的点击音更轻
+    // 画布上的点击音更轻 (Click sounds on the canvas are quieter)
     playSfx(el.tagName === 'CANVAS' ? 'soft' : kindOf(el));
   }, true);
 
-  // 键盘 / 程序触发的点击（detail === 0）也补一声
+  // 键盘 / 程序触发的点击（detail === 0）也补一声 (Keyboard or programmatic clicks (detail === 0) also get a sound)
   document.addEventListener('click', (e) => {
     if (e.detail !== 0) return;
     const el = targetOf(e);

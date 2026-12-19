@@ -56,7 +56,7 @@
 </div>
 
 <script>
-  // 仓库里直接打开时读 ../src/，部署在站点 /tts/demo/ 下时读 ../../app/js/tts/
+  // reads ../src/ when opened straight from the repo, ../../app/js/tts/ when deployed under /tts/demo/
   var BASE = location.pathname.indexOf('/tts/demo/') >= 0 ? '../../app/js/tts/' : '../src/';
   ['tts-core', 'tts-langs-a', 'tts-langs-b', 'tts-dialects', 'tts-data', 'tts'].forEach(function (f) {
     document.write('<script src="' + BASE + f + '.js"><\/script>');
@@ -67,14 +67,14 @@
   var T = window.MCTTS, $ = function (id) { return document.getElementById(id); };
   var btn = $('play'), stat = $('stat');
 
-  // 语言下拉
+  // language dropdown
   var LANG = (typeof T.languages === 'function') ? T.languages() : (T.languages || ['zh_CN']);
   LANG.forEach(function (c) {
     var o = document.createElement('option'); o.value = c; o.textContent = c; $('lang').appendChild(o);
   });
   $('lang').value = 'zh_CN';
 
-  // 音色
+  // voice
   var v = T.ensureVoice();
   $('vid').textContent = v.id;
 
@@ -113,7 +113,7 @@
 
   $('speed').onchange = function () { T.setSpeed(parseFloat(this.value)); synth(); };
 
-  synth();   // 打开页面先算一遍，把时长/耗时亮出来
+  synth();   // compute once on open to show the duration and elapsed time
 
   $('dice').onclick = function () {
     var v = T.setVoice(Math.floor(Math.random() * 0xffffffff));

@@ -1,7 +1,7 @@
-/* MC Toolbox embedding: fetch the upstream scripts in parallel (with retries), then execute them in the order of the upstream index.html.
-   GitHub Pages 边缘节点偶尔对单个静态文件返回 503；顺序 <script src> 一旦失败整页就白，
-   这里改成先取文本、全部成功后再按顺序注入，任一文件失败会明确提示而不是半加载。
-   上游新增/删除 src 文件时，同步维护下面的 FILES 列表。 */
+/* MC工具箱嵌入适配：并发取回上游脚本（失败重试），再按上游 index.html 的顺序执行。 (MC Toolbox embedding: fetch the upstream scripts in parallel (with retries), then execute them in the order of the upstream index.html.)
+   GitHub Pages edge nodes occasionally return 503 for a single static file, and one failed <script src> in order blanks the whole page,
+   so this fetches the text first and injects in order only once everything succeeded; any failure is reported clearly instead of half-loading.
+   When upstream adds or removes a src file, keep the FILES list below in sync. */
 (function () {
   'use strict';
   var V = '2026.12.03-116';
@@ -54,7 +54,7 @@
     });
   }
 
-  // Download shim: the Android WebView uses the native bridge, iframes hand off to the parent page, desktop browsers use <a download>.
+  // 下载适配：安卓 WebView 走原生桥，iframe 内交给父页保存，桌面浏览器用 <a download>。 (Download shim: the Android WebView uses the native bridge, iframes hand off to the parent page, desktop browsers use <a download>.)
   function b64(u8) {
     var n = '';
     for (var i = 0; i < u8.length; i += 32768) n += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
@@ -76,7 +76,7 @@
         parent.postMessage({ type: 'mc-i18n-save-b64', name: filename, b64: b64(new Uint8Array(fb)) }, '*');
         return;
       }
-    } catch (e) { /* 继续走浏览器下载 */ }
+    } catch (e) { /*继续走浏览器下载 (fall back to the browser download) */ }
     var url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = filename; a.rel = 'noopener';
     document.body.appendChild(a); a.click();

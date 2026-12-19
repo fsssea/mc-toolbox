@@ -1,16 +1,16 @@
 /* ================================================================
- *  world/editor.js —— 存档 NBT 编辑器（界面）
- *    需人工翻译：游戏不支持翻译键的文本，逐条原位修改；导出 / 导入翻译表批量处理
- *    搜索：按键名或内容查找，结果可直接编辑
- *    浏览：方块实体 / 实体 / level.dat 的完整树，展开时才渲染
+ * world/editor.js -- save-file NBT editor (UI)
+ * Needs human translation: text the game cannot key, edited in place; the translation table can be exported / imported for bulk work
+ * Search: find by key name or content, results editable in place
+ * Browse: the full tree of block entities / entities / level.dat, rendered lazily on expand
  * ================================================================ */
 (function (root) {
     'use strict';
     const NS = root.AddonI18n;
     const { T } = NS.NBT;
-    const L = (...a) => (NS.UI ? NS.UI.t(...a) : a[0]);   // 界面文字（t 在本文件里是 NBT 类型）
-    const TR = (x) => (NS.LogI18n && NS.LogI18n.term ? NS.LogI18n.term(x) : x);   // 位置说明、原因、类别名按界面语言显示
-    // 记录名里可能有玩家起的名字（结构名、文件名），只翻译工具自己加的前缀
+    const L = (...a) => (NS.UI ? NS.UI.t(...a) : a[0]);   // 界面文字（t 在本文件里是 NBT 类型） (UI text (t here means NBT type))
+    const TR = (x) => (NS.LogI18n && NS.LogI18n.term ? NS.LogI18n.term(x) : x);   // 位置说明、原因、类别名按界面语言显示 (Location notes, reasons and category names follow the UI language)
+    // 记录名里可能有玩家起的名字（结构名、文件名），只翻译工具自己加的前缀 (Record names may contain player-chosen names (structure names, file names), so only the tool's own prefixes are translated)
     const TRL = (x) => String(x).replace(/^(level\.dat（世界设置）|结构 |玩家：(?:本地玩家$)?)/, (m) => TR(m));
     const TYPE_NAME = { 1: 'byte', 2: 'short', 3: 'int', 4: 'long', 5: 'float', 6: 'double', 7: 'byte[]', 8: 'string', 9: 'list', 10: 'compound', 11: 'int[]', 12: 'long[]' };
     const EDITABLE = new Set([T.BYTE, T.SHORT, T.INT, T.LONG, T.FLOAT, T.DOUBLE, T.STRING]);
@@ -29,7 +29,7 @@
     }
 
     /**
-     * 可编辑的值：字符串用多行文本框，数字用输入框；失焦或回车提交
+     * Editable values: strings in a multi-line box, numbers in an input; committed on blur or Enter
      */
     function valueEditor(session, ref, t, value, onChange, orig) {
         const isStr = t === T.STRING;
@@ -39,14 +39,14 @@
         input.value = value;
         let committed = value;
         const msg = el('span', { class: 'nbt-msg' });
-        // 和原文不同（手动改过或导入翻译表写入的）：标记“已修改”
+        // 和原文不同（手动改过或导入翻译表写入的）：标记“已修改” (Differs from the source (edited by hand or written by an imported table): marked "modified")
         const tag = orig != null ? el('span', { class: 'nbt-tag-edited', text: L('e_modified') }) : null;
         const mark = () => {
             const on = orig != null ? committed !== orig : input.classList.contains('edited');
             input.classList.toggle('edited', on);
             if (tag) tag.hidden = !on;
         };
-        // 有长度限制的字段（成书页、书名）显示字数
+        // 有长度限制的字段（成书页、书名）显示字数 (Length-limited fields (book pages, book title) show a character count)
         const limit = isStr && session.limitOf ? session.limitOf(ref) : null;
         const counter = limit ? el('span', { class: 'nbt-count' }) : null;
         const updateCount = () => {
@@ -77,12 +77,12 @@
         input.addEventListener('blur', commit);
         if (!isStr) input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
         if (isStr) {
-            // 按内容自动撑开（包括长文本自动折行），最多约 10 行，之后滚动
+            // 按内容自动撑开（包括长文本自动折行），最多约 10 行，之后滚动 (Auto-sized to the content (long text wraps), up to about 10 lines, scrolling after that)
             const fit = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight + 2, 220) + 'px'; };
             input.addEventListener('input', fit);
             requestAnimationFrame(fit);
             if (typeof IntersectionObserver !== 'undefined') {
-                // 在折叠 / 隐藏的面板里创建时高度为 0，显示出来后再算一次
+                // 在折叠 / 隐藏的面板里创建时高度为 0，显示出来后再算一次 (Height is 0 when created inside a collapsed / hidden panel, so measure again once shown)
                 const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { fit(); io.disconnect(); } });
                 io.observe(input);
             }
@@ -102,7 +102,7 @@
             noticeEl.textContent = session.notice || '';
             onChange && onChange();
             if (session.structureChanged) {
-                // 自动分页插入了新页：重新渲染列表，引用已更新
+                // 自动分页插入了新页：重新渲染列表，引用已更新 (Auto-pagination inserted a new page: re-render the list and update references)
                 session.structureChanged = false;
                 untr.length = 0;
                 untr.push(...session.ctx.untranslatable.filter(u => u.ref));
@@ -133,7 +133,7 @@
             tabBar,
         );
 
-        // ---------- 需人工翻译 ----------
+        // ---------- 需人工翻译 ---------- (---------- needs human translation ----------)
         const manual = el('div', { class: 'nbt-pane' });
         const fileIn = el('input', { type: 'file', accept: '.csv', hidden: true });
         const importMsg = el('span', { class: 'nbt-msg' });
@@ -143,7 +143,7 @@
             const f = fileIn.files[0];
             if (!f) return;
             try {
-                // Excel 默认存成 GBK（“CSV（逗号分隔）”）：不是合法 UTF-8 时按 GB18030 读
+                // Excel 默认存成 GBK（“CSV（逗号分隔）”）：不是合法 UTF-8 时按 GB18030 读 (Excel saves as GBK by default ("CSV (comma delimited)"): read as GB18030 when the bytes are not valid UTF-8)
                 const buf = await f.arrayBuffer();
                 let text;
                 try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
@@ -158,21 +158,21 @@
             fileIn.value = '';
         });
         const list = el('div', { class: 'nbt-list' });
-        // ---- 筛选 + 分页（内容很多时）----
-        // 类别勾选：取消勾选的类别不显示，也不进入导出的待翻译表（如命令方块名称）
+        // ---- 筛选 + 分页（内容很多时）---- (---- filtering + pagination (for large sets) ----)
+        // 类别勾选：取消勾选的类别不显示，也不进入导出的待翻译表（如命令方块名称） (Category checkboxes: unchecked categories are hidden and excluded from the exported translation table (command-block names, for instance))
         const catOf = NS.worldCategoryOf;
         const cats = [...new Set(untr.map(catOf))];
         const HKEY = 'addon-i18n.hiddenCats', SKEY = 'addon-i18n.shownCats';
-        // 默认隐藏的类别（计分板）：用户勾选过就记住“要显示”
+        // 默认隐藏的类别（计分板）：用户勾选过就记住“要显示” (Hidden-by-default categories (scoreboard): once the user checks it, "show" is remembered)
         let shown = [];
-        try { shown = JSON.parse(localStorage.getItem(SKEY) || '[]'); } catch (e) { /* 无存储 */ }
+        try { shown = JSON.parse(localStorage.getItem(SKEY) || '[]'); } catch (e) { /*无存储 (no storage) */ }
         for (const c of NS.DEFAULT_HIDDEN_CATS || []) if (shown.includes(c)) session.hiddenCats.delete(c); else session.hiddenCats.add(c);
-        try { for (const c of JSON.parse(localStorage.getItem(HKEY) || '[]')) if (cats.includes(c)) session.hiddenCats.add(c); } catch (e) { /* 无存储 */ }
+        try { for (const c of JSON.parse(localStorage.getItem(HKEY) || '[]')) if (cats.includes(c)) session.hiddenCats.add(c); } catch (e) { /*无存储 (no storage) */ }
         const saveHidden = () => {
             try {
                 localStorage.setItem(HKEY, JSON.stringify([...session.hiddenCats].filter(c => !(NS.DEFAULT_HIDDEN_CATS || []).includes(c))));
                 localStorage.setItem(SKEY, JSON.stringify((NS.DEFAULT_HIDDEN_CATS || []).filter(c => !session.hiddenCats.has(c))));
-            } catch (e) { /* 无存储 */ }
+            } catch (e) { /*无存储 (no storage) */ }
         };
         const catBox = el('div', { class: 'nbt-cats' }, el('span', { class: 'nbt-cats-title', text: L('e_cats') }),
             ...cats.map(c => {
@@ -186,7 +186,7 @@
             }));
         const kw = el('input', { class: 'nbt-filter', type: 'search', placeholder: L('e_filter_ph'), spellcheck: 'false' });
         const onlyTodo = el('input', { type: 'checkbox' });
-        // 原文相同的条目合并成一行：改一次，所有位置一起改
+        // 原文相同的条目合并成一行：改一次，所有位置一起改 (Entries with identical source merge into one row: edit once, every position changes)
         const mergeSame = el('input', { type: 'checkbox', checked: true });
         const grouped = (items) => {
             const out = [], map = new Map();
@@ -211,7 +211,7 @@
             return untr.filter(u => {
                 if (session.hiddenCats.has(catOf(u))) return false;
                 if (k && !(`${u.text} ${u.file} ${u.where}`.toLowerCase().includes(k))) return false;
-                if (onlyTodo.checked && session.getText(u.ref) !== u.text) return false;   // 已改过的不显示
+                if (onlyTodo.checked && session.getText(u.ref) !== u.text) return false;   // 已改过的不显示 (Already modified entries are hidden)
                 return true;
             });
         };
@@ -243,7 +243,7 @@
             );
         };
         let ft;
-        // 勾了“只看未修改”时，导出的翻译表也只含还没改过的
+        // 勾了“只看未修改”时，导出的翻译表也只含还没改过的 (With "only unmodified" checked the exported table also contains only untouched entries)
         onlyTodo.addEventListener('change', () => { session.exportOnlyTodo = onlyTodo.checked; page = 0; renderManual(); });
         mergeSame.addEventListener('change', () => { page = 0; renderManual(); });
         kw.addEventListener('input', () => { clearTimeout(ft); ft = setTimeout(() => { page = 0; renderManual(); }, 200); });
@@ -261,7 +261,7 @@
         renderManual();
         panes.manual = manual;
 
-        // ---------- 搜索 ----------
+        // ---------- 搜索 ---------- (---------- search ----------)
         const search = el('div', { class: 'nbt-pane' });
         const q = el('input', { class: 'nbt-search nbt-grow', type: 'search', placeholder: L('e_search_ph'), spellcheck: 'false' });
         const results = el('div', { class: 'nbt-list' });
@@ -296,7 +296,7 @@
             results);
         panes.search = search;
 
-        // ---------- 浏览 ----------
+        // ---------- 浏览 ---------- (---------- browse ----------)
         const browse = el('div', { class: 'nbt-pane nbt-tree' });
         const renderNode = (parent, rec, path, t, v, name) => {
             const ref = `${rec.id}|${JSON.stringify(path)}`;

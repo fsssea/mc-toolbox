@@ -51,7 +51,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   font-size: 12px;
 }
 
-/* 专区内的主题条：现在是「指令知识」，以后方块/生物/附魔接在这排 */
+/* 专区内的主题条：现在是「指令知识」，以后方块/生物/附魔接在这排 (Topic tabs inside the zone: command knowledge today; blocks / mobs / enchantments follow on this row later) */
 .topics {
   display: flex;
   gap: 7px;
@@ -331,7 +331,7 @@ body.embedded .bar { padding-top: 8px; }
 @media (min-width: 720px) {
   .ver, .find, .cats, .list, .tip { max-width: 760px; margin-left: auto; margin-right: auto; }
 }
-/* ================= 食物主题 ================= */
+/* ================= 食物主题 ================= (================= food topic =================) */
 .fpeek { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .fmeta {
   font-size: 11px;
@@ -381,14 +381,14 @@ body.embedded .bar { padding-top: 8px; }
   line-height: 1.6;
 }
 
-/* 食物主题下强调色换成绿色，和肉类/农作物区分开 */
+/* 食物主题下强调色换成绿色，和肉类/农作物区分开 (The food topic uses a green accent to separate it from meat and crops) */
 body[data-topic="food"] .vbtn.on {
   background: rgba(76, 195, 138, .18);
   border-color: rgba(76, 195, 138, .55);
   color: #d6f5e6;
 }
 
-/* ---------- 武器与装备主题（橙色强调，和食物绿、指令蓝分开） ---------- */
+/* ---------- 武器与装备主题（橙色强调，和食物绿、指令蓝分开） ---------- (---------- weapons and equipment topic (orange accent, distinct from food green and command blue) ----------) */
 .gpeek { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .gmeta {
   font-size: 11px;
@@ -434,7 +434,7 @@ body[data-topic="gear"] .vbtn.on {
   color: #ffe3c4;
 }
 
-/* ---------- 原版物品图标（网络加载，本地不存图） ---------- */
+/* ---------- 原版物品图标（网络加载，本地不存图） ---------- (---------- vanilla item icons (loaded from the network, no images stored locally) ----------) */
 .ico {
   width: 28px;
   height: 28px;
@@ -460,7 +460,7 @@ body[data-topic="gear"] .vbtn.on {
   color: var(--muted);
 }
 
-/* 图源全连不上时的说明条 */
+/* 图源全连不上时的说明条 (The notice bar shown when no image source can be reached) */
 .iconwarn {
   margin: 0 0 10px;
   padding: 9px 12px;

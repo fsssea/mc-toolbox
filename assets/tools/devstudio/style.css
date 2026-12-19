@@ -86,7 +86,7 @@ button{font:13px/1 system-ui,sans-serif;border:0;border-radius:9px;cursor:pointe
   .acts button{flex:1 1 46%}
 }
 
-/* ---------- 窄屏（手机）：列表挪到顶上横滑 ---------- */
+/* ---------- 窄屏（手机）：列表挪到顶上横滑 ---------- (---------- narrow screens (phones): the list moves to the top and scrolls horizontally ----------) */
 @media (max-width:620px){
   .wrap{flex-direction:column}
   .list{flex:0 0 auto;max-width:none;border-right:0;border-bottom:1px solid rgba(255,255,255,.08);

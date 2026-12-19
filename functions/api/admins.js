@@ -1,7 +1,7 @@
 import { json, session, gh, OWNER, REPO, FOUNDERS } from '../_lib.js';
 
-// 管理员席位：候选人在仓库开一条 [admin] 申请 Issue；
-// F1 与 F2 各留一条批准评论后才算生效（两人共用一个账号也可以，按 F1/F2 分别记）。
+// 管理员席位：候选人在仓库开一条 [admin] 申请 Issue； (Admin seats: a candidate opens an [admin] request Issue in the repository;)
+// F1 与 F2 各留一条批准评论后才算生效（两人共用一个账号也可以，按 F1/F2 分别记）。 (it only takes effect after F1 and F2 each leave one approving comment (two people may share an account, recorded as F1/F2 separately).)
 const SEATS = 10;
 
 function loginOf(issue) {
@@ -17,15 +17,15 @@ async function loadIssues(token) {
 
 function approvals(issue) {
   const out = { f1: null, f2: null };
-  // 评论需要单独拉；issue 对象里不含评论
+  // 评论需要单独拉；issue 对象里不含评论 (Comments must be fetched separately; the issue object does not include them)
   return out;
 }
 
 export async function onRequestGet({ request, env }) {
   const s = await session(request, env);
   const founder = !!(s && FOUNDERS.includes(s.login));
-  // 未登录时不去打 GitHub（Cloudflare 出口 IP 共用，匿名调用会被限流），
-  // 名册由静态 admins.json 提供，申请/审批列表只给已登录的创始人。
+  // 未登录时不去打 GitHub（Cloudflare 出口 IP 共用，匿名调用会被限流）， (When not signed in, GitHub is not called (Cloudflare egress IPs are shared and anonymous calls get rate limited),)
+  // 名册由静态 admins.json 提供，申请/审批列表只给已登录的创始人。 (the roster comes from a static admins.json, and request/approval lists are only shown to signed-in founders.)
   if (!s) return json({ seats: SEATS, founder: false, me: null, myApplication: null, pending: [], approved: [], full: false, anonymous: true });
   let issues = [];
   try { issues = await loadIssues(s.token); } catch (e) { return json({ error: 'github_failed', detail: String(e.message || e) }, 502); }

@@ -1,13 +1,13 @@
-/* 渲染档位：先量这台机器能吃多重，再决定画多细。
+/* 渲染档位：先量这台机器能吃多重，再决定画多细。 (Render tier: first measure how much this machine can take, then decide how detailed to draw.)
  *
- * 为什么不是「按系统分」：同一台安卓里，有的机器是真 GPU，有的是 WebView 退回软件渲染，
- * 光看 Android 11 / Windows 10 分不出来。所以这里探的是——
- *   WebGL 版本、显卡（渲染器）名字、最大纹理尺寸、CPU 核数、内存、屏幕像素。
- * 判完之后给出三档之一：low / mid / high。档位只调「默认值」，不砍功能。
+ * Why not classify by system: on Android one device has a real GPU while another falls back to software WebGL,
+ * and Android 11 versus Windows 10 says nothing. So what is probed here is:
+ * WebGL version, GPU (renderer) name, max texture size, CPU cores, memory, screen pixels.
+ * The result is one of three tiers: low / mid / high. Tiers only change defaults and never remove features.
  *
- * 三档实际差在这几处：
- *   画布分辨率比例（越小越快，画面会被拉大）、阴影贴图边长、水面倒影隔几帧画一次、
- *   设备像素比上限（4K 屏上不按 DPR=3 去画）。
+ * The three tiers actually differ in these places:
+ * canvas resolution scale (smaller is faster, the image gets stretched), shadow map size, water reflection interval in frames,
+ * device pixel ratio cap (no DPR=3 drawing on a 4K screen).
  */
 (function (root) {
   var NS = root.MCBE = root.MCBE || {};
@@ -34,7 +34,7 @@
 
   function judge(info) {
     var g = String(info.gpu || '').toLowerCase();
-    /* 软件渲染最坑：看着能跑，其实全靠 CPU 一颗一颗画，必须最低档 */
+    /* 软件渲染最坑：看着能跑，其实全靠 CPU 一颗一颗画，必须最低档 (Software rendering is the worst: it looks like it runs but the CPU draws every pixel, so it must take the lowest tier) */
     if (/swiftshader|llvmpipe|softpipe|software|microsoft basic render/.test(g)) {
       return ['low', 'WebGL 现在跑在软件渲染上（没用上显卡）'];
     }
@@ -94,9 +94,9 @@
     return TIERS[name] || TIERS.mid;
   }
 
-  /* 认出浏览器底层用的是哪套图形接口。ANGLE 的显卡串里会写明：
-     Vulkan / D3D11 / OpenGL / Metal / 软件模拟。这一项我们只能读，不能改 ——
-     WebView 里给什么接口就用什么，想要「强制 Vulkan」得写原生渲染器。 */
+  /* 认出浏览器底层用的是哪套图形接口。ANGLE 的显卡串里会写明： (Identify which graphics API the browser sits on. ANGLE's GPU string spells it out:)
+     Vulkan / D3D11 / OpenGL / Metal / software. This one is read-only for us --
+     a WebView offers only what it offers; forcing Vulkan needs a native renderer. */
   function backendOf(gpu) {
     var g = String(gpu || '');
     if (/swiftshader|llvmpipe|softpipe|software/i.test(g)) return 'software';
@@ -112,7 +112,7 @@
     software: '软件模拟', unknown: '未知后端',
   };
 
-  /* 优先从串里直接捞出型号：Adreno 610 / Mali-G52 / PowerVR GE8320 / RTX 4060 … */
+  /* 优先从串里直接捞出型号：Adreno 610 / Mali-G52 / PowerVR GE8320 / RTX 4060 … (Prefer pulling the model straight out of the string: Adreno 610 / Mali-G52 / PowerVR GE8320 / RTX 4060 ...) */
   var MODELS = [
     /Adreno\s*\(?TM\)?\s*[0-9]{3}/i,
     /Mali-[A-Za-z]?[0-9]{2}[A-Za-z0-9-]*/i,
@@ -131,10 +131,10 @@
       if (hit) return hit[0].replace(/\s+/g, ' ').trim();
     }
     var s = g.replace(/^ANGLE\s*\(/i, '').replace(/\)\s*$/, '');
-    /* 把一层层括号内容剥掉，只留厂商 / 型号这类有效信息 */
+    /* 把一层层括号内容剥掉，只留厂商 / 型号这类有效信息 (Strip the nested parentheses and keep only useful details such as vendor and model) */
     for (var i = 0; i < 4 && s.indexOf('(') >= 0; i++) s = s.replace(/\([^()]*\)/g, ' ');
     s = s.replace(/\s*,\s*/g, ' / ').replace(/\s+/g, ' ').trim();
-    /* "NVIDIA / NVIDIA GeForce ..." 这种重复的厂商名只留一个 */
+    /* "NVIDIA / NVIDIA GeForce ..." 这种重复的厂商名只留一个 (Keep only one copy of repeated vendor names such as "NVIDIA / NVIDIA GeForce ...") */
     var parts = s.split(' / ');
     if (parts.length > 1 && parts[1].toLowerCase().indexOf(parts[0].toLowerCase()) === 0) parts.shift();
     s = parts.join(' / ').replace(/\s*Direct3D1[01][^,]*$/i, '').replace(/\s*vs_5_0.*$/i, '').trim();

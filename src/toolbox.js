@@ -1,4 +1,4 @@
-// 5.0.0 工具中心：20 个离线小工具
+// 5.0.0 工具中心：20 个离线小工具 (5.0.0 tool centre: 20 offline mini tools)
 import { parseZip, buildZip } from './zip.js';
 import { ungzip, gzip } from 'pako';
 import { parseJavaNbt, writeJavaNbt, analyzeJavaZip, javaSurface } from './java.js';
@@ -85,7 +85,7 @@ export function toolManifest() {
   });
 }
 
-// 3 名称映射
+// 3 名称映射 (3 name mapping)
 export function toolLookup() {
   const rows = Object.entries(B2J).map(([b, j]) => ({ b, j }));
   openPanel('方块名称对照', `<input id="lkQ" placeholder="输入 BE 或 JE 名称，如 stone / 草" style="width:100%">
@@ -99,7 +99,7 @@ export function toolLookup() {
   });
 }
 
-// 4 语言对比
+// 4 语言对比 (4 language comparison)
 export function toolLang() {
   openPanel('语言文件对比补键', `<p class="muted">选择基准语言与目标语言（.json 或 .lang），输出缺失键清单和补全后的目标文件。</p>
     <div class="skbar"><button id="lgBase" class="ghost">选基准</button><button id="lgTarget" class="ghost">选目标</button><button id="lgRun" class="primary">对比</button></div>
@@ -124,7 +124,7 @@ export function toolLang() {
   });
 }
 
-// 5 PNG 检查
+// 5 PNG 检查 (5 PNG inspection)
 export function toolPngCheck() {
   openPanel('贴图尺寸检查', `<p class="muted">批量选 PNG，读 IHDR 检查尺寸/位深/颜色类型，标出非 2 的幂与超大图。</p>
     <div class="skbar"><button id="pcPick" class="primary">选择 PNG</button></div><div id="pcOut" class="code" style="max-height:46vh;overflow:auto;padding:8px"></div>`, () => {
@@ -141,7 +141,7 @@ export function toolPngCheck() {
   });
 }
 
-// 6 图片转 PNG / 缩放
+// 6 图片转 PNG / 缩放 (6 image to PNG / resize)
 export function toolImgConvert() {
   openPanel('图片转 PNG', `<div class="form2"><label>目标边长（像素）<input id="icSize" type="number" value="64"></label>
     <label>缩放算法<select id="icSmooth"><option value="false">最近邻（像素画）</option><option value="true">平滑</option></select></label></div>
@@ -164,7 +164,7 @@ export function toolImgConvert() {
   });
 }
 
-// 7 文本批量替换
+// 7 文本批量替换 (7 bulk text replacement)
 export function toolReplace() {
   openPanel('包内文本批量替换', `<p class="muted">对 .json/.js/.lang/.txt/.mcfunction 等文本文件做批量替换，输出新 ZIP。</p>
     <div class="form2"><label>查找<input id="rpFind"></label><label>替换为<input id="rpRep"></label></div>
@@ -188,7 +188,7 @@ export function toolReplace() {
   });
 }
 
-// 8 十六进制
+// 8 十六进制 (8 hex)
 export function toolHex() {
   openPanel('十六进制查看', `<div class="skbar"><button id="hxPick" class="primary">选择文件</button><label>偏移<input id="hxOff" type="number" value="0" style="width:110px"></label><button id="hxGo" class="ghost">跳转</button></div>
     <pre id="hxOut" class="code" style="max-height:48vh;overflow:auto;padding:8px"></pre>`, () => {
@@ -205,12 +205,12 @@ export function toolHex() {
       }
       $('hxOut').textContent = lines.join('\n');
     };
-    $('hxPick').onclick = async () => { const [f] = await pickBytes('*/*'); bytes = f.bytes; $('hxOut').textContent = `${f.name}  ${bytes.length} 字节`; $('hxOff').value = 0; draw(); };
+    $('hxPick').onclick = async () => { const [f] = await pickBytes('*/* '); bytes = f.bytes; $('hxOut').textContent = `${f.name}  ${bytes.length} 字节`; $('hxOff').value = 0; draw(); };
     $('hxGo').onclick = draw;
   });
 }
 
-// 9 Java 结构 → mcstructure
+// 9 Java 结构 → mcstructure (9 Java structure -> mcstructure)
 export function toolNbtToMcstructure() {
   openPanel('结构转 .mcstructure', `<p class="muted">Java .nbt 结构 → 基岩版 .mcstructure（无压缩 LE NBT），可在结构方块里导入。</p>
     <div class="skbar"><button id="msPick" class="primary">选择 .nbt</button></div><div id="msOut" class="muted"></div>`, () => {
@@ -252,7 +252,7 @@ export function toolNbtToMcstructure() {
   });
 }
 
-// 10 region 裁剪
+// 10 region 裁剪 (10 region cropping)
 export function toolRegionCrop() {
   openPanel('Region 区块裁剪', `<p class="muted">只保留指定 X/Z 范围内的区块，输出新的 .mca。</p>
     <div class="form2"><label>最小 X<input id="rcX0" type="number" value="0"></label><label>最大 X<input id="rcX1" type="number" value="511"></label>
@@ -287,7 +287,7 @@ export function toolRegionCrop() {
   });
 }
 
-// 11 Java 报告
+// 11 Java 报告 (11 Java report)
 export function toolJavaReport() {
   openPanel('Java 存档报告', `<p class="muted">读 Java 存档 ZIP，生成 Markdown 报告（种子/出生点/天数/区块/地表方块直方图）。</p>
     <div class="skbar"><button id="jrPick" class="primary">选择 ZIP</button></div><div id="jrOut" class="muted"></div>`, () => {
@@ -305,7 +305,7 @@ export function toolJavaReport() {
   });
 }
 
-// 12 最近文件
+// 12 最近文件 (12 recent files)
 export function toolRecent() {
   let list = [];
   try { list = JSON.parse(localStorage.getItem('mcbeRecent') || '[]'); } catch { list = []; }
@@ -315,7 +315,7 @@ export function toolRecent() {
   });
 }
 
-// 13 快捷键
+// 13 快捷键 (13 shortcuts)
 export function toolShortcuts() {
   const rows = SHORTCUTS.map(x => [x.keys, x.label]).concat([
     ['右键文件', '重命名 / 删除'],
@@ -326,7 +326,7 @@ export function toolShortcuts() {
     <p class="muted">外接键盘、蓝牙键鼠与 Windows 版共用同一套；输入框内只响应 Ctrl+S / Esc 等安全组合。</p>`, () => {});
 }
 
-// 14 附加包依赖诊断
+// 14 附加包依赖诊断 (14 add-on dependency diagnostics)
 export function toolAddonDiag() {
   openPanel('附加包依赖诊断', `<p class="muted">检查 manifest 的 UUID、版本、modules、dependencies 是否自洽。</p>
     <div class="skbar"><button id="adPick" class="primary">选择附加包</button></div><div id="adOut"></div>`, () => {
@@ -351,7 +351,7 @@ export function toolAddonDiag() {
   });
 }
 
-// 15 对比两个包
+// 15 对比两个包 (15 compare two packs)
 export function toolDiff() {
   openPanel('包内容对比', `<p class="muted">比两个 ZIP 的文件清单和大小，列出新增/删除/大小变化。</p>
     <div class="skbar"><button id="dfA" class="ghost">包 A</button><button id="dfB" class="ghost">包 B</button><button id="dfRun" class="primary">对比</button></div>
@@ -372,7 +372,7 @@ export function toolDiff() {
   });
 }
 
-// 16 存档健康检查
+// 16 存档健康检查 (16 save health check)
 export function toolHealth() {
   openPanel('存档健康检查', `<p class="muted">检查基岩版/Java 存档的关键文件与结构完整性。</p>
     <div class="skbar"><button id="hlPick" class="primary">选择存档</button></div><div id="hlOut"></div>`, () => {
@@ -395,7 +395,7 @@ export function toolHealth() {
   });
 }
 
-// 17 强调色
+// 17 强调色 (17 accent colour)
 export function toolAccent() {
   const cur = localStorage.getItem('mcbeAccent') || '#2f7df6';
   openPanel('自定义强调色', `<div class="skbar"><input type="color" id="acColor" value="${cur}"><button id="acReset" class="ghost">恢复默认</button></div>
@@ -408,7 +408,7 @@ export function toolAccent() {
   });
 }
 
-// 18 方块直方图 CSV
+// 18 方块直方图 CSV (18 block histogram CSV)
 export function toolHistCsv() {
   openPanel('地表方块直方图', `<p class="muted">从 Java 存档统计地表方块列数，导出 CSV。</p>
     <div class="skbar"><button id="hsPick" class="primary">选择 ZIP</button></div><div id="hsOut" class="muted"></div>`, () => {
@@ -423,7 +423,7 @@ export function toolHistCsv() {
   });
 }
 
-// 19 结构 3D 导出 PNG
+// 19 结构 3D 导出 PNG (19 structure 3D export to PNG)
 export function toolStructPng() {
   openPanel('结构 3D 导出 PNG', `<p class="muted">读 Java .nbt 结构，渲染 3D 图并导出 PNG。</p>
     <div class="skbar"><button id="spPick" class="primary">选择 .nbt</button></div><div id="spOut" class="muted"></div>`, () => {
@@ -464,7 +464,7 @@ export function toolNbtJson() {
   });
 }
 
-// 工具中心入口
+// 工具中心入口 (Tool centre entry)
 const TOOLS = [
   ['UUID 生成器', '离线生成 v4 UUID', toolUuid],
   ['manifest 生成器', 'BP/RP 双清单 + UUID', toolManifest],

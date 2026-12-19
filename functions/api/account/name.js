@@ -1,7 +1,7 @@
 import { json, preflight, db, ensureSchema, normId, checkName, newCode, hashCode, PENDING_TTL } from './_acct.js';
 
-/* POST /api/account/name —— 用昵称完成注册。
-   昵称唯一性由 accounts.name_key 的唯一索引保证：并发同时提交也只有一个能成功。 */
+/* POST /api/account/name —— 用昵称完成注册。 (POST /api/account/name -- complete registration with a nickname.)
+   Nickname uniqueness comes from the unique index on accounts.name_key: concurrent submissions still let only one through. */
 export async function onRequestOptions() { return preflight(); }
 
 export async function onRequestPost({ request, env }) {
@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
   const codeHash = await hashCode(code, id);
 
   try {
-    // D1 batch 在一个事务里跑：插账号 + 删占位，要么都成要么都不成
+    // D1 batch 在一个事务里跑：插账号 + 删占位，要么都成要么都不成 (The D1 batch runs in one transaction: insert the account and delete the placeholder, all or nothing)
     await d.batch([
       d.prepare('INSERT INTO accounts (id, name, name_key, code_hash, platform, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .bind(id, nc.name, nc.key, codeHash, p.platform || '', Date.now()),

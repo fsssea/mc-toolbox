@@ -62,7 +62,7 @@ export class Archive {
     }
   }
 
-  // 文件夹树：['a','a/b','a/b/c.json'] （空文件夹不单独存在，新建时给个占位）
+  // 文件夹树：['a','a/b','a/b/c.json'] （空文件夹不单独存在，新建时给个占位） (Folder tree: ['a','a/b','a/b/c.json'] (empty folders do not exist alone; a placeholder is created))
   tree() {
     const nodes = [];
     const seen = new Set();
@@ -90,10 +90,10 @@ const TEXT_EXT = /\.(json|js|ts|mjs|cjs|mcfunction|txt|md|xml|html|css|lang|mate
 export function isTextFile(path, data) {
   if (TEXT_EXT.test(path)) return true;
   if (data && data.length > 2 * 1024 * 1024) return false;
-  // 前 4KB 里出现 NUL 就按二进制处理
+  // 前 4KB 里出现 NUL 就按二进制处理 (A NUL in the first 4KB means binary)
   const n = Math.min(data.length, 4096);
   for (let i = 0; i < n; i++) if (data[i] === 0) return false;
-  // 前 4KB 用严格 UTF-8 解码，失败则按二进制（旧逻辑只看 NUL，坏文件会被当文本）
+  // 前 4KB 用严格 UTF-8 解码，失败则按二进制（旧逻辑只看 NUL，坏文件会被当文本） (The first 4KB is decoded as strict UTF-8 and treated as binary on failure (the old logic only checked for NUL, so corrupt files were treated as text))
   try { new TextDecoder('utf-8', { fatal: true }).decode(data.subarray(0, Math.min(data.length, 65536))); }
   catch (e) { return false; }
   return true;

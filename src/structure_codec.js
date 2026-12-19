@@ -1,5 +1,5 @@
-// .mcstructure 的纯英文代码视图与字节视图编解码
-// 代码视图使用 JSON 结构，键名、类型名全部为英文，类型信息显式保留。
+// .mcstructure 的纯英文代码视图与字节视图编解码 (English-only code view and byte view codec for .mcstructure)
+// 代码视图使用 JSON 结构，键名、类型名全部为英文，类型信息显式保留。 (The code view uses a JSON structure with English key and type names, keeping type information explicit.)
 
 export const NBT_TYPE_NAMES = {
   0: 'End', 1: 'Byte', 2: 'Short', 3: 'Int', 4: 'Long', 5: 'Float',
@@ -124,7 +124,7 @@ function fromTyped(obj, label = 'value') {
   throw new Error(label + ' 的类型 ' + obj.type + ' 不能直接写入');
 }
 
-// parseNBT 的返回值 -> 英文代码文本
+// parseNBT 的返回值 -> 英文代码文本 (parseNBT's return value -> English code text)
 export function englishFromNbt(nbt) {
   if (!nbt || !nbt.root) throw new Error('NBT 缺少根节点');
   const rootNode = { t: nbt.root.type, v: nbt.root.value };
@@ -134,7 +134,7 @@ export function englishFromNbt(nbt) {
   return JSON.stringify({ root }, null, 2) + '\n';
 }
 
-// 英文代码文本 -> writeNBT 可用的根节点
+// 英文代码文本 -> writeNBT 可用的根节点 (English code text -> a root node usable by writeNBT)
 export function nbtFromEnglish(text) {
   let obj;
   try { obj = JSON.parse(text); } catch (e) { throw new Error('英文代码不是有效 JSON：' + e.message); }
@@ -145,7 +145,7 @@ export function nbtFromEnglish(text) {
   return { root: { type: node.t, name: String(root.name || ''), value: node.v } };
 }
 
-// 二进制位视图：每字节 8 位，16 字节一行
+// 二进制位视图：每字节 8 位，16 字节一行 (Binary bit view: 8 bits per byte, 16 bytes per row)
 export function formatBinary(bytes) {
   const lines = [];
   for (let i = 0; i < bytes.length; i += 16) {
@@ -164,7 +164,7 @@ export function parseBinary(text) {
   return out;
 }
 
-// 十进制字节视图：每行 16 个，0~255
+// 十进制字节视图：每行 16 个，0~255 (Decimal byte view: 16 per row, 0-255)
 export function formatDecimal(bytes) {
   const lines = [];
   for (let i = 0; i < bytes.length; i += 16) {
@@ -183,7 +183,7 @@ export function parseDecimal(text) {
   });
 }
 
-// 十六进制字节视图：每行 16 组
+// 十六进制字节视图：每行 16 组 (Hex byte view: 16 groups per row)
 export function formatHex(bytes) {
   const lines = [];
   for (let i = 0; i < bytes.length; i += 16) {

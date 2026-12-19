@@ -1,6 +1,6 @@
 import { json, origin } from '../_lib.js';
 
-// GET /api/login?next=/feedback/  → 跳 GitHub 授权
+// GET /api/login?next=/feedback/  → 跳 GitHub 授权 (GET /api/login?next=/feedback/  -> redirect to GitHub authorisation)
 export async function onRequestGet({ request, env }) {
   const id = env.GITHUB_CLIENT_ID;
   if (!id) return json({ error: 'oauth_not_configured' }, 503);

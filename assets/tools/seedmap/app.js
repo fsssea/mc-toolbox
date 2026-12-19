@@ -1,5 +1,5 @@
 /* ===================================================================
- * app.js —— 种子查询器界面：地图 / 3D / 结构列表
+ * app.js -- seed viewer UI: map / 3D / structure list
  * =================================================================== */
 (function () {
   'use strict';
@@ -21,7 +21,7 @@
       '1.22.0', '1.23.0', '1.24.0', '1.25.0', '1.26.0', '1.26.70',
     ],
   };
-  /* 逐区块判定的两类默认不查，不然几百个点把地图糊死 */
+  /* 逐区块判定的两类默认不查，不然几百个点把地图糊死 (The two per-chunk categories are off by default, otherwise hundreds of dots smother the map) */
   var DENSE_OFF = ['buried_treasure', 'mineshaft'];
   var RADII = [8, 16, 32, 64, 128];
 
@@ -39,27 +39,27 @@
     seed: null,
     cx: 0, cz: 0,
     radius: 32,
-    only: null,          /* null = 全部 */
+    only: null,          /* null = 全部 (null = all) */
     list: [],
     view: 'map',
     yaw: Math.PI / 4,
     tilt: 0.55,
     zoom: 1,
-    panX: 0, panZ: 0,       /* 3D 里双指平移出来的视点偏移（方块） */
-    cut: 0,                 /* 3D 剖切高度，0 = 不剖 */
+    panX: 0, panZ: 0,       /* 3D 里双指平移出来的视点偏移（方块） (View offset (in blocks) produced by two-finger panning in 3D) */
+    cut: 0,                 /* 3D 剖切高度，0 = 不剖 (3D cut height, 0 = no cut) */
     interacting: false,
     dragging: false,
     sel: -1,
-    focus: null,            /* 正在细看的结构（点了结构柱才有） */
+    focus: null,            /* 正在细看的结构（点了结构柱才有） (The structure being inspected (only set once a marker is clicked)) */
     focusBoxes: null, focusId: null,
-    smode: 'out',           /* 结构视图：out 看外部 / in 看内部 */
+    smode: 'out',           /* 结构视图：out 看外部 / in 看内部 (Structure view: out for the exterior / in for the interior) */
     szoom: 1,
-    _sp: [],                /* 结构柱的屏幕坐标，点选用 */
+    _sp: [],                /* 结构柱的屏幕坐标，点选用 (Screen coordinates of structure markers, used for picking) */
     mapCache: null,
     lastMs: 0,
   };
 
-  /* ---------- 存储 ---------- */
+  /* ---------- 存储 ---------- (---------- storage ----------) */
   function save() {
     try {
       localStorage.setItem('mctSeedmap', JSON.stringify({
@@ -84,7 +84,7 @@
     } catch (e) {}
   }
 
-  /* ---------- 小工具 ---------- */
+  /* ---------- 小工具 ---------- (---------- helpers ----------) */
   var toastEl;
   function toast(msg) {
     if (!toastEl) {
@@ -131,13 +131,13 @@
 
   function fmt(n) { return n.toLocaleString('en-US'); }
 
-  /* ---------- 结构筛选 chip ---------- */
+  /* ---------- 结构筛选 chip ---------- (---------- structure filter chips ----------) */
   function allStructIds() {
     var ids = SC.structsFor(st.version, st.dim).map(function (x) { return x.id; });
     if (st.dim === 'overworld') ids.push('stronghold');
     return ids;
   }
-  /* 当前生效的结构集合：st.only 为 null 时 = 全部（密集两类默认关） */
+  /* 当前生效的结构集合：st.only 为 null 时 = 全部（密集两类默认关） (The active structure set: null in st.only means all (the two dense categories are off by default)) */
   function effectiveOnly() {
     if (st.only) return st.only.slice();
     return allStructIds().filter(function (id) { return DENSE_OFF.indexOf(id) < 0; });
@@ -174,18 +174,18 @@
         var cur = effectiveOnly();
         var i = cur.indexOf(id);
         if (i >= 0) cur.splice(i, 1); else cur.push(id);
-        /* 正好等于默认集合就回到 null（省得存一大串） */
+        /* 正好等于默认集合就回到 null（省得存一大串） (Returning exactly to the default set resets to null (avoids storing a long list)) */
         var base = allStructIds().filter(function (x) { return DENSE_OFF.indexOf(x) < 0; });
         st.only = (cur.length === base.length && base.every(function (x) { return cur.indexOf(x) >= 0; }))
           ? null : (cur.length ? cur : null);
         renderChips();
-        /* 改筛选立刻重算，不用再点一次查询 */
+        /* 改筛选立刻重算，不用再点一次查询 (Changing a filter recomputes immediately, no second query click) */
         if (st.seedText) doQuery();
       };
     });
   }
 
-  /* ---------- 版本下拉 ---------- */
+  /* ---------- 版本下拉 ---------- (---------- version dropdown ----------) */
   function renderVersions() {
     var sel = $('verSel');
     var badge = $('edBadge');
@@ -198,8 +198,8 @@
     sel.value = st.version;
   }
 
-  /* ---------- 查询 ---------- */
-  /* 换中心 / 换范围 / 换维度后，3D 的平移偏移要归零，否则会看到别处去 */
+  /* ---------- 查询 ---------- (---------- query ----------) */
+  /* 换中心 / 换范围 / 换维度后，3D 的平移偏移要归零，否则会看到别处去 (After changing centre / range / dimension the 3D pan offset must reset, otherwise the view drifts elsewhere) */
   function resetView3D() {
     st.panX = 0; st.panZ = 0;
     TD.built = false;
@@ -259,7 +259,7 @@
     });
   }
 
-  /* ---------- 列表 ---------- */
+  /* ---------- 列表 ---------- (---------- list ----------) */
   function renderList() {
     var box = $('listBox');
     if (!st.seed) {
@@ -303,7 +303,7 @@
     });
   }
 
-  /* ---------- 视图切换 ---------- */
+  /* ---------- 视图切换 ---------- (---------- view switch ----------) */
   function setView(v) {
     st.view = v;
     if (st.focus) closeStruct();
@@ -318,9 +318,9 @@
     save();
   }
 
-  /* ---------- 地图 ---------- */
+  /* ---------- 地图 ---------- (---------- map ----------) */
   function buildMapCache() {
-    var span = st.radius * 32; /* Blocks */
+    var span = st.radius * 32; /* 方块 (Blocks) */
     var N = 88;
     var seedForNoise = st.seed ? (st.edition === 'java' ? st.seed.java : BigInt(st.seed.bedrock)) : 0n;
     var cv = document.createElement('canvas');
@@ -369,7 +369,7 @@
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(mc.cv, 0, 0, w, hgt);
 
-    /* 网格：每 512 方块一条 */
+    /* 网格：每 512 方块一条 (Grid: one line every 512 blocks) */
     ctx.strokeStyle = 'rgba(255,255,255,.055)';
     ctx.lineWidth = 1;
     var span = mc.span;
@@ -385,21 +385,21 @@
       ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke();
     }
 
-    /* 中心十字 */
+    /* 中心十字 (Centre cross) */
     ctx.strokeStyle = 'rgba(255,255,255,.35)';
     ctx.beginPath();
     ctx.moveTo(w / 2 - 6, hgt / 2); ctx.lineTo(w / 2 + 6, hgt / 2);
     ctx.moveTo(w / 2, hgt / 2 - 6); ctx.lineTo(w / 2, hgt / 2 + 6);
     ctx.stroke();
 
-    /* 结构点 */
+    /* 结构点 (Structure dots) */
     if (!st.seed) return;
     var toPx = function (bx, bz) {
       return [((bx - (st.cx - span / 2)) / span) * w, ((bz - (st.cz - span / 2)) / span) * hgt];
     };
     var MAP_MAX_POINTS = 160;
     var shown = st.list.length > MAP_MAX_POINTS
-      ? st.list.slice(0, MAP_MAX_POINTS)          /* 已按距离排序 */
+      ? st.list.slice(0, MAP_MAX_POINTS)          /* 已按距离排序 (Already sorted by distance) */
       : st.list;
     var selItem = st.sel >= 0 ? st.list[st.sel] : null;
     if (selItem && shown.indexOf(selItem) < 0) shown = shown.concat([selItem]);
@@ -409,7 +409,7 @@
       if (p[0] < -6 || p[0] > w + 6 || p[1] < -6 || p[1] > hgt + 6) return;
       var base = st.list.length > 80 ? 2.4 : (st.list.length > 40 ? 3.2 : 4);
       var r = i === st.sel ? base + 2 : base;
-      /* 主世界圆点 / 下界三角 / 末地菱形，一眼分得开 */
+      /* 主世界圆点 / 下界三角 / 末地菱形，一眼分得开 (Overworld circles / Nether triangles / End diamonds, distinguishable at a glance) */
       ctx.beginPath();
       if (it.dim === 'nether') {
         ctx.moveTo(p[0], p[1] - r - 1);
@@ -440,7 +440,7 @@
         ctx.fillText(label, p[0] + 8, p[1] - 6);
       }
     });
-    /* 比例尺 */
+    /* 比例尺 (Scale bar) */
     ctx.font = '10px system-ui, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,.6)';
     ctx.fillText('一格网格 = 512 方块', 8, hgt - 26);
@@ -452,11 +452,11 @@
     }
   }
 
-  /* ---------- 方块材质（复用区块查看器的图集缓存） ----------
-   * 区块编辑器把用到的贴图拼成一张图集，存在 IndexedDB：mctoolbox-gl / atlas / atlas-v3。
-   * 这里直接借那张图集，不再单独发一份贴图。
+  /* ---------- 方块材质（复用区块查看器的图集缓存） ---------- (---------- block textures (reusing the chunk viewer's atlas cache) ----------)
+   * The chunk editor stitches the textures it uses into one atlas stored in IndexedDB: mctoolbox-gl / atlas / atlas-v3.
+   * That atlas is borrowed here instead of shipping a second set of textures.
    */
-  var ATLAS = null;          /* null=还没试过，false=没有缓存 */
+  var ATLAS = null;          /* null=还没试过，false=没有缓存 (null = not tried yet, false = no cache) */
   var ATLAS_LOADING = false;
   var TILE_CACHE = {};
 
@@ -570,13 +570,13 @@
   }
 
   /* ---------- 3D ----------
-     * 采样缓存 TD：键 = 种子|维度|版本|中心|范围|剖切|格数。
-     * 旋转 / 换角度只重画不重采样，所以拖动是顺的；
-     * 平移和缩放才重建，期间自动降格（st.interacting），松手再补齐。
+     * Sample cache TD: key = seed|dimension|version|centre|range|cut|cells.
+     * Rotating or changing the angle only redraws without resampling, so dragging is smooth;
+     * panning and zooming rebuild, with a coarser tier during the gesture (st.interacting) and full detail on release.
      */
     var TD = { key: '', built: false, N: 0, span: 0, step: 0, x0: 0, z0: 0, cvx: 0, czv: 0, hs: null, bs: null, ws: null };
     var TDPIX = { s: 1, k: 0.55, ww: 320, hh: 320 };
-    var MIX = 64, MIXB = 64;      /* 高度基准：所有投影都减掉它，地形不会飘 */
+    var MIX = 64, MIXB = 64;      /* 高度基准：所有投影都减掉它，地形不会飘 (Height baseline: every projection subtracts it so the terrain does not float) */
 
     function tdBox() {
       var cv = $('cv');
@@ -589,7 +589,7 @@
       return Math.max(40, Math.min(168, base));
     }
 
-    /* 逐格采样：columnAt 一次算完高度+群系，比 heightAt + biomeFor 少算一遍气候 */
+    /* 逐格采样：columnAt 一次算完高度+群系，比 heightAt + biomeFor 少算一遍气候 (Per-cell sampling: columnAt computes height and biome in one go, saving one climate pass over heightAt + biomeFor) */
     function tdBuild() {
       var span = Math.round((st.radius * 32) || 256);
       var N = tdWantN(span);
@@ -624,7 +624,7 @@
           ws[j * N + i] = isSea ? 1 : 0;
           if (dim === 'overworld') h = isSea ? 62 : Math.max(63, h);
           else if (dim === 'end' || dim === 'end_outer') h = (bm === '虚空') ? 0 : h;
-          if (cut > 0 && h > cut) h = cut;     /* 剖切：把高处削掉，露出地下 */
+          if (cut > 0 && h > cut) h = cut;     /* 剖切：把高处削掉，露出地下 (Cut: shave off the top to reveal the underground) */
           hs[j * N + i] = h;
           bs[j * N + i] = bm;
         }
@@ -633,7 +633,7 @@
       TD.built = true;
     }
 
-    /* 岩石分层：剖切面和深侧壁用，看得出「挖下去是什么」 */
+    /* 岩石分层：剖切面和深侧壁用，看得出「挖下去是什么」 (Rock layers: used for the cut face and deep side walls so "what is down there" is visible) */
     function strataRGB(y, dim) {
       if (dim === 'nether') return y < 32 ? [96, 46, 40] : [124, 58, 48];
       if (dim === 'end' || dim === 'end_outer') return [206, 199, 158];
@@ -645,7 +645,7 @@
       return [120, 92, 62];
     }
 
-    /* 侧壁：落差大的按岩层切成几段，像被切开的土层/岩层 */
+    /* 侧壁：落差大的按岩层切成几段，像被切开的土层/岩层 (Side walls: large drops split into several rock bands, like sliced soil and rock) */
   function wallStrips(ctx, bx, by, dx, dy, h1, h2, lit, cut, topCol, hy) {
     var hi = Math.max(h1, h2), lo = Math.min(h1, h2);
     var yT = (hi - MIX) * hy, yB = (lo - MIX) * hy;
@@ -709,10 +709,10 @@
       var span = TD.span, N = TD.N, step = TD.step;
       var hs = TD.hs, bs = TD.bs, ws = TD.ws;
 
-      /* 水平比例：整块地形对角铺满屏宽；zoom 再放大 */
+      /* 水平比例：整块地形对角铺满屏宽；zoom 再放大 (Horizontal scale: the terrain block spans the screen diagonally; zoom scales it further) */
       var s = Math.min(ww, hh * 1.35) / (span * 1.42) * st.zoom;
       var hy = Math.max(0.5, Math.min(2.6, hh / 240));
-      MIXB = (cut > 0 && cut < 64) ? cut : 64;   /* 剖切浅于海平面时把画面抬回来 */
+      MIXB = (cut > 0 && cut < 64) ? cut : 64;   /* 剖切浅于海平面时把画面抬回来 (Lift the view back when the cut is below sea level) */
       var cut = st.cut | 0;
       var cy2 = Math.cos(st.yaw), sy2 = Math.sin(st.yaw);
       var k = st.tilt;
@@ -720,11 +720,11 @@
 
       var ux = step * cy2 * s, uy = step * sy2 * s * k;
       var vx = -step * sy2 * s, vy = step * cy2 * s * k;
-      /* 角 (x0,z0) 在基准高度上的屏幕位置 */
+      /* 角 (x0,z0) 在基准高度上的屏幕位置 (Screen position of corner (x0,z0) at the baseline height) */
       var ax0 = ww / 2 + (-span / 2 * cy2 + span / 2 * sy2) * s;
       var ay0 = hh * 0.47 + (-span / 2 * sy2 - span / 2 * cy2) * s * k;
 
-      /* 地形外框底色，免得四周纯黑 */
+      /* 地形外框底色，免得四周纯黑 (Terrain frame background colour so the surroundings are not pure black) */
       var c1x = ax0, c1y = ay0;
       var c2x = ax0 + ux * N, c2y = ay0 + uy * N;
       var c3x = ax0 + ux * N + vx * N, c3y = ay0 + uy * N + vy * N;
@@ -746,7 +746,7 @@
         var axj = ax0 + j * vx, ayj = ay0 + j * vy;
         for (var i = iFrom; i !== iTo; i += eSign) {
           var hgt = hs[j * N + i];
-          if (!(hgt > 0)) continue;                    /* 末地虚空 / 无数据 */
+          if (!(hgt > 0)) continue;                    /* 末地虚空 / 无数据 (End void / no data) */
           var ax = axj + i * ux, ay = ayj + i * uy;
           var tY = (hgt - MIX) * hy;
 
@@ -760,10 +760,10 @@
           var kind = ws[j * N + i] ? 'water' : kindFor(bs[j * N + i], hgt);
           var kcol = KIND_RGB[kind] || col;
           if (!ATLAS) col = kcol;
-          /* 削平的那层统一显示岩层色（放最后，别被水色盖掉），相邻格交替一点明暗像石头纹理 */
+          /* 削平的那层统一显示岩层色（放最后，别被水色盖掉），相邻格交替一点明暗像石头纹理 (The shaved layer shows a uniform rock colour (drawn last so water does not cover it), with slight alternating brightness like stone texture) */
           if (sliced) col = strataRGB(cut, st.dim);
 
-          /* 坡向明暗 */
+          /* 坡向明暗 (Slope shading) */
           var hl2 = hs[j * N + (i > 0 ? i - 1 : i)];
           var hr2 = hs[j * N + (i < N - 1 ? i + 1 : i)];
           var hu2 = hs[(j > 0 ? j - 1 : j) * N + i];
@@ -780,7 +780,7 @@
           var x3 = ax + ux + vx, y3 = ay + uy + vy - tY;
           var x4 = ax + vx, y4 = ay + vy - tY;
 
-          /* 侧壁：只画朝向观察者的一侧，按深度顺序先画远的，近的会自然盖住 */
+          /* 侧壁：只画朝向观察者的一侧，按深度顺序先画远的，近的会自然盖住 (Side walls: draw only the side facing the viewer, far ones first by depth, near ones naturally covering) */
           var nI = i + eSign;
           var hE = (nI >= 0 && nI < N) ? hs[j * N + nI] : hgt;
           if (Math.abs(hE - hgt) > 0.35) {
@@ -794,7 +794,7 @@
             wallStrips(ctx, ax + fx, ay + fy, ux, uy, hgt, hS, lit * 0.46, cut, ATLAS ? kcol : col, hy);
           }
 
-          /* 顶面 */
+          /* 顶面 (Top faces) */
           var tid = useTile ? tileFor(kind) : null;
           ctx.beginPath();
           ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.lineTo(x4, y4);
@@ -818,14 +818,14 @@
           } else {
             ctx.fillStyle = rgbStr(col, lit);
             ctx.fill();
-            /* 同色细描边：填掉格与格之间的缝 */
+            /* 同色细描边：填掉格与格之间的缝 (Thin outlines in the same colour filling the seams between cells) */
             if (!st.dragging && tilePx > 2.5) {
               ctx.strokeStyle = ctx.fillStyle;
               ctx.lineWidth = 1;
               ctx.stroke();
             }
           }
-          /* 剖切模式：切面上点几颗矿，看得出「地下有什么」 */
+          /* 剖切模式：切面上点几颗矿，看得出「地下有什么」 (Cut mode: scatter a few ore specks on the cut face so "what is underground" is visible) */
           if (sliced && !st.dragging && tilePx > 5) {
             var rr = (((i * 73856093) ^ (j * 19349663)) >>> 0) % 1000 / 1000;
             var oc = oreRGB(cut, rr);
@@ -840,7 +840,7 @@
         }
       }
 
-      /* 海平面：只描边，不铺满，免得盖住地下 */
+      /* 海平面：只描边，不铺满，免得盖住地下 (Sea level: outline only, not filled, so the underground is not covered) */
       if (st.dim === 'overworld') {
         var seaY = (62 - MIX) * hy;
         ctx.beginPath();
@@ -852,10 +852,10 @@
         ctx.stroke();
       }
 
-      /* 结构点：立柱高度按范围缩放，太密就只剩点 */
+      /* 结构点：立柱高度按范围缩放，太密就只剩点 (Structure dots: pillar height scales with range; when too dense only dots remain) */
       var colH = Math.max(5, Math.min(24, span / 40));
       var vcx = TD.cvx, vcz = TD.czv, half = span / 2;
-      /* 中心点的屏幕基准，跟地形同一条投影式子（原来写死 0.58，和地形差半屏） */
+      /* 中心点的屏幕基准，跟地形同一条投影式子（原来写死 0.58，和地形差半屏） (Screen baseline for the centre dot, using the same projection as the terrain (it used to be hard-coded at 0.58, half a screen off)) */
       var baseX = ax0 + (ux + vx) * N / 2;
       var baseY = ay0 + (uy + vy) * N / 2;
       var spMarks = [];
@@ -885,7 +885,7 @@
         spMarks.push({ x: px, y: (yb + yt) / 2, i: idx });
       });
 
-      /* 左下角：范围 / 剖切提示 */
+      /* 左下角：范围 / 剖切提示 (Bottom left: range / cut hint) */
       ctx.font = '10px system-ui, sans-serif';
       ctx.fillStyle = 'rgba(200,214,232,.5)';
       ctx.fillText((cut > 0 ? ('剖切 y≤' + cut + ' · ') : '') + span + ' 方块见方 · ' + N + '×' + N + ' 采样', 8, hh - 8);
@@ -901,10 +901,10 @@
       }
     }
     }
-  /* ================= 结构细看：外部 / 内部 =================
-   * 每个结构给一套极简体素模型（box 列表：x0,y0,z0,x1,y1,z1,材质）。
-   * y=0 是地面，负数是地下（试炼密室、地牢墓室）。
-   * 外部 = 画完整外壳；内部 = 掀掉屋顶 + 去掉朝向你的两面墙，露出里面的东西。
+  /* ================= 结构细看：外部 / 内部 ================= (================= structure inspection: exterior / interior =================)
+   * Each structure has a minimal voxel model (a list of boxes: x0,y0,z0,x1,y1,z1,material).
+   * y=0 is the ground, negative is underground (trial chambers, dungeon crypts).
+   * Exterior = draw the full shell; interior = remove the roof and the two walls facing you to reveal what is inside.
    */
   var MAT = {
     wood: [162, 118, 64], plank: [196, 156, 100], log: [108, 78, 46],
@@ -941,7 +941,7 @@
   }
 
   var MODELS = {
-    /* ---- 主世界 ---- */
+    /* ---- 主世界 ---- (---- overworld ----) */
     village: function (o) {
       var hs = [[-8, -3, 9, 8], [7, -6, 7, 6], [-2, 8, 7, 7]];
       for (var q = 0; q < hs.length; q++) {
@@ -1154,7 +1154,7 @@
       sB(o, -6, 1, -1, -6, 1, 0, 'glow');
       sB(o, 8, 0, -4, 9, 2, -2, 'cobble');
     },
-    /* ---- 下界 ---- */
+    /* ---- 下界 ---- (---- nether ----) */
     fortress: function (o) {
       sB(o, -10, 0, -2, 10, 0, 2, 'nether');
       sB(o, -10, 0, -3, 10, 0, -3, 'brick');
@@ -1180,7 +1180,7 @@
       sB(o, 5, 1, -5, 6, 2, -4, 'crate');
       sB(o, 9, 9, 9, 9, 9, 9, 'glow');
     },
-    /* ---- 末地 ---- */
+    /* ---- 末地 ---- (---- end ----) */
     end_city: function (o) {
       sB(o, -5, 0, -5, 5, 0, 5, 'purpur');
       sB(o, -4, 1, -4, 4, 3, 4, 'purpur');
@@ -1194,7 +1194,7 @@
       sB(o, 0, 1, 0, 0, 2, 0, 'crate');
       sB(o, 5, 7, -2, 5, 7, -2, 'glow');
     },
-    /* 兜底：没登记的结构给个小石台，至少不空 */
+    /* 兜底：没登记的结构给个小石台，至少不空 (Fallback: an unregistered structure gets a small stone platform so it is never empty) */
     _fallback: function (o) {
       sB(o, -2, 0, -2, 2, 0, 2, 'stone');
       sB(o, -1, 1, -1, 1, 2, 1, 'cobble');
@@ -1248,7 +1248,7 @@
       if (b[1] < mny) mny = b[1]; if (b[4] + 1 > mxy) mxy = b[4] + 1;
       if (b[2] < mnz) mnz = b[2]; if (b[5] + 1 > mxz) mxz = b[5] + 1;
     }
-    /* 先按 S=1 探一遍包围盒，再定缩放，保证整块结构都进画面 */
+    /* 先按 S=1 探一遍包围盒，再定缩放，保证整块结构都进画面 (Probe the bounding box at S=1 first, then decide the scale so the whole structure fits) */
     var pMinX = 1e9, pMaxX = -1e9, pMinY = 1e9, pMaxY = -1e9;
     for (var cxq = 0; cxq < 2; cxq++) {
       for (var cyq = 0; cyq < 2; cyq++) {
@@ -1266,9 +1266,9 @@
     var oy = hh * 0.43 - (pMinY + pMaxY) / 2 * S;
     function P(x, y, z) { return [ox + (x * cy - z * sy) * S, oy + (x * sy + z * cy) * S * k - y * S * VH]; }
 
-    /* 地面板 + 网格，让结构有落点 */
+    /* 地面板 + 网格，让结构有落点 (Ground plate plus grid so the structure has something to stand on) */
     var gx0 = mnx - 3, gx1 = mxx + 3, gz0 = mnz - 3, gz1 = mxz + 3;
-    var gY = mxy <= 0 ? mxy : 0;   /* 全在地下的结构，板子当地表盖在顶上 */
+    var gY = mxy <= 0 ? mxy : 0;   /* 全在地下的结构，板子当地表盖在顶上 (For fully underground structures the plate covers the top as the surface) */
     stQuad(ctx, P(gx0, gY, gz0), P(gx1, gY, gz0), P(gx1, gY, gz1), P(gx0, gY, gz1), [26, 36, 50], 1);
     ctx.strokeStyle = 'rgba(90,130,180,.16)';
     ctx.lineWidth = 1;
@@ -1299,7 +1299,7 @@
       if (!inside) stQuad(ctx, P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1), m, 1.0);
     }
 
-    /* 顶部文字 */
+    /* 顶部文字 (Title text) */
     ctx.font = '600 13px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = '#e6eefc';
     ctx.fillText(it.name + (inside ? ' · 内部' : ' · 外部'), 10, 18);
@@ -1334,7 +1334,7 @@
     o.classList.toggle('on', st.smode === 'out');
     i.classList.toggle('on', st.smode === 'in');
   }
-  /* 点屏幕找最近的结构柱（容差 26px） */
+  /* 点屏幕找最近的结构柱（容差 26px） (Click the screen to find the nearest structure marker (26px tolerance)) */
   function hitStruct(px, py) {
     var arr = st._sp || [], best = -1, bd = 26;
     for (var q = 0; q < arr.length; q++) {
@@ -1378,7 +1378,7 @@
     if (!st.mapCache || st.mapCache.span !== st.radius * 32) st.mapCache = buildMapCache();
   }
 
-  /* ---------- 导出 ---------- */
+  /* ---------- 导出 ---------- (---------- export ----------) */
   function exportJson() {
     if (!st.seed) { toast('先查询'); return; }
     var data = {
@@ -1411,7 +1411,7 @@
     }
   }
 
-  /* ---------- 触摸交互 ---------- */
+  /* ---------- 触摸交互 ---------- (---------- touch interaction ----------) */
   function bindCanvas() {
     var cv = $('cv');
     var start = null, mode = 0;
@@ -1451,12 +1451,12 @@
       if (st.view !== '3d' || !start) return;
       e.preventDefault();
       if (mode === 1 && e.touches.length === 1) {
-        /* 单指：转视角，只重画不重新采样 */
+        /* 单指：转视角，只重画不重新采样 (One finger: orbit, redraw only without resampling) */
         st.yaw = start.yaw + (e.touches[0].clientX - start.x) * 0.009;
         st.tilt = Math.max(0.10, Math.min(1.15, start.tilt - (e.touches[0].clientY - start.y) * 0.004));
         if (st.focus) drawStructView(); else tdPaint();
       } else if (mode === 2 && e.touches.length >= 2) {
-        /* 双指：捏合缩放 + 中点拖动平移 */
+        /* 双指：捏合缩放 + 中点拖动平移 (Two fingers: pinch to zoom plus drag the midpoint to pan) */
         var t = e.touches;
         var d = Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
         if (st.focus) {
@@ -1486,7 +1486,7 @@
     });
     cv.addEventListener('touchcancel', endAll);
 
-    /* 桌面：鼠标拖动旋转 / 滚轮缩放 / 双击回中 */
+    /* 桌面：鼠标拖动旋转 / 滚轮缩放 / 双击回中 (Desktop: drag to rotate / wheel to zoom / double-click to recentre) */
     cv.addEventListener('pointerdown', function (e) {
       if (st.view !== '3d' || e.pointerType !== 'mouse') return;
       mode = 1;
@@ -1525,7 +1525,7 @@
     });
   }
 
-  /* ---------- 初始化 ---------- */
+  /* ---------- 初始化 ---------- (---------- initialisation ----------) */
   function boot() {
     load();
     renderVersions();
@@ -1558,7 +1558,7 @@
         st.sel = -1;
         st.mapCache = null;
         resetView3D();
-        /* 外岛在 1000 格以外，中心还在原点附近就自动挪过去 */
+        /* 外岛在 1000 格以外，中心还在原点附近就自动挪过去 (The outer islands are beyond 1000 blocks, so if the centre is still near the origin move it there automatically) */
         var far = Math.abs(st.cx) < 900 && Math.abs(st.cz) < 900;
         if (st.dim === 'end_outer' && far) {
           st.cx = 1200; st.cz = 1200;
@@ -1578,7 +1578,7 @@
     });
 
     $('verSel').onchange = function () {
-      /* 版本列表随端变化，值不在当前端里就别改（否则会变成空版本、结构全消失） */
+      /* 版本列表随端变化，值不在当前端里就别改（否则会变成空版本、结构全消失） (The version list changes per platform; do not change a value absent from the current platform (otherwise it becomes an empty version and every structure disappears)) */
       var v = this.value;
       if (!v || VERSIONS[st.edition].indexOf(v) < 0) {
         this.value = st.version;
@@ -1644,7 +1644,7 @@
       draw3D();
     };
     $('tdSec').onclick = function () {
-      /* 一键剖面：压低视角 + 削掉地面，直接看见地层和矿 */
+      /* 一键剖面：压低视角 + 削掉地面，直接看见地层和矿 (One-click section: lower the view and shave the ground to see strata and ore directly) */
       st.tilt = 0.20;
       st.cut = 48;
       st.zoom = Math.max(st.zoom, 1.6);
@@ -1689,7 +1689,7 @@
     setView(st.view);
   }
 
-  /* 调试口：自动化截图 / 自检用，不影响界面 */
+  /* 调试口：自动化截图 / 自检用，不影响界面 (Debug hooks: for automated screenshots and self-checks, without affecting the UI) */
   window.__seedmap = {
     st: st, TD: TD, drawStage: drawStage, draw3D: draw3D, tdBuild: tdBuild,
     reset: resetView3D, setView: setView, doQuery: doQuery,

@@ -1,4 +1,4 @@
-// 一键汉化：扫 texts/*.lang + JSON 文案 + 可选脚本提示
+// 一键汉化：扫 texts/*.lang + JSON 文案 + 可选脚本提示 (One-click localisation: scan texts/*.lang + JSON copy + optional script hints)
 import { langToMap, translateLang, translateValue, hasCJK, isSimplified } from './lang.js';
 import { DICT } from './dict.js';
 
@@ -7,7 +7,7 @@ const PACK_RE = /^(.*?)(behavior_packs|resource_packs|behavior|resource)(\/[^/]+
 
 export function buildDict(extra) { return Object.assign({}, DICT, extra || {}); }
 
-// 扫描包里所有包目录与语言文件
+// 扫描包里所有包目录与语言文件 (Scan every pack directory and language file in the pack)
 export function scanPacks(archive) {
   const byPack = new Map();
   for (const f of archive.files) {
@@ -34,7 +34,7 @@ export function scanPacks(archive) {
   }));
 }
 
-// 递归翻译 JSON 里的文案字段
+// 递归翻译 JSON 里的文案字段 (Recursively translate copy fields in JSON)
 const TEXT_KEYS = new Set(['text', 'name', 'description', 'title', 'subtitle', 'label', 'display_name', 'pack_name']);
 
 function translateJson(obj, dict, stats) {
@@ -61,7 +61,7 @@ export function localizeArchive(archive, { extraDict, json = true, scripts = fal
     if (!src) continue;
 
     if (pack.zh && !overwriteZh) {
-      // 已有 zh_CN.lang：只在缺键时用词典补齐（不破坏人工翻译）
+      // 已有 zh_CN.lang：只在缺键时用词典补齐（不破坏人工翻译） (Existing zh_CN.lang: fill in only missing keys from the dictionary (never damaging hand translations))
       const zhMap = langToMap(pack.zh.text);
       const missing = [];
       const srcMap = langToMap(src.text);

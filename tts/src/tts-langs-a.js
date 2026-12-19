@@ -1,7 +1,7 @@
-/* MC工具箱 · 文字 → 音素（G2P）
- * 每种语言一张配置：字母映射 + 拼读规则 + 重音/声调规则。
- * 规则按「最长匹配优先」走词，所以 sch / tch / ian 这类组合不会被拆错。
- * 不查在线词典，也不需要任何音频：读得对不对只取决于这里的规则。
+/* MC工具箱 · 文字 → 音素（G2P） (MC Toolbox · text -> phonemes (G2P))
+ * One config per language: letter mapping plus reading rules plus stress/tone rules.
+ * Rules walk words longest-match-first so combinations such as sch / tch / ian are never split wrongly.
+ * No online dictionary and no audio: correctness depends only on the rules here.
  */
 (function (global) {
   'use strict';
@@ -10,15 +10,15 @@
 
   var G = { L: {} };
 
-  /* ---------- Shared ---------- */
+  /*---------- 通用 ---------- (---------- Shared ----------)*/
   function toks(str) {
     var a = [], parts = String(str || '').split(/\s+/);
     for (var i = 0; i < parts.length; i++) if (parts[i]) a.push({ p: parts[i] });
     return a;
   }
 
-  /* 规则：[字面, 输出, 条件]
-   * 条件：s=只能词首，e=只能词尾，nb=后面不能跟这些字母，na=前面不能是这些字母
+  /* 规则：[字面, 输出, 条件] (Rules: [literal, output, condition])
+   * Conditions: s=word start only, e=word end only, nb=must not be followed by these letters, na=must not be preceded by these
    */
   function compile(cfg) {
     var src = cfg.rules || [];
@@ -63,13 +63,13 @@
 
   function isVowel(t) { var d = PH[t.p]; return d && d.t === 'v'; }
 
-  /* 音节切分（粗略：一个元音一组，辅音就近分配） */
+  /* 音节切分（粗略：一个元音一组，辅音就近分配） (Syllable splitting (roughly: one vowel per group, consonants attach to the nearest)) */
   function syllables(tokens) {
     var syl = [], cur = [];
     for (var i = 0; i < tokens.length; i++) {
       cur.push(tokens[i]);
       if (isVowel(tokens[i])) {
-        // 看后面还有没有元音
+        // 看后面还有没有元音 (Look for another vowel after this point)
         var j = i + 1, vFound = false;
         while (j < tokens.length && !isVowel(tokens[j])) j++;
         if (j < tokens.length) vFound = true;
@@ -90,7 +90,7 @@
     }
   }
 
-  /* 两个音节以上的位置：从词尾数 */
+  /* 两个音节以上的位置：从词尾数 (Positions with two or more syllables: count from the end of the word) */
   function stressFromEnd(tokens, back) {
     var syl = syllables(tokens);
     if (!syl.length) return;
@@ -101,7 +101,7 @@
     for (var k in langs) if (langs.hasOwnProperty(k)) G.L[k] = compile(langs[k]);
   }
 
-  /* 默认数字读法（各国自有词，缺省回退英文） */
+  /* 默认数字读法（各国自有词，缺省回退英文） (Default number readings (each language has its own words, English as fallback)) */
   var EN_DIGIT = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
   function readNumber(str, cfg) {
@@ -130,7 +130,7 @@
     return normTokens(r);
   };
 
-  /* 把"复合 token"拆成单音素：鼻化元音、滑音组合、未知符号都兜住，避免整段被丢掉 */
+  /* 把"复合 token"拆成单音素：鼻化元音、滑音组合、未知符号都兜住，避免整段被丢掉 (Split "compound tokens" into single phonemes: nasal vowels, glide combinations and unknown symbols are all covered so nothing is dropped) */
   function normTokens(t) {
     var out = [], i, k, x, p, parts;
     for (i = 0; i < t.length; i++) {
@@ -143,12 +143,12 @@
         continue;
       }
       if (CORE.PH[p]) { out.push(x); continue; }
-      if (p.charAt(p.length - 1) === '~') {          // 鼻化元音
+      if (p.charAt(p.length - 1) === '~') {          // 鼻化元音 (Nasal vowels)
         var b = p.slice(0, -1);
         if (CORE.PH[b]) { out.push({ p: b, s: x.s, tone: x.tone }); out.push({ p: 'N' }); continue; }
       }
       if (p === '?') { out.push({ p: '@', s: x.s, tone: x.tone }); continue; }
-      // 贪心拆：两个已知音素拼在一起（je / wa / ai …）
+      // 贪心拆：两个已知音素拼在一起（je / wa / ai …） (Greedy split: two known phonemes joined (je / wa / ai ...))
       var done = [], pos = 0, okAll = true;
       while (pos < p.length) {
         var hit = null;
@@ -163,11 +163,11 @@
   }
   G.normTokens = normTokens;
 
-  /* 一句话 → 音素 token 流（含停顿） */
+  /* 一句话 → 音素 token 流（含停顿） (A sentence -> a stream of phoneme tokens (including pauses)) */
   G.transcribe = function (text, code) {
     var cfg = G.L[code] || G.L.en_US;
     text = String(text || '').replace(/\r/g, '');
-    // 统一空白、去掉控制字符
+    // 统一空白、去掉控制字符 (Normalise whitespace and strip control characters)
     text = text.replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ');
     var out = [];
     var buf = '';
@@ -208,7 +208,7 @@
   global.MCTTS_G2P = G;
 
   /* =====================================================================
-   * 拉丁字母语言
+   * Latin-script languages
    * ===================================================================== */
   var BASE_MAP = {
     a: 'a', b: 'b', c: 'k', d: 'd', e: 'e', f: 'f', g: 'g', h: 'h', i: 'i', j: 'j',
@@ -222,7 +222,7 @@
     return o;
   }
 
-  /* ---- 英语 ---- */
+  /* ---- 英语 ---- (---- English ----) */
   var EN_EXCEPT = {
     the: 'D @', a: '@', an: 'a n', of: '@ v', to: 't u', is: 'i z', are: 'a r', was: 'w U z',
     were: 'w @ r', have: 'h ae v', has: 'h ae z', had: 'h ae d', do: 'd u', does: 'd U z',
@@ -257,10 +257,10 @@
     w = w.toLowerCase();
     if (w === '') return [];
     var t = wordLatin(w, cfg);
-    // 词尾 e 通常不发音（前面还有元音时）
+    // 词尾 e 通常不发音（前面还有元音时） (A final e is usually silent (when a vowel precedes it))
     var n = t.length;
     if (n >= 3 && t[n - 1].p === 'e' && !isVowel(t[n - 2]) === false) {
-      // 以「辅音 + e」结尾 → 去掉 e
+      // 以「辅音 + e」结尾 → 去掉 e (Ending in "consonant + e" -> drop the e)
     }
     return t;
   }
@@ -295,7 +295,7 @@
       post: function (t) { if (t.length <= 2) markStress(t, 0); }, digits: EN_DIGIT }
   });
 
-  /* ---- 德语 ---- */
+  /* ---- 德语 ---- (---- German ----) */
   add({
     de_DE: {
       code: 'de_DE', free: 1,
@@ -321,7 +321,7 @@
     }
   });
 
-  /* ---- 法语 ---- */
+  /* ---- 法语 ---- (---- French ----) */
   add({
     fr_FR: {
       code: 'fr_FR', free: 1,
@@ -350,7 +350,7 @@
     }
   });
 
-  /* ---- 西班牙语 / 拉美 ---- */
+  /* ---- 西班牙语 / 拉美 ---- (---- Spanish / Latin American ----) */
   var ES_CFG = {
     code: 'es_ES', free: 1,
     map: M({
@@ -369,7 +369,7 @@
   };
   add({ es_ES: ES_CFG, es_MX: ES_CFG });
 
-  /* ---- 葡萄牙语 ---- */
+  /* ---- 葡萄牙语 ---- (---- Portuguese ----) */
   add({
     pt_BR: {
       code: 'pt_BR', free: 1,
@@ -408,7 +408,7 @@
     }
   });
 
-  /* ---- 意大利语 ---- */
+  /* ---- 意大利语 ---- (---- Italian ----) */
   add({
     it_IT: {
       code: 'it_IT', free: 1,
@@ -429,7 +429,7 @@
     }
   });
 
-  /* ---- 荷兰语 ---- */
+  /* ---- 荷兰语 ---- (---- Dutch ----) */
   add({
     nl_NL: {
       code: 'nl_NL', free: 1,
@@ -449,7 +449,7 @@
     }
   });
 
-  /* ---- 瑞典语 ---- */
+  /* ---- 瑞典语 ---- (---- Swedish ----) */
   add({
     sv_SE: {
       code: 'sv_SE', free: 1,
@@ -469,7 +469,7 @@
     }
   });
 
-  /* ---- 丹麦语 ---- */
+  /* ---- 丹麦语 ---- (---- Danish ----) */
   add({
     da_DK: {
       code: 'da_DK', free: 1,
@@ -486,7 +486,7 @@
     }
   });
 
-  /* ---- 挪威语 ---- */
+  /* ---- 挪威语 ---- (---- Norwegian ----) */
   add({
     nb_NO: {
       code: 'nb_NO', free: 1,
@@ -502,7 +502,7 @@
     }
   });
 
-  /* ---- 芬兰语 ---- */
+  /* ---- 芬兰语 ---- (---- Finnish ----) */
   add({
     fi_FI: {
       code: 'fi_FI', free: 1,
@@ -516,7 +516,7 @@
     }
   });
 
-  /* ---- 波兰语 ---- */
+  /* ---- 波兰语 ---- (---- Polish ----) */
   add({
     pl_PL: {
       code: 'pl_PL', free: 1,
@@ -538,7 +538,7 @@
     }
   });
 
-  /* ---- 捷克语 ---- */
+  /* ---- 捷克语 ---- (---- Czech ----) */
   add({
     cs_CZ: {
       code: 'cs_CZ', free: 1,
@@ -560,7 +560,7 @@
     }
   });
 
-  /* ---- 匈牙利语 ---- */
+  /* ---- 匈牙利语 ---- (---- Hungarian ----) */
   add({
     hu_HU: {
       code: 'hu_HU', free: 1,
@@ -579,7 +579,7 @@
     }
   });
 
-  /* ---- 罗马尼亚语 ---- */
+  /* ---- 罗马尼亚语 ---- (---- Romanian ----) */
   add({
     ro_RO: {
       code: 'ro_RO', free: 1,
@@ -600,7 +600,7 @@
     }
   });
 
-  /* ---- 土耳其语 ---- */
+  /* ---- 土耳其语 ---- (---- Turkish ----) */
   add({
     tr_TR: {
       code: 'tr_TR', free: 1,
@@ -618,7 +618,7 @@
     }
   });
 
-  /* ---- 印尼语 ---- */
+  /* ---- 印尼语 ---- (---- Indonesian ----) */
   add({
     id_ID: {
       code: 'id_ID', free: 1,
@@ -634,20 +634,20 @@
     }
   });
 
-  /* ---- 越南语（NFD 拆声调，声调挂到主元音） ---- */
+  /* ---- 越南语（NFD 拆声调，声调挂到主元音） ---- (---- Vietnamese (NFD-decomposed tones, tone attached to the main vowel) ----) */
   var VI_TONES = { 0x301: 1, 0x300: 2, 0x309: 3, 0x303: 4, 0x323: 5 };
   var VI_DICT = {
-    /* 辅音（长匹配优先） */
+    /* 辅音（长匹配优先） (Consonants (longest match first)) */
     nh: 'Y', ng: 'N', ch: 'C', gh: 'g', kh: 'x', ph: 'f', th: 'th', tr: 'tc', gi: 'z', qu: 'k w',
-    /* 元音簇 */
+    /* 元音簇 (Vowel clusters) */
     'ươ': 'y oe', 'uô': 'u o', 'iê': 'i e', 'yê': 'i e', 'oă': 'w A', 'oa': 'w a', 'oe': 'w E',
     'uy': 'w i', 'ai': 'a i', 'ao': 'a u', 'au': 'a i', 'ay': 'a i', 'âu': '@ u', 'ây': '@ i',
     'eo': 'E u', 'êu': 'e u', 'iu': 'i u', 'oi': 'O i', 'ôi': 'o i', 'ơi': 'oe i',
     'ui': 'u i', 'ưi': 'y i', 'ưu': 'y u', 'ia': 'i a', 'ua': 'u a', 'ưa': 'y a',
-    /* 单元音 */
+    /* 单元音 (Monophthongs) */
     'ơ': 'oe', 'ư': 'y', 'ă': 'A', 'â': '@', 'ê': 'e', 'ô': 'o',
     a: 'a', e: 'E', i: 'i', o: 'O', u: 'u', y: 'i',
-    /* 单辅音 */
+    /* 单辅音 (Single consonants) */
     b: 'b', c: 'k', d: 'z', g: 'g', h: 'h', k: 'k', l: 'l', m: 'm', n: 'n', p: 'p',
     r: 'r', s: 'S', t: 't', v: 'v', x: 's'
   };

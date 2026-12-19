@@ -753,7 +753,7 @@
         records.forEach(function (rec) {
             try {
                 if (rec.value && NBT.readAll(rec.value).length) parsed++;
-            } catch (e) { /* 解析不了就只计数，不猜字段 */ }
+            } catch (e) { /*解析不了就只计数，不猜字段 (cannot parse, so count only and never guess fields) */ }
         });
         return {
             count: records.length,

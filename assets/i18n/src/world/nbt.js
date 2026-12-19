@@ -1,7 +1,7 @@
 /* ================================================================
- *  world/nbt.js —— 基岩版小端 NBT 读写
- *  解析结果保留类型和顺序，写回时字节级一致（未改动的字符串原样输出）
- *  节点：{ t: 类型, n: 名字, v: 值 }   列表：v = { et: 元素类型, items: [...] }
+ * world/nbt.js -- little-endian NBT reader/writer for Bedrock
+ * Parsed results keep types and order, and write-back is byte-identical (unmodified strings are emitted verbatim)
+ * Nodes: { t: type, n: name, v: value }   lists: v = { et: element type, items: [...] }
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -59,13 +59,13 @@
         }
     }
 
-    /** 字符串值：记住原始字节，未修改时原样写回 */
+    /* * 字符串值：记住原始字节，未修改时原样写回 (* String values: remember the original bytes and emit them verbatim when unchanged) */
     class NbtString {
         constructor(s, raw) { this.s = s; this.raw = raw; }
         toString() { return this.s; }
     }
 
-    /** 读一个根标签 */
+    /* * 读一个根标签 (* Read one root tag) */
     function readRoot(r) {
         const t = r.u8();
         if (t === T.END) return null;
@@ -73,7 +73,7 @@
         return { t, n: name.s, nraw: name.raw, v: readPayload(r, t) };
     }
 
-    /** 读取连续的多个根标签（方块实体记录就是这样拼接的） */
+    /* * 读取连续的多个根标签（方块实体记录就是这样拼接的） (* Read several consecutive root tags (that is how block-entity records are concatenated)) */
     function readAll(bytes) {
         const r = new Reader(bytes);
         const out = [];
@@ -85,7 +85,7 @@
         return out;
     }
 
-    // ---------------- 写 ----------------
+    // ---------------- 写 ---------------- (---------------- write ----------------)
     class Writer {
         constructor() { this.parts = []; this.len = 0; }
         push(u8) { this.parts.push(u8); this.len += u8.length; }
@@ -142,8 +142,8 @@
         return w.out();
     }
 
-    // ---------------- 便捷访问 ----------------
-    /** 复合标签里按名字取子节点 */
+    // ---------------- 便捷访问 ---------------- (---------------- convenience access ----------------)
+    /* * 复合标签里按名字取子节点 (* Fetch a child node by name from a compound) */
     function child(compound, name) {
         return Array.isArray(compound) ? compound.find(c => c.n === name) : undefined;
     }
@@ -157,7 +157,7 @@
         else compound.push({ t: T.STRING, n: name, nraw: null, v: new NbtString(s, null) });
     }
 
-    /** 转成普通 JS 对象（只用于调试/展示） */
+    /* * 转成普通 JS 对象（只用于调试/展示） (* Convert to a plain JS object (debugging / display only)) */
     function toPlain(t, v) {
         switch (t) {
             case T.STRING: return v.s;

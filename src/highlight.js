@@ -1,4 +1,4 @@
-// 轻量语法高亮：JSON / JavaScript / TypeScript / Python / Lua / mcfunction / XML / CSS / lang
+// 轻量语法高亮：JSON / JavaScript / TypeScript / Python / Lua / mcfunction / XML / CSS / lang (Lightweight syntax highlighting: JSON / JavaScript / TypeScript / Python / Lua / mcfunction / XML / CSS / lang)
 function escHtml(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }

@@ -1,5 +1,5 @@
-// 生成一个 Bedrock 可读的 LevelDB：CURRENT + MANIFEST + 单个 .log（全部键值放在 write batch 里）
-// 不重写 SSTable，避免破坏原有表结构；读取方按日志重放即可拿到全部键值。
+// 生成一个 Bedrock 可读的 LevelDB：CURRENT + MANIFEST + 单个 .log（全部键值放在 write batch 里） (Build a LevelDB Bedrock can read: CURRENT + MANIFEST + a single .log (all key values in one write batch))
+// 不重写 SSTable，避免破坏原有表结构；读取方按日志重放即可拿到全部键值。 (Without rewriting SSTables, so the existing table structure is preserved; the reader replays the journal and gets every key value.)
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -34,16 +34,16 @@ const concat = (arrs) => {
   return out;
 };
 
-// 日志记录（32KB 块，7 字节头）
+// 日志记录（32KB 块，7 字节头） (Journal records (32KB blocks, 7-byte header))
 function logRecords(payloads) {
   const BLOCK = 32768, HEAD = 7;
   const out = [];
-  let blockPos = 0;                 // 当前块内已用字节
+  let blockPos = 0;                 // 当前块内已用字节 (Bytes used in the current block)
   for (const data of payloads) {
     let pos = 0;
     while (pos < data.length) {
       let avail = BLOCK - blockPos;
-      if (avail < HEAD) {           // 块尾不足一个头，填零
+      if (avail < HEAD) {           // 块尾不足一个头，填零 (Padding at the block tail when less than a header remains)
         out.push(new Uint8Array(avail));
         blockPos = 0;
         avail = BLOCK;
@@ -91,7 +91,7 @@ function versionEdit(comparator, logNumber, nextFile, lastSeq) {
   return concat(parts);
 }
 
-// entries: [{key, value}]（value 可为 Uint8Array 或字符串）
+// entries: [{key, value}]（value 可为 Uint8Array 或字符串） (entries: [{key, value}] (value may be a Uint8Array or a string))
 export function buildDb(entries, { comparator = 'leveldb.BytewiseComparator', chunk = 2000 } = {}) {
   if (!entries.length) throw new Error('没有可写入的键值');
   const batches = [];

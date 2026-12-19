@@ -1,9 +1,9 @@
-/* MC工具箱 · 账号
-   规则（与需求逐条对应）：
-   1. 注册时由服务器分配唯一 ID，五端共用同一个账号；ID 由 D1 主键保证不重复，客户端无法改
-   2. 不需要手机号和邮箱；注册完必须取昵称，昵称在五端唯一（数据库唯一索引，物理防重）
-   3. 生成 ID 那一步必须联网，离线直接拒绝；注册完成后本地记住，之后完全离线可用
-   4. 界面文案 33 种语言，缺哪种回退英文 */
+/* MC工具箱 · 账号 (MC Toolbox · Account)
+   Rules (one per requirement):
+   1. The server assigns a unique ID at registration and all five platforms share one account; the D1 primary key guarantees uniqueness and clients cannot change it
+   2. No phone number or email; a nickname must be chosen after registering and is unique across all five platforms (a database unique index prevents duplicates)
+   3. Generating the ID requires the network and is refused offline; once registered the account is kept locally and works fully offline
+   4. UI copy in 33 languages, falling back to English where missing */
 (function () {
   'use strict';
 
@@ -65,7 +65,7 @@
     return a[T[k]] != null ? a[T[k]] : UI.en_US[T[k]];
   }
 
-  /* ---------- 本地状态 ---------- */
+  /* ---------- 本地状态 ---------- (---------- local state ----------) */
   var ACC = null;
   try { ACC = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { ACC = null; }
   function syncRole() {
@@ -92,7 +92,7 @@
     return 'web';
   }
 
-  /* ---------- 网络 ---------- */
+  /* ---------- 网络 ---------- (---------- network ----------) */
   function api(path, body) {
     return new Promise(function (res, rej) {
       if (navigator.onLine === false) return rej({ code: 'offline' });
@@ -136,7 +136,7 @@
     return t('fail');
   }
 
-  /* ---------- 样式 ---------- */
+  /* ---------- 样式 ---------- (---------- styles ----------) */
   var CSS = [
     '#mctAcc{position:fixed;inset:0;z-index:9994;display:none;background:rgba(4,7,12,.72);backdrop-filter:blur(3px)}',
     '#mctAcc.on{display:flex;align-items:center;justify-content:center;padding:16px}',
@@ -181,9 +181,9 @@
     if (document.getElementById('mctAcc')) return;
     var st = h('style'); st.textContent = CSS; document.head.appendChild(st);
     root = h('div'); root.id = 'mctAcc';
-    // 文案已按 33 语言字典自行渲染，禁止两套翻译器再改一遍：
-    //   data-i18n-skip → 主程序 assets_app.js 的 TreeWalker（Di）跳过
-    //   data-noi18n   → js/i18n-fallback.js 兜底翻译层跳过
+    // 文案已按 33 语言字典自行渲染，禁止两套翻译器再改一遍： (All copy is already rendered from the 33-language dictionaries; no second translator may touch it:)
+    // data-i18n-skip → 主程序 assets_app.js 的 TreeWalker（Di）跳过 (data-i18n-skip -> skipped by the TreeWalker (Di) in assets_app.js)
+    // data-noi18n   → js/i18n-fallback.js 兜底翻译层跳过 (data-noi18n   -> skipped by the fallback layer in js/i18n-fallback.js)
     root.setAttribute('data-i18n-skip', '');
     root.setAttribute('data-noi18n', '1');
     root.addEventListener('click', function (e) { if (e.target === root) close(); });
@@ -200,7 +200,7 @@
   function render() {
     build();
     root.innerHTML = '';
-    // 阿拉伯语/希伯来语等从右向左书写，弹层内部整体镜像，避免混排错位
+    // 阿拉伯语/希伯来语等从右向左书写，弹层内部整体镜像，避免混排错位 (Right-to-left scripts such as Arabic and Hebrew: the whole overlay is mirrored so mixed lines do not misalign)
     root.dir = /^(ar|he|fa|ur)/i.test(lang()) ? 'rtl' : 'ltr';
     var box = h('div', 'box');
     root.appendChild(box);
@@ -364,7 +364,7 @@
     box.appendChild(h('p', 'note', t('bindTip')));
   }
 
-  /* ---------- 官方团队名单 ---------- */
+  /* ---------- 官方团队名单 ---------- (---------- official team list ----------) */
   var TEAM = null, teamLoading = false;
   function renderTeam(box) {
     var wrap = h('div', 'team');
@@ -391,7 +391,7 @@
     }).catch(function () { TEAM = []; }).then(function () { teamLoading = false; paint(); });
   }
 
-  /* ---------- 顶栏按钮 ---------- */
+  /* ---------- 顶栏按钮 ---------- (---------- top-bar buttons ----------) */
   function paintBtn() {
     var b = document.getElementById('btnAcc');
     if (!b) return;

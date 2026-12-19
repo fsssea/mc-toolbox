@@ -36,9 +36,9 @@
 
     const T = BNBT.T;
     const SECTOR = 4096;
-    /* 1.13 起才有 block 名调色板；再老的是数字 ID + 一张全局表，这里不猜 */
+    /* 1.13 起才有 block 名调色板；再老的是数字 ID + 一张全局表，这里不猜 (Block-name palettes exist only from 1.13; older saves use numeric IDs plus a global table, which is not guessed here) */
     const MIN_DATAVERSION = 1500;
-    /* 调色板项要带一个 version，基岩侧只是原样带着，不会用它做判断 */
+    /* 调色板项要带一个 version，基岩侧只是原样带着，不会用它做判断 (Palette entries carry a version; the Bedrock side keeps it verbatim and never uses it for decisions) */
     const BEDROCK_VERSION = 17825808;
 
     const DIMS = [
@@ -205,9 +205,9 @@
         return ChunkEdit.encode(decoded);
     }
 
-    /* 1.13–1.17 把调色板写成 ["minecraft:oak_log[axis=y]", ...] 的字符串，
-       1.18 起才是 {Name, Properties} 的 compound。写回时跟着这个区块原来的
-       风格走，免得往旧存档里塞新格式、游戏直接不认。 */
+    /* 1.13–1.17 把调色板写成 ["minecraft:oak_log[axis=y]", ...] 的字符串， (1.13-1.17 wrote the palette as strings like ["minecraft:oak_log[axis=y]", ...],)
+       Only from 1.18 is it a {Name, Properties} compound. Write-back follows the chunk's original
+       style so a new format is not pushed into an old save where the game rejects it. */
     function legacyEntryName(tag) {
         const name = BNBT.str(tag.v, 'name') || 'minecraft:air';
         const states = BNBT.child(tag.v, 'states');
@@ -342,7 +342,7 @@
 
     async function openJavaWorld(input, fileName, options) {
         const opts = options || {};
-        /* 调用方可能已经把 zip 拆过一遍（要先判断这是不是 Java 存档） */
+        /* 调用方可能已经把 zip 拆过一遍（要先判断这是不是 Java 存档） (The caller may have already unpacked the zip once (so first decide whether this is a Java save)) */
         const files = (input instanceof Map) ? input : await Zip.unzip(input);
         const rootDir = findRoot(files);
         if (rootDir === null) throw new Error('压缩包里没有 level.dat，不是 Java 存档');
@@ -356,7 +356,7 @@
             if (levelBytes[0] === 0x1f && levelBytes[1] === 0x8b) raw = await gzipDecode(levelBytes);
             levelTag = BNBT.read(raw);
             seed = javaSeed(levelTag);
-            /* DataVersion 在原版里放在 Data 下，个别工具导出的放在根上 */
+            /* DataVersion 在原版里放在 Data 下，个别工具导出的放在根上 (DataVersion lives under Data in vanilla; some tools export it at the root) */
             const dataTag = BNBT.child(levelTag.v, 'Data');
             version = BNBT.num(levelTag.v, 'DataVersion');
             if (version == null && dataTag && dataTag.t === T.COMPOUND) version = BNBT.num(dataTag.v, 'DataVersion');
@@ -364,7 +364,7 @@
                 const ln = BNBT.str(dataTag.v, 'LevelName');
                 if (ln) levelName = ln;
             }
-        } catch (e) { /* 单看 region 也能编辑，level.dat 坏了不算致命 */ }
+        } catch (e) { /*单看 region 也能编辑，level.dat 坏了不算致命 (region alone is editable, so a broken level.dat is not fatal) */ }
 
         if (version && version < MIN_DATAVERSION) {
             throw new Error('这是 1.12 及更早的存档（DataVersion ' + version + '），方块用数字 ID 存储，只能读不能改');
@@ -430,7 +430,7 @@
                         const index = sectionAt(sec);
                         const holder2 = sectionPalette(sec);
                         if (!holder2 || !holder2.palette) continue;
-                        /* 只有空气的段直接跳过，省掉 400 个区块 × 24 段的解码 */
+                        /* 只有空气的段直接跳过，省掉 400 个区块 × 24 段的解码 (Skip sections that are all air, saving the decoding of 400 chunks x 24 sections) */
                         if (holder2.palette.length === 1) {
                             const only = javaEntryToBedrockTag(holder2.palette[0]);
                             const nm = BNBT.str(only.v, 'name');
@@ -496,7 +496,7 @@
         return null;
     }
 
-    /* ---------------- save ---------------- */
+    /* ---------------- 保存 ---------------- (---------------- save ----------------) */
     async function buildJavaWorld(session) {
         if (!session.edited.size) throw new Error('没有要写的改动');
         const outFiles = new Map();
@@ -536,7 +536,7 @@
                 items.forEach(function (sec, idx) {
                     if (sec && sec.t === T.COMPOUND) indexOf.set(sectionAt(sec), idx);
                 });
-                /* 这个区块原来用什么写法，新段就跟着用什么写法 */
+                /* 这个区块原来用什么写法，新段就跟着用什么写法 (Whatever style the chunk used originally, the new section follows) */
                 const first = items.find(function (sec) { return sec && sec.t === T.COMPOUND; });
                 const style = (!first || BNBT.child(first.v, 'block_states')) ? 'block_states' : 'legacy';
                 item.bucket.forEach(function (bytes, sub) {

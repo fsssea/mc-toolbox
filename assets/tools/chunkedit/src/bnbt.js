@@ -63,8 +63,8 @@
                 const n = r.i32();
                 if (n < 0 || n > 1 << 24) throw new Error('NBT 列表长度非法');
                 const items = [];
-                /* 每个元素也包成 {t,n,v}，和 compound 里的字段、和基岩 palette 的
-                   形状保持一致，转换代码就不必两套读法 */
+                /* 每个元素也包成 {t,n,v}，和 compound 里的字段、和基岩 palette 的 (Every element is also wrapped as {t,n,v}, matching the fields inside a compound and the Bedrock palette's)
+                   keeping the shape identical means the conversion needs only one reader */
                 for (let i = 0; i < n; i++) items.push({ t: et, n: '', v: readPayload(r, et) });
                 return { et, items };
             }

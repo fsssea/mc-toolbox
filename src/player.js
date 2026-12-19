@@ -1,4 +1,4 @@
-// 玩家数据（~local_player）读写
+// 玩家数据（~local_player）读写 (Player data (~local_player) read/write)
 import { parseNBT, plainNBT, writeNBT } from './nbt.js';
 
 const C = (v) => ({ t: 10, v });
@@ -29,7 +29,7 @@ export function readPlayer(u8) {
   };
 }
 
-// 写回 Pos / 生命 / 经验 / 背包
+// 写回 Pos / 生命 / 经验 / 背包 (Write back Pos / health / experience / inventory)
 export function applyPlayerEdits(state, edits = {}) {
   const root = state.nbt.root.value;
   if (edits.pos) {
@@ -37,7 +37,7 @@ export function applyPlayerEdits(state, edits = {}) {
     root.Pos = L(5, pos.map(F));
   }
   if (edits.health !== undefined) {
-    const t = root.Health ? root.Health.t : 2;          // 保留原类型（Bedrock 里可能是 short 或 float）
+    const t = root.Health ? root.Health.t : 2;          // 保留原类型（Bedrock 里可能是 short 或 float） (Keep the original type (it may be short or float in Bedrock))
     const v = Math.max(0, Math.min(32767, Number(edits.health)));
     root.Health = t === 5 ? F(v) : Sh(Math.round(v));
   }
@@ -64,7 +64,7 @@ export function playerToBytes(state) {
   return writeNBT(state.nbt, true);
 }
 
-// 常用物品名（背包编辑下拉/校验用）
+// 常用物品名（背包编辑下拉/校验用） (Common item names (for the inventory dropdown and validation))
 export const ITEM_SUGGEST = [
   'minecraft:stone', 'minecraft:dirt', 'minecraft:oak_planks', 'minecraft:crafting_table',
   'minecraft:torch', 'minecraft:bread', 'minecraft:wheat_seeds', 'minecraft:emerald',

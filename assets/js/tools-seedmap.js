@@ -1,4 +1,4 @@
-/* 种子查询器：内嵌工具页浮层（结构与 js/tools-worldtext.js 同一套模式） */
+/* 种子查询器：内嵌工具页浮层（结构与 js/tools-worldtext.js 同一套模式） (Seed viewer: embedded tool page overlay (same pattern as js/tools-worldtext.js)) */
 (function () {
   if (window.mctOpenSeedMap) return;
   var z = 2147480100;

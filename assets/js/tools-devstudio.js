@@ -1,4 +1,4 @@
-/* 扩展工坊：内嵌工具页浮层（与 js/tools-seedmap.js 同一套模式） */
+/* 扩展工坊：内嵌工具页浮层（与 js/tools-seedmap.js 同一套模式） (Extension studio: embedded tool page overlay (same pattern as js/tools-seedmap.js)) */
 (function () {
   if (window.mctOpenDevStudio) return;
   var z = 2147480110;

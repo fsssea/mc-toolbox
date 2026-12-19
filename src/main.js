@@ -57,7 +57,7 @@ function bytesToBase64(u8) {
 function baseName(p) { return p.split('/').pop(); }
 function extOf(p) { const b = baseName(p); const i = b.lastIndexOf('.'); return i < 0 ? '' : b.slice(i); }
 
-// ---- 弹窗 ----
+// ---- 弹窗 ---- (---- modal ----)
 function ask(title, fields) {
   return new Promise((resolve) => {
     const box = $('modal'); const body = $('modalBody');
@@ -83,7 +83,7 @@ function ask(title, fields) {
   });
 }
 
-// ---- 打开文件 ----
+// ---- 打开文件 ---- (---- open file ----)
 async function openFile(file) {
   clearError();
   state.name = file.name; state.selected = null; state.level = null; state.structure = null; state.stats = null;
@@ -179,7 +179,7 @@ function setupArchive(forcedKind, label) {
 
 function classify(archive) {
   const paths = archive.paths();
-  // 只认顶层 level.dat / db 目录 / 根 CURRENT，避免把内嵌包的 CURRENT 当世界
+  // 只认顶层 level.dat / db 目录 / 根 CURRENT，避免把内嵌包的 CURRENT 当世界 (Only accept a top-level level.dat / db directory / root CURRENT, so an embedded pack's CURRENT is not mistaken for a world)
   const hasWorld = paths.some(p => p === 'level.dat')
     || paths.some(p => /^db\/(CURRENT|MANIFEST-[0-9]+|[0-9]+\.(ldb|log|sst))$/i.test(p))
     || paths.some(p => p === 'CURRENT');
@@ -207,7 +207,7 @@ function pickDefault() {
     || paths[0];
 }
 
-// ---- 树 ----
+// ---- 树 ---- (---- tree ----)
 function renderTree() {
   const tree = $('tree'); tree.innerHTML = '';
   if (!state.expanded) state.expanded = new Set();
@@ -228,7 +228,7 @@ function renderTree() {
     return;
   }
   const nodes = state.archive.tree();
-  // 只渲染展开层级内的节点；父目录直接从路径推，避免连续文件跨根目录时用到上一条的祖先
+  // 只渲染展开层级内的节点；父目录直接从路径推，避免连续文件跨根目录时用到上一条的祖先 (Render only nodes within the expanded levels; parent directories are derived from the path so consecutive files across roots do not reuse the previous entry's ancestors)
   const frag = document.createDocumentFragment();
   for (const n of nodes) {
     const parent = n.depth ? n.path.slice(0, n.path.lastIndexOf('/')) : null;
@@ -283,7 +283,7 @@ function openSubArchive(path) {
     renderTree();
     const first = pickDefault();
     if (first) selectPath(first);
-    // 返回按钮
+    // 返回按钮 (Back button)
     if (!document.getElementById('btnUp')) {
       const b = document.createElement('button');
       b.id = 'btnUp'; b.textContent = '返回上级包'; b.className = 'ghost';
@@ -324,7 +324,7 @@ function renderDir(path) {
   box.appendChild(list);
 }
 
-// ---- 编辑器 ----
+// ---- 编辑器 ---- (---- editor ----)
 function isDbPath(p) {
   return /(^|\/)db\/(CURRENT|MANIFEST-[0-9]+|[0-9]+\.(ldb|log|sst))$/i.test(p);
 }
@@ -359,7 +359,7 @@ function valuePreview(v) {
       const res = parseNBT(v, 0, true);
       const txt = JSON.stringify(plainNBT(res), null, 1);
       if (txt) return txt.length > 1600 ? txt.slice(0, 1600) + ' …' : txt;
-    } catch (e) { /* 落到十六进制 */ }
+    } catch (e) { /* fall back to hex */ }
   }
   let hex = '';
   for (let i = 0; i < Math.min(v.length, 64); i++) hex += v[i].toString(16).padStart(2, '0') + (i % 16 === 15 ? '\n' : ' ');
@@ -659,7 +659,7 @@ function levelDatForm() {
   return wrap;
 }
 
-// ---- 通用 NBT 编辑器 ----
+// ---- 通用 NBT 编辑器 ---- (---- generic NBT editor ----)
 const NBT_NAMES = { 1: 'Byte', 2: 'Short', 3: 'Int', 4: 'Long', 5: 'Float', 6: 'Double', 7: 'ByteArray', 8: 'String', 9: 'List', 10: 'Compound', 11: 'IntArray', 12: 'LongArray' };
 
 function parseNbtSafe(u8) {
@@ -779,7 +779,7 @@ function nbtRow(key, node, onDelete) {
   return el;
 }
 
-// ---- 结构视图 ----
+// ---- 结构视图 ---- (---- structure view ----)
 function parseJsonLoose(text) {
   let t = String(text).replace(/^\uFEFF/, '');
   t = t.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -817,7 +817,7 @@ function buildTexIndex() {
           log('材质清单 ' + p + '：' + Object.keys(j.texture_data || {}).length + ' 条');
         } catch (e) { log('材质清单解析失败 ' + p + '：' + e.message); }
       }
-    } catch (e) { /* 无归档 */ }
+    } catch (e) { /* no archive */ }
   };
   if (state.archive) scan(state.archive, false);
   for (const pack of (state.texPacks || [])) scan(pack, false);
@@ -858,7 +858,7 @@ function structColor(name) {
   return 'hsl(' + h + ',48%,48%)';
 }
 
-// ---- .mcstructure 多视图 ----
+// ---- .mcstructure 多视图 ---- (---- .mcstructure multi-view ----)
 const ST_PAGE_SIZE = 4096;
 const ST_MODE_LABELS = {
   visual: '切片',
@@ -1319,7 +1319,7 @@ async function exportArchive() {
   log('打包完成，大小 ' + bytes.length + ' 字节');
 }
 
-// ---- 世界统计 ----
+// ---- 世界统计 ---- (---- world statistics ----)
 async function runStats() {
   if (!state.archive) return showError('先打开 .mcworld / .mctemplate');
   if (state.stats && !state.statsDirty) { renderStats(state.stats); log('用缓存的统计结果（内容有改动会自动重算）'); return; }
@@ -1367,7 +1367,7 @@ function renderStats(r) {
     <table><tbody>${Object.entries(r.entitiesByType || {}).map(([k, v]) => `<tr><td>${entName(k)}</td><td>${fmt(v)}</td></tr>`).join('')}</tbody></table>`;
 }
 
-// ---- 一键汉化 ----
+// ---- 一键汉化 ---- (---- one-click localisation ----)
 async function runLocalize() {
   if (!state.archive) return showError('先打开一个 .mcpack / .mcaddon / .mcworld');
   clearError();
@@ -1380,7 +1380,7 @@ async function runLocalize() {
     if (/\.json$/i.test(p) && /(^|\/)ui\//.test(p)) ui += localizeUiJson(state.archive, p);
   }
   for (const r of reports) {
-    if (r.status === 'no-lang') log(`· ${r.pack}：没有 texts/*.lang，跳过`);
+    if (r.status === 'no-lang') log(`· ${r.pack}：没有 texts/* .lang, skipped`);
     else if (r.status === 'error') log(`· ${r.pack}：子包解析失败（${r.note || '未知错误'}）`);
     else if (r.status === 'already-zh') log(`· ${r.pack}：${r.where} 里已有中文，按规则不重复汉化`);
     else log(`· ${r.pack}：已生成 ${r.file}，翻译 ${r.translated} 条`);
@@ -1392,7 +1392,7 @@ async function runLocalize() {
   renderTree();
 }
 
-// ---- 译名修正（用户自填，本机保存，不内置纠错表）----
+// ---- 译名修正（用户自填，本机保存，不内置纠错表）---- (---- name corrections (user-supplied, saved locally, no built-in correction table) ----)
 function openNameFix() {
   const box = $('modal'), body = $('modalBody');
   body.innerHTML = `<h3>译名修正</h3>
@@ -1411,7 +1411,7 @@ function openNameFix() {
   };
 }
 
-// ---- 世界观看 ----
+// ---- 世界观看 ---- (---- world view ----)
 async function dbFiles() {
   const paths = state.archive.paths().filter(p => /(^|\/)(CURRENT|MANIFEST-[0-9]+|[0-9]+\.(ldb|log|sst))$/.test(p));
   return paths.map(p => { const b = state.archive.getBytes(p); return { path: p, name: baseName(p), arrayBuffer: async () => b, data: b }; });
@@ -1602,7 +1602,7 @@ async function runMap() {
   } catch (e) { console.error(e); showError(e.message); }
 }
 
-// ---- 玩家数据 ----
+// ---- 玩家数据 ---- (---- player data ----)
 async function runPlayer() {
   if (!state.archive) return showError('先打开 .mcworld / .mctemplate');
   try {
@@ -1649,7 +1649,7 @@ async function runPlayer() {
   } catch (e) { console.error(e); showError(e.message); }
 }
 
-// ---- 背包槽位调整（3.0.4）----
+// ---- 背包槽位调整（3.0.4）---- (---- inventory slot adjustment (3.0.4) ----)
 async function openInventorySlots() {
   if (!state.archive) return showError('先打开 .mcworld / .mctemplate');
   try {
@@ -1698,7 +1698,7 @@ async function openInventorySlots() {
   } catch (e) { console.error(e); showError(e.message); }
 }
 
-// ---- 成书内容编辑（3.0.3）----
+// ---- 成书内容编辑（3.0.3）---- (---- written book editing (3.0.3) ----)
 async function openBooks() {
   if (!state.archive) return showError('先打开 .mcworld / .mctemplate');
   try {
@@ -1762,13 +1762,13 @@ async function openBooks() {
   } catch (e) { console.error(e); showError(e.message); }
 }
 
-// ---- 语法高亮 ----
+// ---- 语法高亮 ---- (---- syntax highlighting ----)
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
 function highlight(code, lang) {
   let s = esc(code);
   if (lang === 'json') {
-    s = s.replace(/(&quot;|")?(\\?[^"\n]*?)(&quot;|")?\s*:/g, (m) => m); // 保留结构，下面统一处理
+    s = s.replace(/(&quot;|")?(\\?[^"\n]*?)(&quot;|")?\s*:/g, (m) => m); // keep the structure; handled uniformly below
     s = s.replace(/(&quot;[^&]*?&quot;)(\s*:)/g, '<span class="tk-key">$1</span>$2');
     s = s.replace(/:\s*(&quot;.*?&quot;)/g, ': <span class="tk-str">$1</span>');
     s = s.replace(/\b(true|false|null)\b/g, '<span class="tk-kw">$1</span>');
@@ -1808,14 +1808,14 @@ function codeEditor(path, text, truncated) {
   return { wrap, ta, paint };
 }
 
-// 新建类按钮只在“还没打开任何包”的首页出现，存档编辑页不显示
+// 新建类按钮只在“还没打开任何包”的首页出现，存档编辑页不显示 (The "new" buttons only appear on the home screen before any pack is open, not on the save editing page)
 function syncNewButtons() {
   const show = !state.archive;
   const box = $('newPackRow');
   if (box) box.style.display = show ? 'flex' : 'none';
 }
 
-// ---- 创作工坊 ----
+// ---- 创作工坊 ---- (---- creative studio ----)
 function openCreator() {
   const body = $('modalBody');
   const items = [
@@ -1974,12 +1974,12 @@ async function creatorUuid() {
   document.getElementById('uuClose').onclick = () => { $('modal').style.display = 'none'; };
 }
 
-// ---- 附加包制作器（重置版入口）----
+// ---- 附加包制作器（重置版入口）---- (---- add-on maker (rebuild entry) ----)
 function openMaker() {
   openMakerStudio({ state, Archive, setupArchive, log, $ });
 }
 
-// ---- 附加包制作器 / 贴图生成 / 代码高亮（2.5.0）----
+// ---- 附加包制作器 / 贴图生成 / 代码高亮（2.5.0）---- (---- add-on maker / texture generation / code highlighting (2.5.0) ----)
 function rng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -1998,7 +1998,7 @@ function canvasBytes(cv) {
   return out;
 }
 
-// 程序化贴图：16/32/64/128 均可，风格为像素噪点 + 结构线
+// 程序化贴图：16/32/64/128 均可，风格为像素噪点 + 结构线 (Procedural textures: 16/32/64/128 all supported, in a pixel-noise plus structural-line style)
 function drawTexture(cv, size, style, color) {
   cv.width = size; cv.height = size;
   const ctx = cv.getContext('2d');
@@ -2064,7 +2064,7 @@ function drawTexture(cv, size, style, color) {
   return cv;
 }
 
-// 实体立绘（正视图），尺寸 64 或 128，不是官方 UV 皮肤
+// 实体立绘（正视图），尺寸 64 或 128，不是官方 UV 皮肤 (Entity portrait (front view), 64 or 128 pixels, not an official UV skin)
 function drawEntityPortrait(cv, size, color) {
   cv.width = size; cv.height = size;
   const ctx = cv.getContext('2d');
@@ -2072,18 +2072,18 @@ function drawEntityPortrait(cv, size, color) {
   const U = size / 16;
   const rect = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x * U, y * U, w * U, h * U); };
   ctx.clearRect(0, 0, size, size);
-  rect(5, 2, 6, 5, `rgb(${r},${g},${b})`);            // 头
-  rect(6, 4, 1, 1, '#111'); rect(9, 4, 1, 1, '#111'); // 眼
-  rect(7, 5.6, 2, 0.8, '#3a2b2b');                     // 嘴
-  rect(5.5, 7, 5, 4, `rgb(${Math.max(0, r - 25)},${Math.max(0, g - 20)},${Math.max(0, b - 25)})`); // 身
-  rect(4, 7.4, 1.2, 3, `rgb(${r},${g},${b})`);         // 左臂
-  rect(10.8, 7.4, 1.2, 3, `rgb(${r},${g},${b})`);      // 右臂
+  rect(5, 2, 6, 5, `rgb(${r},${g},${b})`);            // 头 (Head)
+  rect(6, 4, 1, 1, '#111'); rect(9, 4, 1, 1, '#111'); // 眼 (Eyes)
+  rect(7, 5.6, 2, 0.8, '#3a2b2b');                     // 嘴 (Mouth)
+  rect(5.5, 7, 5, 4, `rgb(${Math.max(0, r - 25)},${Math.max(0, g - 20)},${Math.max(0, b - 25)})`); // 身 (Body)
+  rect(4, 7.4, 1.2, 3, `rgb(${r},${g},${b})`);         // 左臂 (Left arm)
+  rect(10.8, 7.4, 1.2, 3, `rgb(${r},${g},${b})`);      // 右臂 (Right arm)
   rect(5.8, 11, 1.6, 3, `rgb(${Math.max(0, r - 40)},${Math.max(0, g - 35)},${Math.max(0, b - 35)})`);
   rect(8.6, 11, 1.6, 3, `rgb(${Math.max(0, r - 40)},${Math.max(0, g - 35)},${Math.max(0, b - 35)})`);
   return cv;
 }
 
-// 在线 UUID：多个接口尝试，失败回退本地 v4
+// 在线 UUID：多个接口尝试，失败回退本地 v4 (Online UUID: several endpoints tried, falling back to a local v4)
 async function makeUuid() {
   const urls = ['https://www.uuidgenerator.net/api/version4', 'https://api.uuid4.org/v4', 'https://uuidgen.org/api/v4'];
   for (const u of urls) {
@@ -2093,7 +2093,7 @@ async function makeUuid() {
       const txt = (await res.text()).trim();
       const m = txt.match(/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i);
       if (m) return { uuid: m[0].toLowerCase(), online: true };
-    } catch (e) { /* 下一个 */ }
+    } catch (e) { /* next one */ }
   }
   if (crypto && crypto.randomUUID) return { uuid: crypto.randomUUID(), online: false };
   let out = '';
@@ -2153,7 +2153,7 @@ function openPackStudio() {
         files.bp.push({ path: bp + '/scripts/main.js', data: new TextEncoder().encode(
 `import { world, system } from '@minecraft/server';
 
-// 自动生成：玩家进服欢迎 + 每秒报时
+// 自动生成：玩家进服欢迎 + 每秒报时 (Auto-generated: welcome the player on join plus a time announcement every second)
 world.afterEvents.playerSpawn.subscribe((ev) => {
   if (!ev.initialSpawn) return;
   ev.player.sendMessage('§a欢迎来到服务器！');
@@ -2179,7 +2179,7 @@ world.afterEvents.playerSpawn.subscribe((ev: PlayerSpawnAfterEvent): void => { i
 import json, pathlib
 root = pathlib.Path(__file__).resolve().parents[1]
 print('包目录:', root)
-# 示例：列出所有 JSON
+# Example: list every JSON file
 for p in root.rglob('*.json'):
     print(p)
 `) });
@@ -2261,7 +2261,7 @@ function openTextureStudio() {
   };
 }
 
-// ---- 更多工具（2.4.0）----
+// ---- 更多工具（2.4.0）---- (---- more tools (2.4.0) ----)
 function openTools() {
   const body = $('modalBody');
   const items = [
@@ -2544,7 +2544,7 @@ function openStudio() {
   document.getElementById('stSnip').onclick = toolSnippets;
 }
 
-// ---- 初始化 ----
+// ---- 初始化 ---- (---- initialisation ----)
 function init() {
   initDisplay();
   initShortcuts();
@@ -2565,7 +2565,7 @@ function init() {
   $('fileInput').addEventListener('change', async () => {
     const input = $('fileInput');
     const fs = [...input.files];
-    input.value = '';               // 允许再次选择同一个文件
+    input.value = '';               // 允许再次选择同一个文件 (Allow picking the same file again)
     if (!fs.length) return;
     if (fs.length === 1) return openFile(fs[0]);
     await openMultiple(fs);

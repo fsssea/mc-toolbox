@@ -1,4 +1,4 @@
-// 5.0.1 大屏 / 投屏全屏适配
+// 5.0.1 大屏 / 投屏全屏适配 (5.0.1 large-screen / casting fullscreen adaptation)
 const $ = (id) => document.getElementById(id);
 
 export function isBig() {
@@ -26,7 +26,7 @@ export function enterImmersive(on) {
 }
 
 export function initDisplay() {
-  // 大屏自动布局：PC、电视、桌面模式、横屏平板
+  // 大屏自动布局：PC、电视、桌面模式、横屏平板 (Automatic large-screen layout: PC, TV, desktop mode, landscape tablet)
   let big = isBig();
   try { const saved = localStorage.getItem('mcbeBig'); if (saved !== null) big = saved === '1' ? true : (isBig() && saved !== '0'); } catch (e) { }
   applyBig(big);
@@ -51,7 +51,7 @@ export function initDisplay() {
     enterImmersive(immersive);
   });
 
-  // 双击标题切换全屏，方便电视遥控/桌面快捷操作
+  // 双击标题切换全屏，方便电视遥控/桌面快捷操作 (Double-click the title to toggle fullscreen, convenient for TV remotes and desktop shortcuts)
   const h1 = document.querySelector('header h1');
   if (h1) h1.addEventListener('dblclick', () => enterImmersive(!document.body.classList.contains('immersive')));
 }

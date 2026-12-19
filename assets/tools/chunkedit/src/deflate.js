@@ -32,7 +32,7 @@
             try {
                 return await native(bytes, k);
             } catch (e) {
-                /* 老 WebView 不认 'deflate' → 交给 fflate */
+                /* 老 WebView 不认 'deflate' → 交给 fflate (Old WebViews do not accept 'deflate' -> hand it to fflate) */
             }
         }
         return pureJs(bytes, k);

@@ -1,7 +1,7 @@
 /*!
- * MC工具箱 原版名称表 · ar_SA
- * 来源：官方语言文件（Mojang/bedrock-samples，Java 官方 lang（该语言基岩版未提供））
- * 键：与 lang/vanilla/ids.js 的 ID 一一对应（1907 条）
+ * MC Toolbox vanilla name table · ar_SA
+ * Source: official language files (Mojang/bedrock-samples; official Java lang where Bedrock does not ship the language)
+ * Keys: one-to-one with the IDs in lang/vanilla/ids.js (1907 entries)
  */
 (function () {
   var N = (window.MCBE_VANILLA_NAMES = window.MCBE_VANILLA_NAMES || {});

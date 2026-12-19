@@ -1,4 +1,4 @@
-/* MC工具箱内嵌主题：仅覆盖颜色，不改结构与字号。 */
+/* MC工具箱内嵌主题：仅覆盖颜色，不改结构与字号。 (MC Toolbox embedded theme: colours only, no structural or font changes.) */
 :root {
     color-scheme: dark;
     --ink: #e8ecf5;

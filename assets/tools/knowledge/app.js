@@ -1,11 +1,11 @@
-/* 原版知识讲解专区 · 主题驱动
- * 主题：指令知识 / 食物讲解，每个主题都有 Java 与基岩两套数据，顶部切版本，分类做筛选。
- * 纯静态数据 + 前端搜索，不联网。 */
+/* 原版知识讲解专区 · 主题驱动 (Vanilla knowledge zone · topic driven)
+ * Topics: command knowledge / food, each with Java and Bedrock data sets, a version switch at the top and category filters.
+ * Static data plus client-side search, no network. */
 (function () {
   'use strict';
   const $ = function (id) { return document.getElementById(id); };
 
-  /* 主题定义：unit 用来拼「83 条指令」「44 种食物」 */
+  /* 主题定义：unit 用来拼「83 条指令」「44 种食物」 (Topic definition: unit builds "83 commands" and "44 foods") */
   const TOPICS = {
     cmd: { key: 'cmd', label: '指令知识', unit: '条指令', tip: '点一条指令展开，能看到完整语法、每个参数的意思和示例。语法块可以直接点复制。' },
     food: { key: 'food', label: '食物讲解', unit: '种食物', tip: '点一种食物展开，能看到饥饿值、饱和度、怎么拿到、吃下去有什么效果，以及要注意的坑。' },
@@ -35,7 +35,7 @@
       .replace(/"/g, '&quot;');
   }
 
-  /* 语法着色：/命令名 蓝色，<必填> 橙色，[可选] 灰色 */
+  /* 语法着色：/命令名 蓝色，<必填> 橙色，[可选] 灰色 (Syntax colouring: /command name in blue, <required> orange, [optional] grey) */
   function paint(syntax) {
     return esc(syntax)
       .replace(/^(\/[\w-]+)/, '<i class="c-name">$1</i>')
@@ -43,9 +43,9 @@
       .replace(/(\[[^\]]*?\])/g, '<i class="c-opt">$1</i>');
   }
 
-  /* ---------- 两种条目统一成同一形状 ---------- */
+  /* ---------- 两种条目统一成同一形状 ---------- (---------- both entry kinds share one shape ----------) */
   function norm(item) {
-    if (state.topic === 'gear') return item; /* 装备数据本身就是对象 */
+    if (state.topic === 'gear') return item; /* 装备数据本身就是对象 (Equipment data is an object itself) */
     if (state.topic === 'food') {
       return {
         n: item[0], en: item[1], c: item[2], v: '',
@@ -83,7 +83,7 @@
     return hay.join(' ').toLowerCase().indexOf(q) >= 0;
   }
 
-  /* 饥饿值画成小方块：一格 = 2 点，最多 10 格 */
+  /* 饥饿值画成小方块：一格 = 2 点，最多 10 格 (Hunger drawn as small blocks: one unit = 2 points, at most 10 units) */
   function hungerBar(points) {
     const total = 10;
     const on = Math.max(0, Math.min(total, Math.round((points || 0) / 2)));
@@ -92,7 +92,7 @@
     return html + '</span>';
   }
 
-  /* 原版图标：从官方资源包的开源镜像按需加载，本地不存图 */
+  /* 原版图标：从官方资源包的开源镜像按需加载，本地不存图 (Vanilla icons: loaded on demand from the open-source mirror of the official resource pack; no images stored locally) */
   function icon(item) {
     if (!window.MCTIcon || state.topic === 'cmd') return '';
     return window.MCTIcon.html(item.en, item.n);
@@ -159,7 +159,7 @@
       '</div>' + body + '</div>';
   }
 
-  /* 武器与装备卡片：收起看关键数值，展开看全表 + 附魔 + 讲解 */
+  /* 武器与装备卡片：收起看关键数值，展开看全表 + 附魔 + 讲解 (Weapon and equipment cards: collapsed shows key stats, expanded shows the whole table plus enchantments and notes) */
   function gearCard(item) {
     const key = state.topic + ':' + state.ver + ':' + item.n;
     const open = state.open.has(key);
@@ -327,7 +327,7 @@
     ta.style.opacity = '0';
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand('copy'); done(); } catch (e) { /* 复制不了就算了 */ }
+    try { document.execCommand('copy'); done(); } catch (e) { /*复制不了就算了 (cannot copy, never mind) */ }
     ta.remove();
   }
 

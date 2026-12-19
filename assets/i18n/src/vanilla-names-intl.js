@@ -1,8 +1,8 @@
 // @ts-nocheck
 /**
- * 原版物品 / 方块 / 生物 / 附魔名的其他语言：全部取自官方语言文件
- * （Mojang/bedrock-samples；基岩版未提供的 6 种语言用官方 Java 语言文件）。
- * 与 VANILLA.en 的键顺序一一对应，1.2.9.2 起覆盖 33 种界面语言，不使用在线翻译。
+ * Other-language names for vanilla items / blocks / mobs / enchantments: all taken from the official language files
+ * (Mojang/bedrock-samples; the 6 languages Bedrock does not ship use the official Java language files).
+ * Correspond one-to-one with the key order of VANILLA.en; 33 UI languages since 1.2.9.2, never machine-translated.
  */
 (function (NS) {
     const V = NS.VANILLA;

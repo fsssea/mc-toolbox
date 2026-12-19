@@ -1,6 +1,6 @@
 /* ================================================================
- *  界面语言（网页界面；处理日志由 log-i18n.js 按界面语言翻译）
- *  用法：NS.UI.t('key', 参数1, 参数2…)；HTML 用 data-i18n / data-i18n-ph / data-i18n-title
+ * UI language (the web UI; log processing is translated by log-i18n.js according to the UI language)
+ * Usage: NS.UI.t('key', arg1, arg2...); in HTML use data-i18n / data-i18n-ph / data-i18n-title
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -22,7 +22,7 @@
             drop_addon: '点击上传 .mcaddon / .mcpack / .zip', drop_world: '点击上传 .mcworld / .mctemplate / .mcstructure', drop_hint: '或拖拽文件到此处',
             options: '处理选项', opt_source: '原文语言', opt_auto: '自动识别', opt_targets: '生成语言文件（逗号分隔）',
             opt_langfields: '脚本自带翻译字段（留空自动识别；off 关闭；手动：s=en_US, v=vi_VN；按文件：dialogue_es.js:v=es_ES）', opt_langfields_ph: '自动识别',
-            opt_scripts: '处理脚本（scripts/*.js）', opt_runtime: '注入运行时翻译（变量、对象表等动态文本）',
+            opt_scripts: '处理脚本（scripts/* .js)', opt_runtime: 'inject the runtime translation layer (dynamic text from variables, data tables, ...)',
             opt_say: 'say / tell / me 命令', say_tellraw: '转为 tellraw（聊天栏，保留 [发送者] 前缀）', say_titleraw: '转为 titleraw（屏幕中央标题）',
             say_actionbar: '转为 titleraw（物品栏上方）', say_keep: '不转换（只列入报告）',
             opt_junk: '删除语言文件里从模板复制来的无效条目（别的包的刷怪蛋名、实体名等，包里用不到）', opt_hidden: '提取创造物品栏里不显示的物品 / 方块、刷怪蛋和弹射物名称（多为技术用途，默认不提取）', opt_cbname: '列出命令方块名称（需人工翻译；作者常用来标记用途，默认不列）', opt_split: '多行文本拆成多个键（默认一段一个键，换行写作 \\n）',
@@ -63,7 +63,7 @@
             drop_addon: '點擊上傳 .mcaddon / .mcpack / .zip', drop_world: '點擊上傳 .mcworld / .mctemplate / .mcstructure', drop_hint: '或拖曳檔案到此處',
             options: '處理選項', opt_source: '原文語言', opt_auto: '自動辨識', opt_targets: '產生語言檔（逗號分隔）',
             opt_langfields: '腳本自帶翻譯欄位（留空自動辨識；off 關閉；手動：s=en_US, v=vi_VN；依檔案：dialogue_es.js:v=es_ES）', opt_langfields_ph: '自動辨識',
-            opt_scripts: '處理腳本（scripts/*.js）', opt_runtime: '注入執行期翻譯（變數、物件表等動態文字）',
+            opt_scripts: '處理腳本（scripts/* .js)', opt_runtime: 'inject the runtime translation layer (dynamic text from variables, data tables, ...)',
             opt_say: 'say / tell / me 指令', say_tellraw: '轉為 tellraw（聊天欄，保留 [發送者] 前綴）', say_titleraw: '轉為 titleraw（螢幕中央標題）',
             say_actionbar: '轉為 titleraw（物品欄上方）', say_keep: '不轉換（只列入報告）',
             opt_junk: '刪除語言檔裡從範本複製來的無效條目（其他包的生怪蛋名、實體名等，包裡用不到）', opt_hidden: '提取創造物品欄裡不顯示的物品 / 方塊、生怪蛋和投射物名稱（多為技術用途，預設不提取）', opt_cbname: '列出指令方塊名稱（需人工翻譯；作者常用來標記用途，預設不列）', opt_split: '多行文字拆成多個鍵（預設一段一個鍵，換行寫作 \\n）',
@@ -145,7 +145,7 @@
             drop_addon: 'クリックして .mcaddon / .mcpack / .zip をアップロード', drop_world: 'クリックして .mcworld / .mctemplate / .mcstructure をアップロード', drop_hint: 'またはファイルをここにドラッグ',
             options: 'オプション', opt_source: '原文の言語', opt_auto: '自動判定', opt_targets: '作成する言語ファイル（カンマ区切り）',
             opt_langfields: 'スクリプト内の翻訳フィールド（空欄で自動；off で無効；手動：s=en_US, v=vi_VN；ファイル別：dialogue_es.js:v=es_ES）', opt_langfields_ph: '自動判定',
-            opt_scripts: 'スクリプトを処理（scripts/*.js）', opt_runtime: '実行時翻訳を挿入（変数やデータ表などの動的テキスト）',
+            opt_scripts: 'スクリプトを処理（scripts/* .js)', opt_runtime: 'inject the runtime translation layer (dynamic text from variables, data tables, ...)',
             opt_say: 'say / tell / me コマンド', say_tellraw: 'tellraw に変換（チャット、[送信者] を維持）', say_titleraw: 'titleraw に変換（画面中央のタイトル）',
             say_actionbar: 'titleraw に変換（ホットバーの上）', say_keep: '変換しない（レポートのみ）',
             opt_junk: 'テンプレートから残った無効な言語エントリを削除（他パックのスポーンエッグ名・エンティティ名など、このパックで使われないもの）', opt_hidden: 'クリエイティブインベントリに表示されないアイテム / ブロック・スポーンエッグ・投射物の名前も抽出（技術用が多いため既定ではオフ）', opt_cbname: 'コマンドブロック名を手動翻訳に含める（作者のメモ用途が多いため既定ではオフ）', opt_split: '複数行テキストを行ごとのキーに分割（既定は 1 キー、改行は \\n）',
@@ -262,7 +262,7 @@
 
     const KEY = 'addon-i18n.uiLang';
     const pick = () => {
-        try { const s = localStorage.getItem(KEY); if (s && D[s]) return s; } catch (e) { /* 无存储 */ }
+        try { const s = localStorage.getItem(KEY); if (s && D[s]) return s; } catch (e) { /*无存储 (no storage) */ }
         const nav = String((root.navigator && (root.navigator.language || '')) || '').toLowerCase();
         if (/^zh-(tw|hk|mo|hant)/.test(nav)) return 'zh_TW';
         if (nav.startsWith('zh')) return 'zh_CN';
@@ -283,12 +283,12 @@
         set(lang) {
             if (!D[lang]) return;
             UI.lang = lang;
-            try { localStorage.setItem(KEY, lang); } catch (e) { /* 无存储 */ }
+            try { localStorage.setItem(KEY, lang); } catch (e) { /*无存储 (no storage) */ }
             UI.apply();
             for (const f of UI.listeners) try { f(lang); } catch (e) { console.error(e); }
         },
         onChange(f) { UI.listeners.push(f); },
-        /** 应用到页面上带 data-i18n 的元素 */
+        /* * 应用到页面上带 data-i18n 的元素 (* Apply to elements carrying data-i18n on the page) */
         apply(rootEl = root.document) {
             if (!rootEl) return;
             const doc = root.document;

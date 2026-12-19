@@ -1,4 +1,4 @@
-/* MC工具箱 6.0.0 独立模块 2：脚本体检器 */
+/* MC工具箱 6.0.0 独立模块 2：脚本体检器 (MC Toolbox 6.0.0 standalone module 2: script checker) */
 (function () {
   'use strict';
   if (window.__mcScriptInspectorLoaded) return;
@@ -138,7 +138,7 @@
       issues.push({ lv: lv, msg: msg, line: idx == null ? 0 : lineAt(text, idx) });
     };
 
-    // 1. 语法
+    // 1. 语法 (1. Syntax)
     try {
       new Function(stripImports(text) + '\n//# sourceURL=inspect.js');
     } catch (e) {
@@ -158,11 +158,11 @@
       push('warn', '使用了 world/system，但没有从 @minecraft/server 导入', text.search(/\bworld\.|\bsystem\./));
     }
     if ((impServer || impUi) && !/manifest\.json/.test(text)) {
-      // 仅在文本里出现依赖声明时才提示
+      // 仅在文本里出现依赖声明时才提示 (Only warn when the text actually contains a dependency declaration)
       if (/dependencies/.test(text)) push('note', 'manifest 依赖需写在 manifest.json，脚本文件里不会生效', text.search(/dependencies/));
     }
 
-    // 3. 事件名
+    // 3. 事件名 (3. Event names)
     var evRe = /(?:afterEvents|beforeEvents)\.([A-Za-z_$][\w$]*)/g;
     var seen = {};
     var m;
@@ -175,7 +175,7 @@
       seen[name] = 1;
     }
 
-    // 4. 方法名
+    // 4. 方法名 (4. Method names)
     var callRe = /\b(world|system|player|dimension|block|entity|itemStack|container|blockPermutation)\.([A-Za-z_$][\w$]*)/g;
     while ((m = callRe.exec(text))) {
       var obj = m[1], fn = m[2];
@@ -191,28 +191,28 @@
       if (KNOWN_COMPONENTS.indexOf(m[1]) < 0) push('warn', '未知组件名 “' + m[1] + '”，可能取不到组件', m.index);
     }
 
-    // 6. 死循环
+    // 6. 死循环 (6. Infinite loops)
     var loopRe = /while\s*\(\s*true\s*\)|for\s*\(\s*;\s*;\s*\)/g;
     while ((m = loopRe.exec(text))) {
       var rest = text.slice(m.index, m.index + 600);
       if (!/\bbreak\b|\breturn\b/.test(rest)) push('err', '检测到没有 break/return 的死循环，可能卡死游戏或模拟器', m.index);
     }
 
-    // 7. 长行 / 制表符 / CRLF
+    // 7. 长行 / 制表符 / CRLF (7. Long lines / tabs / CRLF)
     lines.forEach(function (ln, i) {
       if (ln.length > 200) push('note', '第 ' + (i + 1) + ' 行过长（' + ln.length + ' 字符），建议换行', null);
     });
     if (text.indexOf('\t') >= 0) push('note', '使用了 Tab 缩进，混用空格会导致对齐混乱', text.indexOf('\t'));
     if (text.indexOf('\r\n') >= 0) push('note', '文件是 CRLF 换行，跨平台编辑时可能被改写', text.indexOf('\r\n'));
 
-    // 8. 常见风险
+    // 8. 常见风险 (8. Common risks)
     if (/setInterval\s*\(/.test(text)) push('warn', '浏览器式 setInterval 在基岩脚本里不存在，请用 system.runInterval', text.search(/setInterval\s*\(/));
     if (/setTimeout\s*\(/.test(text)) push('warn', '浏览器式 setTimeout 在基岩脚本里不存在，请用 system.runTimeout', text.search(/setTimeout\s*\(/));
     if (/document\.|window\./.test(text)) push('err', '脚本里使用了浏览器 DOM，基岩运行环境没有 document/window', text.search(/document\.|window\./));
     if (/require\s*\(/.test(text)) push('warn', '不支持 CommonJS require，请使用 import', text.search(/require\s*\(/));
     if (/\.then\s*\(/.test(text) && /\.show\s*\(/.test(text)) push('note', '表单优先用 await，注意所在函数必须是 async', text.search(/\.then\s*\(/));
 
-    // 9. 结构统计
+    // 9. 结构统计 (9. Structure statistics)
     var stats = {
       lines: lines.length,
       funcs: (text.match(/function\s+[A-Za-z_$]|=>/g) || []).length,

@@ -1,4 +1,4 @@
-/* MC工具箱 · 非拉丁文字的语言：西里尔、希腊、阿拉伯、希伯来、天城文、泰文、谚文、假名/汉字 */
+/* MC工具箱 · 非拉丁文字的语言：西里尔、希腊、阿拉伯、希伯来、天城文、泰文、谚文、假名/汉字 (MC Toolbox · non-Latin scripts: Cyrillic, Greek, Arabic, Hebrew, Devanagari, Thai, Hangul, kana/kanji) */
 (function (global) {
   'use strict';
   var G = global.MCTTS_G2P, CORE = global.MCTTS_CORE, PH = CORE.PH;
@@ -6,7 +6,7 @@
   function toks(s) { var a = [], p = String(s || '').split(/\s+/); for (var i = 0; i < p.length; i++) if (p[i]) a.push({ p: p[i] }); return a; }
   function isV(t) { var d = PH[t.p]; return d && d.t === 'v'; }
 
-  /* ---------------- 西里尔 ---------------- */
+  /* ---------------- 西里尔 ---------------- (---------------- Cyrillic ----------------) */
   var CYR_COMMON = {
     'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'je', 'ё': 'jo', 'ж': 'Z', 'з': 'z',
     'и': 'i', 'й': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r',
@@ -23,7 +23,7 @@
         if (map[c] === '') continue;
         t = t.concat(toks(map[c]));
       } else {
-        // 拉丁字母或数字混排：交给配置的处理
+        // 拉丁字母或数字混排：交给配置的处理 (Mixed Latin letters or digits: handed to the configured rules)
         if (/[a-z0-9]/.test(c)) t = t.concat(G.L.en_US ? G.transcribeWord(c, 'en_US') : []);
       }
     }
@@ -31,13 +31,13 @@
   }
 
   function ruPost(t) {
-    // 词尾浊辅音清化
+    // 词尾浊辅音清化 (Final voiced consonants devoice)
     var dev = { b: 'p', v: 'f', g: 'k', d: 't', Z: 'S', z: 's' };
     var last = t.length - 1;
     while (last >= 0 && !isV(t[last])) last--;
     if (last < 0) last = 0;
     for (var i = t.length - 1; i > last; i--) if (dev[t[i].p]) t[i].p = dev[t[i].p];
-    // 重音：默认倒数第二音节；非重读 о → a，е → i
+    // 重音：默认倒数第二音节；非重读 о → a，е → i (Stress: penultimate syllable by default; unstressed о -> a, е -> i)
     G.stressFromEnd(t, 1);
     for (var j = 0; j < t.length; j++) {
       if (!isV(t[j])) continue;
@@ -91,7 +91,7 @@
     }
   });
 
-  /* ---------------- 希腊 ---------------- */
+  /* ---------------- 希腊 ---------------- (---------------- Greek ----------------) */
   G.add({
     el_GR: {
       code: 'el_GR', free: 1,
@@ -113,7 +113,7 @@
     }
   });
 
-  /* ---------------- 阿拉伯 ---------------- */
+  /* ---------------- 阿拉伯 ---------------- (---------------- Arabic ----------------) */
   var AR_MAP = {
     'ا': 'a', 'ب': 'b', 'ت': 't', 'ث': 'T', 'ج': 'J', 'ح': 'H', 'خ': 'X', 'د': 'd', 'ذ': 'D',
     'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'S', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'D', 'ع': 'q',
@@ -128,7 +128,7 @@
         var t = [], i, n = w.length, prevCons = false;
         for (i = 0; i < n; i++) {
           var c = w.charAt(i);
-          // 短音符
+          // 短音符 (Short vowel marks)
           if ('ًٌٍَُِّْ'.indexOf(c) >= 0) {
             if (c === 'َ' || c === 'ً') t.push({ p: 'a' });
             else if (c === 'ُ' || c === 'ٌ') t.push({ p: 'u' });
@@ -141,7 +141,7 @@
           if (m === undefined) continue;
           if (m === 'a') { t.push({ p: 'a' }); prevCons = false; continue; }
           if (m === 'w') {
-            // 与后面的 ى/ي 组成长期
+            // 与后面的 ى/ي 组成长期 (Combines with a following ى/ي into a long vowel)
             t.push({ p: 'u' });
             prevCons = false; continue;
           }
@@ -149,7 +149,7 @@
           t.push({ p: m });
           prevCons = true;
         }
-        // 无音符文本：给连续辅音补 a
+        // 无音符文本：给连续辅音补 a (Text without marks: insert a between consecutive consonants)
         for (var k = 1; k < t.length; k++) {
           if (!isV(t[k]) && !isV(t[k - 1]) && t[k - 1].p !== 'q') t.splice(k, 0, { p: 'a' });
         }
@@ -161,7 +161,7 @@
     }
   });
 
-  /* ---------------- 希伯来 ---------------- */
+  /* ---------------- 希伯来 ---------------- (---------------- Hebrew ----------------) */
   G.add({
     he_IL: {
       code: 'he_IL', free: 1,
@@ -182,7 +182,7 @@
           if (m === 'v') { t.push({ p: 'u' }); continue; }
           if (m === 'h' && i === n - 1) continue;
           t.push({ p: m });
-          // 没有元音点符时补一个 a（只在词中间）
+          // 没有元音点符时补一个 a（只在词中间） (Without vowel points an a is inserted (word-internally only))
           if (!isV(t[t.length - 1]) && i + 1 < n) {
             var nx = w.charAt(i + 1);
             if (!isV({ p: this.map[nx] })) t.push({ p: 'a' });
@@ -196,7 +196,7 @@
     }
   });
 
-  /* ---------------- 印地语（天城文） ---------------- */
+  /* ---------------- 印地语（天城文） ---------------- (---------------- Hindi (Devanagari) ----------------) */
   var DEV_C = {
     'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'g', 'ङ': 'N', 'च': 'C', 'छ': 'C', 'ज': 'J', 'झ': 'J', 'ञ': 'Y',
     'ट': 'rt', 'ठ': 'rt', 'ड': 'rd', 'ढ': 'rd', 'ण': 'rn', 'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'd', 'न': 'n',
@@ -217,12 +217,12 @@
           if (DEV_C[c]) {
             t.push({ p: DEV_C[c] });
             i++;
-            // 后面是元音符号？
+            // 后面是元音符号？ (Followed by a vowel sign?)
             if (i < n && DEV_MATRA[w.charAt(i)]) { t.push({ p: DEV_MATRA[w.charAt(i)] }); i++; }
-            else if (i < n && w.charAt(i) === '्') { i++; }           // 半音，不发音
+            else if (i < n && w.charAt(i) === '्') { i++; }           // 半音，不发音 (Half form, not pronounced)
             else if (i < n && (w.charAt(i) === 'ं' || w.charAt(i) === 'ँ')) { t.push({ p: 'n' }); i++; }
-            else if (i === n) { /* 词尾默认 a 省略 */ }
-            else t.push({ p: 'a' });                                   // 固有 a
+            else if (i === n) { /*词尾默认 a 省略 (word-final a dropped by default) */ }
+            else t.push({ p: 'a' });                                   // 固有 a (Inherent a)
             continue;
           }
           if (c === 'ं' || c === 'ँ') { t.push({ p: 'n' }); i++; continue; }
@@ -238,7 +238,7 @@
     }
   });
 
-  /* ---------------- 泰语（前置元音 + 尾辅音） ---------------- */
+  /* ---------------- 泰语（前置元音 + 尾辅音） ---------------- (---------------- Thai (leading vowels plus final consonants) ----------------) */
   var TH_C = {
     'ก': 'k', 'ข': 'kh', 'ค': 'kh', 'ฆ': 'kh', 'ง': 'N', 'จ': 'C', 'ฉ': 'C', 'ช': 'C', 'ซ': 's', 'ญ': 'Y',
     'ด': 'd', 'ต': 't', 'ถ': 'th', 'ท': 'th', 'ธ': 'th', 'น': 'n', 'บ': 'b', 'ป': 'p', 'ผ': 'ph', 'ฝ': 'f',
@@ -272,7 +272,7 @@
         t.push({ p: 'a' }); t.push({ p: 'm' });
         i++; continue;
       }
-      if (c === 'อ') {           // 元音载体，单独出现即 /ɔ/
+      if (c === 'อ') {           // 元音载体，单独出现即 /ɔ/ (Vowel carrier, /ɔ/ when it stands alone)
         flushV();
         t.push({ p: 'o' });
         i++; continue;
@@ -298,7 +298,7 @@
     }
   });
 
-  /* ---------------- 韩语（谚文，算法拼读） ---------------- */
+  /* ---------------- 韩语（谚文，算法拼读） ---------------- (---------------- Korean (Hangul, algorithmically read) ----------------) */
   var KO_L = { 'ㄱ': 'g', 'ㄲ': 'k', 'ㄴ': 'n', 'ㄷ': 'd', 'ㄸ': 't', 'ㄹ': 'r', 'ㅁ': 'm', 'ㅂ': 'b', 'ㅃ': 'p', 'ㅅ': 's', 'ㅆ': 's', 'ㅇ': '', 'ㅈ': 'J', 'ㅉ': 'J', 'ㅊ': 'C', 'ㅋ': 'kh', 'ㅌ': 'th', 'ㅍ': 'ph', 'ㅎ': 'h' };
   var KO_V = {
     'ㅏ': 'a', 'ㅐ': 'ae', 'ㅑ': 'ja', 'ㅒ': 'jae', 'ㅓ': '@', 'ㅔ': 'e', 'ㅕ': 'j@', 'ㅖ': 'je',
@@ -330,7 +330,7 @@
             continue;
           }
           if (KO_L[h.L]) t.push({ p: KO_L[h.L] });
-          // 复合元音用连读
+          // 复合元音用连读 (Compound vowels use liaison)
           var vv = KO_V[h.V].split(' ');
           for (var k = 0; k < vv.length; k++) t.push({ p: vv[k] });
           if (h.T && KO_T[h.T]) t.push({ p: KO_T[h.T] });
@@ -343,7 +343,7 @@
     }
   });
 
-  /* ---------------- 日语（假名 + 汉字音读） ---------------- */
+  /* ---------------- 日语（假名 + 汉字音读） ---------------- (---------------- Japanese (kana plus kanji readings) ----------------) */
   var KANA = {
     'あ': 'a', 'い': 'i', 'う': 'u', 'え': 'e', 'お': 'o',
     'か': 'k a', 'き': 'k i', 'く': 'k u', 'け': 'k e', 'こ': 'k o',
@@ -380,7 +380,7 @@
       var two = s.substr(i, 2), one = s.charAt(i);
       if (KANA[two]) { out = out.concat(toks(KANA[two])); i += 2; continue; }
       if (KANA[one]) { out = out.concat(toks(KANA[one])); i++; continue; }
-      if (one === 'ー') { // 长音
+      if (one === 'ー') { // 长音 (Long vowels)
         for (var k = out.length - 1; k >= 0; k--) if (isV(out[k])) { out.push({ p: out[k].p }); break; }
         i++; continue;
       }
@@ -409,7 +409,7 @@
           var ch = w.charAt(i);
           var code = ch.charCodeAt(0);
           if (code >= 0x3040 && code <= 0x30FF) {
-            // 假名（片假名转平假名后查表）
+            // 假名（片假名转平假名后查表） (Kana (katakana converted to hiragana, then looked up))
             var j = i;
             while (j < w.length && w.charCodeAt(j) >= 0x3040 && w.charCodeAt(j) <= 0x30FF) j++;
             t = t.concat(kanaToPhones(katakanaToHira(w.slice(i, j).replace(/[・]/g, ''))));
@@ -419,13 +419,13 @@
           if (code >= 0x4E00 && code <= 0x9FFF) {
             var rd = global.MCTTS_KANJI && global.MCTTS_KANJI[ch];
             if (rd) t = t.concat(kanaToPhones(katakanaToHira(rd)));
-            else t.push({ p: 'a' });   // 表里没有的字不硬编，发一个中性音
+            else t.push({ p: 'a' });   // 表里没有的字不硬编，发一个中性音 (Characters missing from the table are not hard-coded; emit a neutral sound)
             i++; continue;
           }
           if (/[A-Za-z]/.test(ch)) t = t.concat(G.transcribeWord(ch, 'en_US'));
           i++;
         }
-        // 促音：把下一个辅音复制一遍（闭塞拉长）
+        // 促音：把下一个辅音复制一遍（闭塞拉长） (Gemination: copy the next consonant (lengthened closure))
         var out = [];
         for (var k = 0; k < t.length; k++) {
           if (t[k].p === 'GEM') { if (k + 1 < t.length) out.push({ p: t[k + 1].p, g: 1 }); continue; }
@@ -438,7 +438,7 @@
     }
   });
 
-  /* ---------------- 中文（拼音） ---------------- */
+  /* ---------------- 中文（拼音） ---------------- (---------------- Chinese (pinyin) ----------------) */
   var INIT = ['zh', 'ch', 'sh', 'b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h', 'j', 'q', 'x', 'r', 'z', 'c', 's', 'y', 'w'];
   var INIT_PH = {
     zh: 'tc', ch: 'tch', sh: 'S', r: 'r', j: 'tc', q: 'tch', x: 'S', z: 'ts', c: 'tsh', s: 's',
@@ -457,7 +457,7 @@
   function finPhones(fin, tone) {
     var out = [], f = FIN[fin];
     if (!f) {
-      // 兜底：逐字母，绝不整段丢掉
+      // 兜底：逐字母，绝不整段丢掉 (Fallback: letter by letter, never drop a whole segment)
       for (var i = 0; i < fin.length; i++) {
         var c = fin.charAt(i);
         if (FIN[c] && FIN[c].indexOf(' ') < 0) out.push({ p: FIN[c] });
@@ -502,9 +502,9 @@
     if (!fin) fin = 'i';
     if ((ini === 'j' || ini === 'q' || ini === 'x') && fin.charAt(0) === 'u') fin = 'v' + fin.slice(1);
     else if ((ini === 'j' || ini === 'q' || ini === 'x') && fin === 'ue') fin = 've';
-    // 舌尖元音：zhi chi shi ri zi ci si
+    // 舌尖元音：zhi chi shi ri zi ci si (Apical vowels: zhi chi shi ri zi ci si)
     if (fin === 'i' && /^(zh|ch|sh|r|z|c|s)$/.test(ini)) {
-      // 舌尖元音：声母必须保留（曾经这里直接 return，把「次/是/只」读成了纯元音）
+      // 舌尖元音：声母必须保留（曾经这里直接 return，把「次/是/只」读成了纯元音） (Apical vowels: the initial must be kept (this used to return early, reading ci/shi/zhi as bare vowels))
       if (INIT_PH[ini]) out.push({ p: INIT_PH[ini] });
       var z0 = [{ p: 'ii' }];
       if (tone) z0[0].tone = tone;
@@ -514,8 +514,8 @@
     return out.concat(finPhones(fin, tone));
   }
 
-  /* 方言朗读：粤语走粤拼字表，官话方言走「普通话拼音 → 调值/声韵规则」
-   * 默认不启用（MCTTS_DIA.get()==='none'），此时完全走原来的普通话路径。 */
+  /* 方言朗读：粤语走粤拼字表，官话方言走「普通话拼音 → 调值/声韵规则」 (Dialect speech: Cantonese uses the Jyutping table, Mandarin dialects use pinyin -> tone values / initial-final rules)
+   * Off by default (MCTTS_DIA.get()==='none'), in which case the original Mandarin path is used unchanged. */
   function diaWord(w, DIA) {
     var id = DIA.get(), t = [], i, ch, code, py, tone, m, M, q, d, toks2;
     for (i = 0; i < w.length; i++) {
@@ -534,7 +534,7 @@
           }
           var syl = DIA.yueOf(ch), tk = syl ? DIA.jyutSyllable(syl) : null;
           if (tk && tk.length) { t = t.concat(tk); continue; }
-          py = global.MCTTS_PINYIN && global.MCTTS_PINYIN[ch];   // 粤拼表没收录的字，退回普通话音
+          py = global.MCTTS_PINYIN && global.MCTTS_PINYIN[ch];   // 粤拼表没收录的字，退回普通话音 (Characters missing from the Jyutping table fall back to the Mandarin reading)
           if (py) t = t.concat(pinyinPhones(py));
           else t.push({ p: '@', tone: 0 });
           continue;

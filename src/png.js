@@ -1,4 +1,4 @@
-// 最小 PNG 编码器：RGBA → PNG（zlib 存储块 + CRC32/Adler32）
+// 最小 PNG 编码器：RGBA → PNG（zlib 存储块 + CRC32/Adler32） (Minimal PNG encoder: RGBA -> PNG (zlib stored blocks plus CRC32/Adler32))
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -33,14 +33,14 @@ function chunk(type, data) {
   return out;
 }
 
-/** 把 RGBA 像素编码成 PNG（24 位或 32 位真彩，无调色板） */
+/* * 把 RGBA 像素编码成 PNG（24 位或 32 位真彩，无调色板） (* Encode RGBA pixels as PNG (24- or 32-bit truecolour, no palette)) */
 export function encodePNG(rgba, width, height) {
   const raw = new Uint8Array(height * (1 + width * 4));
   for (let y = 0; y < height; y++) {
     raw[y * (1 + width * 4)] = 0; // filter none
     raw.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * (1 + width * 4) + 1);
   }
-  // zlib 包装，全部用存储块（不压缩，保证正确）
+  // zlib 包装，全部用存储块（不压缩，保证正确） (zlib wrapper using stored blocks only (no compression, guaranteeing correctness))
   const blocks = [];
   for (let i = 0; i < raw.length; i += 65535) {
     const part = raw.subarray(i, Math.min(raw.length, i + 65535));

@@ -1,4 +1,4 @@
-// 附加包制作器 2.0 界面
+// 附加包制作器 2.0 界面 (Add-on maker 2.0 UI)
 import { PROJECT_DEFAULTS, buildProject, previewTexture, pngDataUrl, validateProject } from './addongen.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -144,7 +144,7 @@ export function openMakerStudio(ctx) {
     let project = null;
     try { project = buildProject(cfg); } catch (e) { errors.push({ field: 'build', message: e.message }); }
 
-    // 贴图预览
+    // 贴图预览 (Texture preview)
     const kind = cfg.entity.enabled ? 'entity' : cfg.block.enabled ? cfg.block.pattern : cfg.item.enabled ? 'item' : cfg.block.pattern;
     try {
       const bytes = previewTexture(kind, cfg.texture.size, cfg.texture.c1, cfg.texture.c2, cfg.entity.base);
@@ -160,7 +160,7 @@ export function openMakerStudio(ctx) {
     ].filter(Boolean);
     el('mkPrevInfo').textContent = names.length ? names.join(' · ') : '尚未勾选内容';
 
-    // 生成摘要
+    // 生成摘要 (Generation summary)
     if (project) {
       const paths = project.entries.map(e => e.path);
       const show = paths.slice(0, 10);

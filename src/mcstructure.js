@@ -10,7 +10,7 @@ export function parseStructure(u8) {
   const palette = paletteWrap.block_palette || [];
   const indices = (st.block_indices) || [];
   const entities = (st.entities) || [];
-  // 统计每种方块出现次数（只算第一层）
+  // 统计每种方块出现次数（只算第一层） (Count occurrences of every block (first layer only))
   const counts = new Map();
   let bad = 0;
   const layer0 = indices[0] || [];
@@ -43,7 +43,7 @@ export function structureSummary(s) {
   };
 }
 
-// 批量替换方块 id（含只改 palette，不改索引）
+// 批量替换方块 id（含只改 palette，不改索引） (Bulk replace block ids (including palette-only changes with untouched indices))
 export function countFrom(structure) {
   const counts = new Map();
   const layer0 = structure.indices[0] || [];
@@ -61,7 +61,7 @@ export function replaceBlockName(structure, from, to) {
   for (const b of structure.palette) {
     if (b.name === from) { b.name = to; n++; }
   }
-  // 同步修改 NBT 树，保证保存后生效
+  // 同步修改 NBT 树，保证保存后生效 (Sync the NBT tree so the change takes effect after saving)
   const paletteNode = structure.nbt.root.value.structure.v.palette.v.default.v.block_palette.v;
   for (const el of paletteNode) {
     const nameNode = el.v && el.v.name;
@@ -78,13 +78,13 @@ export function structureToBytes(structure) {
 }
 
 
-// 按坐标设置方块（layer 0），自动补调色板
+// 按坐标设置方块（layer 0），自动补调色板 (Set a block by coordinates (layer 0), filling in the palette automatically)
 export function setBlock(structure, x, y, z, blockName) {
   const [sx, sy, sz] = structure.size;
   if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) throw new Error(`坐标超出范围：尺寸 ${sx}×${sy}×${sz}`);
   let pi = structure.palette.findIndex(b => b.name === blockName && JSON.stringify(b.states || {}) === '{}');
   if (pi < 0) {
-    // 已有同名但带 states 的条目不能复用，避免把不同状态方块合并成一个
+    // 已有同名但带 states 的条目不能复用，避免把不同状态方块合并成一个 (Entries with the same name but different states cannot be reused, so differently stated blocks are not merged into one)
     structure.palette.push({ name: blockName, states: {}, version: 1 });
     pi = structure.palette.length - 1;
     const paletteNode = structure.nbt.root.value.structure.v.palette.v.default.v.block_palette.v;
@@ -97,12 +97,12 @@ export function setBlock(structure, x, y, z, blockName) {
     listNode.t = 9; listNode.et = 10;
   }
   const layer0 = structure.indices[0] || [];
-  const i = (x * sz + z) * sy + y;   // 结构文件顺序：y 变化最快
+  const i = (x * sz + z) * sy + y;   // 结构文件顺序：y 变化最快 (Structure file order: y varies fastest)
   if (!structure.indices[0]) structure.indices[0] = new Array(sx * sy * sz).fill(-1);
   structure.indices[0][i] = pi;
-  // 写回 NBT
+  // 写回 NBT (Write back the NBT)
   const idxNode = structure.nbt.root.value.structure.v.block_indices.v[0];
-  if (idxNode) idxNode.v[i] = pi;   // IntArray(11) 存的是数字；List<Int> 才存节点
+  if (idxNode) idxNode.v[i] = pi;   // IntArray(11) 存的是数字；List<Int> 才存节点 (IntArray(11) stores numbers; only a List<Int> stores nodes)
   structure.counts = countFrom(structure);
   structure.rawDirty = false;
   return i;

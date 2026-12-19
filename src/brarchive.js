@@ -1,7 +1,7 @@
-// .brarchive：Mojang 新版包内文件归档格式
-// 结构：魔数 8B(BE) 0x7d2725b1a0527026 + 条目数 4B(LE) + 版本 4B(LE)=1
-//       每条目 256B：名称长度 1B + 名称 247B（补零）+ 偏移 4B(LE) + 长度 4B(LE)
-//       数据区紧随目录之后，偏移相对数据区起点
+// .brarchive：Mojang 新版包内文件归档格式 (.brarchive: Mojang's newer archive format inside packs)
+// 结构：魔数 8B(BE) 0x7d2725b1a0527026 + 条目数 4B(LE) + 版本 4B(LE)=1 (Layout: magic 8B(BE) 0x7d2725b1a0527026 + entry count 4B(LE) + version 4B(LE)=1)
+// 每条目 256B：名称长度 1B + 名称 247B（补零）+ 偏移 4B(LE) + 长度 4B(LE) (Each entry 256B: name length 1B + name 247B (zero padded) + offset 4B(LE) + length 4B(LE))
+// 数据区紧随目录之后，偏移相对数据区起点 (The data block follows the directory, with offsets relative to the data block start)
 const MAGIC = [0x7d, 0x27, 0x25, 0xb1, 0xa0, 0x52, 0x70, 0x26];
 const ENTRY_SIZE = 256, NAME_MAX = 247;
 

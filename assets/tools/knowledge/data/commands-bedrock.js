@@ -1,8 +1,8 @@
-/* 基岩版原版指令知识库。
- * 字段：n 名称 / c 分类 / v 起始版本 / s 语法 / p 参数 / e 示例 / m 备注
- * 基岩的参数名带类型后缀（如 <tileName: Block>），这里按官方补全提示的写法保留。 */
+/* 基岩版原版指令知识库。 (Vanilla command knowledge base for Bedrock.)
+ * Fields: n name / c category / v since version / s syntax / p parameters / e example / m notes
+ * Bedrock parameter names carry a type suffix (such as <tileName: Block>), kept here in the spelling the official completion uses. */
 window.MCT_CMD_BEDROCK = [
-/* ---------------- 世界 ---------------- */
+/* ---------------- 世界 ---------------- (---------------- world ----------------) */
 {n:'fill',c:'世界',v:'0.16',s:[
  '/fill <from: x y z> <to: x y z> <tileName: Block> [tileData: int] [oldBlockHandling: string] [replaceTileName: Block] [replaceData: int]'],
  p:[['<from> <to>','两个对角坐标，支持 ~ 和 ^'],['<tileName>','方块 ID，如 stone'],
@@ -66,7 +66,7 @@ window.MCT_CMD_BEDROCK = [
  p:[['<limit>','每秒最多多少个包']],e:'/packetlimit 1000',m:'限制客户端发包频率，防刷包。'},
 {n:'gametest',c:'世界',v:'1.16',s:['/gametest run <testName: string>','/gametest clearall','/gametest runthis'],
  p:[['run','跑指定测试'],['runthis','跑当前位置的测试体']],e:'/gametest runthis',m:'官方测试框架，做附加包验证用。'},
-/* ---------------- 玩家 ---------------- */
+/* ---------------- 玩家 ---------------- (---------------- player ----------------) */
 {n:'gamemode',c:'玩家',v:'0.16',s:['/gamemode <gameMode: GameMode> [player: target]'],
  p:[['<gameMode>','survival / creative / adventure / spectator，也可写 s/c/a/sp'],['<player>','默认自己']],
  e:'/gamemode creative @a',m:'简写 /gm。生存/冒险模式需要作弊或 OP。'},
@@ -132,7 +132,7 @@ window.MCT_CMD_BEDROCK = [
 {n:'ability',c:'玩家',v:'1.0',s:['/ability <player: target> <ability: string> [value: bool]'],
  p:[['<ability>','worldbuilder / mayfly / mute / invulnerable'],['<value>','true / false']],
  e:'/ability @s mayfly true',m:'只对教育版/管理员有效，普通生存用不了。'},
-/* ---------------- 实体 ---------------- */
+/* ---------------- 实体 ---------------- (---------------- entities ----------------) */
 {n:'summon',c:'实体',v:'0.16',s:['/summon <entityType: Entity> [spawnPos: x y z] [yRot: value] [xRot: value] [spawnEvent: string] [nameTag: string]'],
  p:[['<entityType>','实体 ID'],['<spawnPos>','生成坐标'],['<spawnEvent>','生成事件名'],['<nameTag>','头顶名字']],
  e:'/summon zombie ~ ~ ~ 0 0 minecraft:entity_born 守卫',m:'基岩不能像 Java 那样塞一大段 NBT。'},
@@ -165,7 +165,7 @@ window.MCT_CMD_BEDROCK = [
  '/dialogue open <npc: target> <player: target> [sceneName: string]',
  '/dialogue change <npc: target> <sceneName: string> [player: target]'],
  p:[['<npc>','NPC 实体'],['<sceneName>','对话场景名']],e:'/dialogue open @e[type=npc,c=1] @s 开场',m:'只对 NPC 有效，场景要在附加包里定义。'},
-/* ---------------- 数据 ---------------- */
+/* ---------------- 数据 ---------------- (---------------- data ----------------) */
 {n:'execute',c:'数据',v:'1.19.50',s:[
  '/execute as <origin: target> at @s run <command>',
  '/execute at <origin: target> run <command>',
@@ -220,7 +220,7 @@ window.MCT_CMD_BEDROCK = [
 {n:'testforblocks',c:'数据',v:'0.16',s:[
  '/testforblocks <begin: x y z> <end: x y z> <destination: x y z> [mode: string]'],
  p:[['mode','all / masked']],e:'/testforblocks ~ ~ ~ ~2 ~2 ~2 ~10 ~ ~10',m:'比较两块区域是否一模一样。'},
-/* ---------------- 聊天 / 服务器 ---------------- */
+/* ---------------- 聊天 / 服务器 ---------------- (---------------- chat / server ----------------) */
 {n:'say',c:'聊天',v:'0.16',s:['/say <message: message>'],p:[],e:'/say 服务器 5 分钟后重启',m:'全服公告。'},
 {n:'me',c:'聊天',v:'0.16',s:['/me <message: message>'],p:[],e:'/me 正在挖矿',m:'斜体动作文字。'},
 {n:'msg',c:'聊天',v:'0.16',s:['/msg <target: target> <message: message>'],p:[],e:'/msg Steve 过来',m:'私聊，简写 /tell /w。'},

@@ -1,4 +1,4 @@
-// 附加包制作器：生成 manifest / 方块 / 物品 / 实体 / 贴图 / 脚本
+// 附加包制作器：生成 manifest / 方块 / 物品 / 实体 / 贴图 / 脚本 (Add-on maker: generate manifest / blocks / items / entities / textures / scripts)
 const V3 = [1, 0, 0];
 
 export function localUuid() {
@@ -9,7 +9,7 @@ export function localUuid() {
   return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
 }
 
-/** 在线 UUID（公共接口）；失败返回 null，由调用方回退本地生成 */
+/* * 在线 UUID（公共接口）；失败返回 null，由调用方回退本地生成 (* Online UUID (public endpoint); returns null on failure and the caller falls back to local generation) */
 export async function onlineUuid(timeout = 4000) {
   const urls = ['https://www.uuidgenerator.net/api/version4', 'https://api.uuid4.org'];
   for (const u of urls) {
@@ -22,7 +22,7 @@ export async function onlineUuid(timeout = 4000) {
       const txt = (await r.text()).trim();
       const m = txt.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
       if (m) return m[0];
-    } catch (e) { /* 试下一个 */ }
+    } catch (e) { /* try the next one */ }
   }
   return null;
 }
@@ -44,7 +44,7 @@ function bytesFromDataUrl(url) {
 
 function hashStr(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return Math.abs(h); }
 
-/** 本地像素图：外部接口不可用时的兜底，画布生成，保证 PNG 合法 */
+/* * 本地像素图：外部接口不可用时的兜底，画布生成，保证 PNG 合法 (* Local pixel art: fallback when external endpoints are unavailable, drawn on a canvas so the PNG is always valid) */
 function pixelTexture(prompt, size, kind) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
@@ -52,7 +52,7 @@ function pixelTexture(prompt, size, kind) {
   const seed = hashStr(prompt + kind + size);
   const hue = seed % 360;
   if (kind === 'entity') {
-    // 实体皮肤：透明底 + 主体块
+    // 实体皮肤：透明底 + 主体块 (Entity skin: transparent background plus the main blocks)
     const s = size / 4;
     ctx.fillStyle = `hsl(${hue},55%,52%)`;
     ctx.fillRect(s * 0.8, s * 0.8, s * 2.4, s * 2.4);
@@ -75,11 +75,11 @@ function pixelTexture(prompt, size, kind) {
     ctx.lineWidth = Math.max(1, size / 32);
     ctx.strokeRect(0, 0, size, size);
   }
-  // 放大到目标尺寸用最近邻（画布本身已是目标尺寸）
+  // 放大到目标尺寸用最近邻（画布本身已是目标尺寸） (Upscale to the target size with nearest-neighbour (the canvas is already at the target size))
   return bytesFromDataUrl(cv.toDataURL('image/png'));
 }
 
-/** 在线贴图：公共接口 pollinations，失败回退本地像素图 */
+/* * 在线贴图：公共接口 pollinations，失败回退本地像素图 (* Online texture: the public pollinations endpoint, falling back to local pixel art) */
 export async function apiTexture(prompt, size, kind, seed) {
   const full = `${prompt}, minecraft ${kind} texture, pixel art, ${size}x${size}, game asset`;
   const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(full) +
@@ -126,7 +126,7 @@ function rpManifest(name, uuid, modUuid) {
 }
 
 /**
- * 生成附加包
+ * Generate the add-on
  * @param {{name:string,ns:string,kinds:string[],res:number,online:boolean,entries:Array,scripts:boolean,py:boolean,textureHook?:Function}} o
  * @returns {Promise<{files:Array,ext:string,summary:Object}>}
  */
@@ -157,7 +157,7 @@ export async function buildAddon(o) {
     ids.rpMod = localUuid();
   }
   if (wantBp && wantRp && o.online) {
-    // 保证两个包用同一在线源；失败各自回退
+    // 保证两个包用同一在线源；失败各自回退 (Make both packs use the same online source; each falls back on its own on failure)
   }
 
   const langZh = [], langEn = [];
@@ -258,11 +258,11 @@ export async function buildAddon(o) {
     bpPut('manifest.json', json(bpManifest(name, ns, ids.bp, ids.bpMod, wantRp ? ids.rp : null, o.scripts)));
     bpPut('pack_icon.png', firstTex || pixelTexture(name, 64, 'block'));
     if (o.scripts && (o.scriptLang || 'js') === 'js') {
-      bpPut('scripts/main.js', new TextEncoder().encode(`import { world, system } from "@minecraft/server";\n\n// ${name} 脚本入口（自动生成）\nworld.afterEvents.playerSpawn.subscribe((ev) => {\n  if (!ev.initialSpawn) return;\n  ev.player.sendMessage("${name} 已加载");\n});\n\nsystem.runInterval(() => {\n  // 每 20 tick 执行一次\n}, 20);\n`));
+      bpPut('scripts/main.js', new TextEncoder().encode(`import { world, system } from "@minecraft/server";\n\n// ${name} script entry (auto-generated)\nworld.afterEvents.playerSpawn.subscribe((ev) => {\n  if (!ev.initialSpawn) return;\n  ev.player.sendMessage("${name} 已加载");\n});\n\nsystem.runInterval(() => {\n  // 每 20 tick 执行一次\n}, 20);\n`));
     }
     const lang = o.scriptLang || 'js';
     if (lang === 'ts') {
-      bpPut('scripts/main.ts', new TextEncoder().encode(`import { world } from "@minecraft/server";\n\n// ${name} TypeScript 模板（需自行编译为 scripts/main.js）\nworld.afterEvents.playerSpawn.subscribe((ev) => {\n  if (ev.initialSpawn) ev.player.sendMessage("${name} 已加载");\n});\n`));
+      bpPut('scripts/main.ts', new TextEncoder().encode(`import { world } from "@minecraft/server";\n\n// ${name} TypeScript template (compile it to scripts/main.js yourself)\nworld.afterEvents.playerSpawn.subscribe((ev) => {\n  if (ev.initialSpawn) ev.player.sendMessage("${name} 已加载");\n});\n`));
     } else if (lang === 'py' || o.py) {
       bpPut('scripts/tooling/build.py', new TextEncoder().encode(`# ${name} Python 辅助脚本（游戏不执行，供打包/校验用）\nimport json, pathlib\n\nfor p in pathlib.Path('.').rglob('*.json'):\n    try:\n        json.loads(p.read_text(encoding='utf-8'))\n    except Exception as e:\n        print('BAD', p, e)\n`));
     }

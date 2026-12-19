@@ -1,4 +1,4 @@
-// 皮肤 / 披风制作器：手动画 + 代码生成
+// 皮肤 / 披风制作器：手动画 + 代码生成 (Skin / cape maker: draw by hand plus code generation)
 const SKIN_PARTS = [
   { name: '头', x: 0, y: 0, w: 32, h: 16 },
   { name: '身体', x: 16, y: 16, w: 24, h: 16 },
@@ -24,7 +24,7 @@ function makeCanvas(w, h) {
 export function openSkinStudio(kind) {
   const isCape = kind === 'cape';
   const W = 64, H = isCape ? 32 : 64;
-  const px = new Uint8ClampedArray(W * H * 4); // 透明底
+  const px = new Uint8ClampedArray(W * H * 4); // 透明底 (Transparent background)
   let color = '#7fbf4a';
   let tool = 'brush';
   let mirror = false;
@@ -127,7 +127,7 @@ export function openSkinStudio(kind) {
     commit(); renderGuides(); renderPreview();
   }
 
-  // 拼一个 2D 纸娃娃预览
+  // 拼一个 2D 纸娃娃预览 (Assemble a 2D paper-doll preview)
   function renderPreview() {
     const pv = $('skPreview'); if (!pv) return;
     const g = pv.getContext('2d');
@@ -139,7 +139,7 @@ export function openSkinStudio(kind) {
       return;
     }
     g.imageSmoothingEnabled = false;
-    // 头正面、身体正面、左右手臂、左右腿
+    // 头正面、身体正面、左右手臂、左右腿 (Head front, body front, left and right arms, left and right legs)
     g.drawImage(cv, 8, 8, 8, 8, 54, 10, 52, 52);
     g.drawImage(cv, 20, 20, 8, 12, 54, 66, 52, 78);
     g.drawImage(cv, 44, 20, 4, 12, 18, 66, 26, 78);
@@ -148,7 +148,7 @@ export function openSkinStudio(kind) {
     g.drawImage(cv, 20, 52, 4, 12, 86, 148, 26, 78);
   }
 
-  // 代码生成 API
+  // 代码生成 API (Code generation API)
   function api() {
     return {
       W, H,
@@ -174,14 +174,14 @@ export function openSkinStudio(kind) {
   }
 
   const SNIPPETS = {
-    stripes: `// 斜条纹
+    stripes: `// Diagonal stripes
 const c=['#2b4a8b','#7aa7ff','#ffffff'];
 for(let y=0;y<api.H;y++)for(let x=0;x<api.W;x++){
   const k=(x+y)%9;
   api.set(x,y,c[k<3?0:k<6?1:2]);
 }
 api.done();`,
-    camo: `// 迷彩噪点
+    camo: `// Camouflage noise
 const c=['#3b5b2f','#5a8c3a','#7fbf4a','#2b3b22'];
 api.fill(c[0]);
 for(let i=0;i<260;i++){
@@ -189,7 +189,7 @@ for(let i=0;i<260;i++){
   api.rect(x,y,s,s,c[1+api.rand(3)]);
 }
 api.done();`,
-    gradient: `// 上下渐变
+    gradient: `// Vertical gradient
 for(let y=0;y<api.H;y++){
   const t=y/(api.H-1);
   const r=Math.round(40+t*180), g=Math.round(70+t*120), b=Math.round(120+t*60);
@@ -197,12 +197,12 @@ for(let y=0;y<api.H;y++){
   api.line(0,y,api.W-1,y,hex);
 }
 api.done();`,
-    checker: `// 棋盘格
+    checker: `// Checkerboard
 for(let y=0;y<api.H;y++)for(let x=0;x<api.W;x++){
   api.set(x,y,((x>>2)+(y>>2))%2?'#1d2430':'#7aa7ff');
 }
 api.done();`,
-    star: `// 披风星空
+    star: `// Starry cape
 api.fill('#0b1230');
 for(let i=0;i<90;i++){
   const x=api.rand(api.W),y=api.rand(api.H);
@@ -215,15 +215,15 @@ api.done();`,
   function applyBaseTemplate() {
     pushUndo(); px.fill(0);
     const skin = '#d9a066', hair = '#3a2a1a', shirt = '#3d6fd1', pants = '#2b3b5b', shoe = '#2b2b2b';
-    // 头、身体、四肢的正面/侧面粗略铺色
+    // 头、身体、四肢的正面/侧面粗略铺色 (Rough front/side colouring of head, body and limbs)
     for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
-      if (y < 8) setPx(x, y, hair, 255);           // 头顶
-      else if (y < 16) setPx(x, y, y < 11 ? hair : skin, 255); // 脸区
+      if (y < 8) setPx(x, y, hair, 255);           // 头顶 (Top of head)
+      else if (y < 16) setPx(x, y, y < 11 ? hair : skin, 255); // 脸区 (Face area)
     }
-    for (let y = 16; y < 32; y++) for (let x = 16; x < 40; x++) setPx(x, y, shirt, 255); // 身体
-    for (let y = 16; y < 32; y++) for (let x = 40; x < 56; x++) setPx(x, y, shirt, 255); // 右臂
-    for (let y = 16; y < 32; y++) for (let x = 0; x < 16; x++) setPx(x, y, pants, 255);   // 右腿
-    setPx(8, 8, '#000000', 255); setPx(12, 8, '#000000', 255); // 眼睛
+    for (let y = 16; y < 32; y++) for (let x = 16; x < 40; x++) setPx(x, y, shirt, 255); // 身体 (Body)
+    for (let y = 16; y < 32; y++) for (let x = 40; x < 56; x++) setPx(x, y, shirt, 255); // 右臂 (Right arm)
+    for (let y = 16; y < 32; y++) for (let x = 0; x < 16; x++) setPx(x, y, pants, 255);   // 右腿 (Right leg)
+    setPx(8, 8, '#000000', 255); setPx(12, 8, '#000000', 255); // 眼睛 (Eyes)
     commit(); renderGuides(); renderPreview();
   }
 
@@ -263,7 +263,7 @@ api.done();`,
   const box = document.querySelector('.modalbox');
   if (box) { box.style.maxWidth = '760px'; box.style.width = '96vw'; box.style.maxHeight = '92vh'; }
 
-  // 显示画布
+  // 显示画布 (Show the canvas)
   const show = $('skCanvas');
   show.width = W; show.height = H;
   const sctx = show.getContext('2d');

@@ -1,4 +1,4 @@
-// 基岩版附加包 ⇄ Java 模组 工程转换（静态资源/数据层，不翻译代码逻辑）
+// 基岩版附加包 ⇄ Java 模组 工程转换（静态资源/数据层，不翻译代码逻辑） (Bedrock add-on <-> Java mod project conversion (static resources / data layers, never translating code logic))
 import { parseZip, buildZip } from './zip.js';
 
 function $id(id) { return document.getElementById(id); }
@@ -195,11 +195,11 @@ export function bedrockAddonToJavaMod(zipBytes, onLog = () => {}) {
   return buildZip(Object.entries(files).filter(([, v]) => v !== undefined && v !== '').map(([name, data]) => ({ name, data: typeof data === 'string' ? enc(data) : data })));
 }
 
-// ---- Java 模组 → 基岩版附加包 ----
+// ---- Java 模组 → 基岩版附加包 ---- (---- Java mod -> Bedrock add-on ----)
 export function javaModToBedrockAddon(zipBytes, onLog = () => {}) {
   const z = parseZip(zipBytes);
   onLog('读取 Java 模组…');
-  // 模组元数据
+  // 模组元数据 (Mod metadata)
   let modid = '', modName = '', version = '1.0.0';
   const fm = z.entries.find(e => e.name.endsWith('fabric.mod.json'));
   if (fm) {
@@ -242,7 +242,7 @@ export function javaModToBedrockAddon(zipBytes, onLog = () => {}) {
     while (itemTexJson.texture_data[n]) { n = src + '_' + k++; }
     files[`resource_pack/textures/items/${n}.png`] = z.read(e);
     itemTexJson.texture_data[n] = { textures: `textures/items/${n}` };
-    // 行为包物品定义
+    // 行为包物品定义 (Behaviour pack item definitions)
     files[`behavior_pack/items/${n}.json`] = enc(J({
       format_version: '1.20.10',
       'minecraft:item': {
@@ -276,7 +276,7 @@ export function javaModToBedrockAddon(zipBytes, onLog = () => {}) {
     files['resource_pack/textures/terrain_texture.json'] = enc(J(blockTexJson));
     files['resource_pack/blocks.json'] = enc(J(blocksJson));
   }
-  // 语言
+  // 语言 (Language)
   const bedrockLang = {}; const usedKeys = new Set();
   for (const e of langFiles) {
     const j = readJson(z, e) || {};
@@ -290,7 +290,7 @@ export function javaModToBedrockAddon(zipBytes, onLog = () => {}) {
   if (!Object.keys(bedrockLang).length) for (const e of itemTextures) bedrockLang[`item.${ns}:${stem(e.name)}`] = stem(e.name).replace(/_/g, ' ');
   files['resource_pack/texts/en_US.lang'] = enc(Object.entries(bedrockLang).map(([k, v]) => `${k}=${v}`).join('\n'));
   files['resource_pack/texts/zh_CN.lang'] = files['resource_pack/texts/en_US.lang'];
-  // 配方
+  // 配方 (Recipes)
   let rc = 0;
   for (const e of recipes) {
     const j = readJson(z, e); if (!j) continue;

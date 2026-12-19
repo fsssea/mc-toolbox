@@ -1,19 +1,19 @@
 /* ===================================================================
- * 扩展工坊（devstudio）—— 在软件里造软件
- * 两种玩法：
- *   可视化：一列动作块，从上往下执行
- *   纯代码：直接写函数体，参数 ctx
- * 保存 → 点「加载并重启」→ 整个 app 重开，工具中心里多出一张卡片
- * 数据存 localStorage：mct.dev.plugins.v1（和 js/dev-kernel.js 同一份）
+ * Extension studio (devstudio) -- build software inside the software
+ * Two ways to work:
+ * Visual: a column of action blocks executed top to bottom
+ * Code only: write the function body directly, parameter ctx
+ * Save -> click "load and restart" -> the app reopens with a new card in the tool centre
+ * Data lives in localStorage: mct.dev.plugins.v1 (the same store as js/dev-kernel.js)
  * =================================================================== */
 (function () {
   'use strict';
 
   var KEY = 'mct.dev.plugins.v1';
-  var cur = null;          /* 当前编辑的扩展 */
+  var cur = null;          /* 当前编辑的扩展 (The extension currently being edited) */
   var curMode = 'viz';
 
-  /* ---------------- 组件库 ---------------- */
+  /* ---------------- 组件库 ---------------- (---------------- component library ----------------) */
   var DEFS = {
     toast: { name: '弹一句提示', fields: [{ k: 'text', t: 'text', ph: '要显示的文字' }] },
     alert: { name: '弹对话框', fields: [{ k: 'text', t: 'text', ph: '要问的文字' }] },
@@ -32,7 +32,7 @@
     code: { name: '代码片段', fields: [{ k: 'code', t: 'area', ph: 'ctx.toast("hi")' }] }
   };
 
-  /* ---------------- 存储 ---------------- */
+  /* ---------------- 存储 ---------------- (---------------- storage ----------------) */
   function read() {
     try {
       var raw = localStorage.getItem(KEY);
@@ -49,7 +49,7 @@
     try { return (window.parent && window.parent.MCTDev) || window.MCTDev || null; } catch (e) { return null; }
   }
 
-  /* ---------------- 块 → 代码（父页有就用父页的，保证一条路） ---------------- */
+  /* ---------------- 块 → 代码（父页有就用父页的，保证一条路） ---------------- (---------------- blocks -> code (use the parent page's when present, so there is one path) ----------------) */
   function localCompile(blocks) {
     var out = [];
     (blocks || []).forEach(function (b) {
@@ -80,7 +80,7 @@
   var elItems = $('items'), elEmpty = $('empty'), elForm = $('form'), elBlocks = $('blocks');
   var elCode = $('code'), elViz = $('vizBox'), elCodeBox = $('codeBox');
 
-  /* ---------------- 列表 ---------------- */
+  /* ---------------- 列表 ---------------- (---------------- list ----------------) */
   function renderList() {
     var list = read();
     $('cnt').textContent = list.length;
@@ -101,7 +101,7 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  /* ---------------- 编辑区 ---------------- */
+  /* ---------------- 编辑区 ---------------- (---------------- edit area ----------------) */
   function openPlugin(p) {
     cur = JSON.parse(JSON.stringify(p));
     curMode = cur.mode === 'code' ? 'code' : 'viz';
@@ -169,7 +169,7 @@
     });
   }
 
-  /* ---------------- 事件：块内输入 ---------------- */
+  /* ---------------- 事件：块内输入 ---------------- (---------------- event: input inside a block ----------------) */
   elBlocks.addEventListener('input', function (e) {
     var t = e.target;
     if (!t.getAttribute) return;
@@ -204,7 +204,7 @@
     renderBlocks();
   });
 
-  /* ---------------- 添加动作 ---------------- */
+  /* ---------------- 添加动作 ---------------- (---------------- add action ----------------) */
   (function initAddSel() {
     var sel = $('addSel');
     Object.keys(DEFS).forEach(function (k) {
@@ -227,7 +227,7 @@
     try { if (elBlocks.lastChild) elBlocks.lastChild.scrollIntoView({ block: 'nearest' }); } catch (e) { }
   });
 
-  /* ---------------- 列表点击 ---------------- */
+  /* ---------------- 列表点击 ---------------- (---------------- list clicks ----------------) */
   elItems.addEventListener('click', function (e) {
     var d = e.target.closest ? e.target.closest('.item') : null;
     if (!d) return;
@@ -236,7 +236,7 @@
     if (p) openPlugin(p);
   });
 
-  /* ---------------- 新建 ---------------- */
+  /* ---------------- 新建 ---------------- (---------------- new ----------------) */
   $('btnNew').addEventListener('click', function () {
     var p = {
       id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -255,7 +255,7 @@
     $('fName').select && $('fName').select();
   });
 
-  /* ---------------- 保存 ---------------- */
+  /* ---------------- 保存 ---------------- (---------------- save ----------------) */
   function collect() {
     if (!cur) return null;
     cur.name = ($('fName').value || '').trim() || '未命名';
@@ -286,7 +286,7 @@
 
   $('btnSave').addEventListener('click', function () { save(false); });
 
-  /* ---------------- 试跑 ---------------- */
+  /* ---------------- 试跑 ---------------- (---------------- dry run ----------------) */
   $('btnPreview').addEventListener('click', function () {
     var p = save(true);
     if (!p) return;
@@ -300,7 +300,7 @@
     }
   });
 
-  /* ---------------- 加载并重启 ---------------- */
+  /* ---------------- 加载并重启 ---------------- (---------------- load and restart ----------------) */
   $('btnLoad').addEventListener('click', function () {
     var p = save(true);
     if (!p) return;
@@ -314,7 +314,7 @@
     }, 420);
   });
 
-  /* ---------------- 删除 ---------------- */
+  /* ---------------- 删除 ---------------- (---------------- delete ----------------) */
   $('btnDel').addEventListener('click', function () {
     if (!cur) return;
     if (!confirm('删掉「' + (cur.name || '未命名') + '」？删了要重启才会从工具中心消失。')) return;
@@ -326,7 +326,7 @@
     renderList();
   });
 
-  /* ---------------- 导入 / 导出 ---------------- */
+  /* ---------------- 导入 / 导出 ---------------- (---------------- import / export ----------------) */
   function modalText(title, text) {
     var wrap = document.createElement('div');
     wrap.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.72);display:flex;' +
@@ -375,7 +375,7 @@
     modalText('粘贴扩展 JSON', '');
   });
 
-  /* ---------------- 小提示 ---------------- */
+  /* ---------------- 小提示 ---------------- (---------------- tips ----------------) */
   function toastLocal(m) {
     var d = document.createElement('div');
     d.textContent = m;
@@ -390,7 +390,7 @@
     b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
   });
 
-  /* ---------------- 兜底：别让异常把编辑器搞白 ---------------- */
+  /* ---------------- 兜底：别让异常把编辑器搞白 ---------------- (---------------- safety: an exception must never blank the editor ----------------) */
   window.addEventListener('error', function (e) {
     try { console.log('[devstudio] ' + (e.message || '')); } catch (x) { }
   });

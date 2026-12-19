@@ -1,9 +1,9 @@
-/* 账号服务公共逻辑：ID 生成、昵称归一、恢复码、限流。
-   ID 与昵称的唯一性全部靠 D1 的主键/唯一索引兜底，客户端说什么都不算数。 */
+/* 账号服务公共逻辑：ID 生成、昵称归一、恢复码、限流。 (Shared account service logic: ID generation, nickname normalisation, recovery code, rate limiting.)
+   ID and nickname uniqueness rest entirely on D1 primary keys and unique indexes; the client has no say. */
 
-const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford Base32：去掉 I L O U，避免看错
-const PENDING_TTL = 10 * 60 * 1000;                   // 生成 ID 后 10 分钟内必须取好昵称
-const RATE_LIMIT = 12;                                // 同一 IP 每小时最多生成 12 个 ID
+const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford Base32：去掉 I L O U，避免看错 (Crockford Base32: I L O U removed to avoid misreading)
+const PENDING_TTL = 10 * 60 * 1000;                   // 生成 ID 后 10 分钟内必须取好昵称 (A nickname must be chosen within 10 minutes of generating an ID)
+const RATE_LIMIT = 12;                                // 同一 IP 每小时最多生成 12 个 ID (At most 12 IDs per IP per hour)
 const BANNED = ['官方', 'official', 'admin', 'administrator', 'system', '客服', 'support',
   'mctoolbox', 'mc工具箱', 'gm', 'root', 'null', 'undefined'];
 
@@ -34,7 +34,7 @@ export function preflight() {
 }
 
 /* ---------- ID ---------- */
-// MCB-XXXX-XXXX，10 位有效字符 = 50 bit 随机；碰撞由主键冲突重试兜住
+// MCB-XXXX-XXXX，10 位有效字符 = 50 bit 随机；碰撞由主键冲突重试兜住 (MCB-XXXX-XXXX, 10 significant characters = 50 bits of randomness; collisions are handled by retrying on primary-key conflict)
 export function newId() {
   const a = new Uint8Array(10);
   crypto.getRandomValues(a);
@@ -45,7 +45,7 @@ export function newId() {
 
 export function normId(v) {
   const s = String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-  // MCB + 4 + 6 = 13 位有效字符；也接受只输入后 10 位
+  // MCB + 4 + 6 = 13 位有效字符；也接受只输入后 10 位 (MCB + 4 + 6 = 13 significant characters; entering only the last 10 also works)
   let m = /^MCB([0-9A-Z]{4})([0-9A-Z]{6})$/.exec(s);
   if (m) return 'MCB-' + m[1] + '-' + m[2];
   m = /^([0-9A-Z]{4})([0-9A-Z]{6})$/.exec(s);
@@ -53,8 +53,8 @@ export function normId(v) {
   return '';
 }
 
-/* ---------- 昵称 ---------- */
-// 归一化：NFKC（全角转半角）→ 去掉零宽与不可见 → 折叠空白 → 小写
+/* ---------- 昵称 ---------- (---------- nickname ----------) */
+// 归一化：NFKC（全角转半角）→ 去掉零宽与不可见 → 折叠空白 → 小写 (Normalisation: NFKC (full-width to half-width) -> strip zero-width and invisible characters -> collapse whitespace -> lowercase)
 export function normName(v) {
   let s = String(v || '').normalize('NFKC');
   s = s.replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '');
@@ -79,7 +79,7 @@ export function checkName(raw) {
   return { name, key };
 }
 
-/* ---------- 恢复码 ---------- */
+/* ---------- 恢复码 ---------- (---------- recovery code ----------) */
 export function newCode() {
   const a = new Uint8Array(10);
   crypto.getRandomValues(a);
@@ -123,7 +123,7 @@ export async function ensureSchema(d) {
       t INTEGER NOT NULL
     )`),
   ]);
-  // 老库补 role 列（已存在会抛错，忽略即可）
+  // 老库补 role 列（已存在会抛错，忽略即可） (Add the role column to old databases (it throws when already present; ignore that))
   try {
     await d.prepare("ALTER TABLE accounts ADD COLUMN role TEXT NOT NULL DEFAULT ''").run();
   } catch (e) { }

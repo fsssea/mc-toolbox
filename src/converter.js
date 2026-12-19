@@ -1,4 +1,4 @@
-// 基岩版 ⇄ Java 版 存档转换（地形层，无实体/方块实体/容器）
+// 基岩版 ⇄ Java 版 存档转换（地形层，无实体/方块实体/容器） (Bedrock <-> Java save conversion (terrain layers only, no entities / block entities / containers))
 import { parseZip, buildZip } from './zip.js';
 import { ungzip, gzip, deflate } from 'pako';
 import { analyzeJavaZip, javaSurface, writeJavaNbt } from './java.js';
@@ -238,7 +238,7 @@ export async function convertBedrockToJava(zipBytes, onLog = () => {}) {
 function encodeSubchunk(palette, indices) {
   const bits = palette.length <= 16 ? 4 : (palette.length <= 256 ? 8 : 16);
   const bpl = Math.floor(32 / bits) * 8 / 8;
-  // Bedrock 每 32 位字容纳 floor(32/bits) 个索引
+  // Bedrock 每 32 位字容纳 floor(32/bits) 个索引 (Bedrock fits floor(32/bits) indices per 32-bit word)
   const perWord = Math.floor(32 / bits);
   const words = Math.ceil(4096 / perWord);
   const w = new Uint32Array(words);
@@ -496,7 +496,7 @@ function openFullConverter() {
   const runDesktop = async (file, target) => {
     const outName = outNameOf(target);
     const payload = { inputName: file.name, target, outName };
-    // Electron 会暴露 File.path；没有时退回 base64
+    // Electron 会暴露 File.path；没有时退回 base64 (Electron exposes File.path; otherwise fall back to base64)
     if (file.path) payload.inputPath = file.path;
     else payload.inputBase64 = bytesB64(new Uint8Array(await file.arrayBuffer()));
     log('启动内置 Chunker 引擎…');

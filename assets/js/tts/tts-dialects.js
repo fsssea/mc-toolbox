@@ -1,12 +1,12 @@
-/* MC工具箱 · 中国方言朗读数据（粤语粤拼单字表 + 简繁对照 + 官话方言调值）
+/* MC工具箱 · 中国方言朗读数据（粤语粤拼单字表 + 简繁对照 + 官话方言调值） (MC Toolbox · Chinese dialect speech data (Cantonese Jyutping character table + simplified/traditional mapping + Mandarin dialect tone values))
  *
- * 数据来源（均为开源）：
- *   - 粤拼单字表：rime/rime-cantonese  jyut6ping3.chars.dict.yaml（CC BY 4.0）
- *   - 简繁对照：  BYVoid/OpenCC       STCharacters.txt（Apache-2.0）
- * 只保留每字的首选读音（权重最高者），共 26982 字；简繁补充 3293 条。
+ * Sources (all open source):
+ * - Jyutping character table: rime/rime-cantonese  jyut6ping3.chars.dict.yaml (CC BY 4.0)
+ * - simplified/traditional mapping: BYVoid/OpenCC  STCharacters.txt (Apache-2.0)
+ * Only the preferred reading per character is kept (highest weight), 26982 characters; 3293 more added for traditional variants.
  *
- * 本文件只有数据和规则，不含音频。粤语读音按粤拼逐音节映射到合成器音素，
- * 声调用五度调值直接驱动基频，入声 -p/-t/-k 缩短时长。
+ * This file holds only data and rules, no audio. Cantonese readings map syllable by syllable onto synthesiser phonemes,
+ * tone values in the five-level system drive F0 directly, and the -p/-t/-k finals shorten duration.
  */
 (function (global) {
   'use strict';
@@ -187,14 +187,14 @@
     '';
 
 
-  /* ---------------- 数据表（懒加载：第一次用方言才解析） ---------------- */
+  /* ---------------- 数据表（懒加载：第一次用方言才解析） ---------------- (---------------- data tables (lazy: parsed on first dialect use) ----------------) */
   var yueMap = null, stMap = null;
 
-  /* 单字首选读音的修正：rime 表按字频权重选，会把「更新」读成 gang3、「三十三种」读成 cung4。
-     这里只改几个高频字的默认读音，其余仍走字表。 */
+  /*单字首选读音的修正：rime 表按字频权重选，会把「更新」读成 gang3、「三十三种」读成 cung4。 (Corrections to the preferred reading: the rime table ranks by character frequency and reads the word for update as gang3 and the word for thirty-three as cung4.)
+     Only the default readings of a few frequent characters change here; the rest still come from the table. */
   var YUE_FIX = { 更: 'gaang1', 种: 'zung2' };
 
-  /* 多音字词表：按词定音，最长匹配，覆盖日志/界面里最常见的词组 */
+  /* 多音字词表：按词定音，最长匹配，覆盖日志/界面里最常见的词组 (Polyphone word list: readings decided per word with longest match, covering the most common phrases in logs and UI) */
   var YUE_WORD = {
     '更新': 'gaang1 san1', '更加': 'gang3 gaa1', '更改': 'goi2',
     '重要': 'zung6 jiu3', '重点': 'zung6 dim2', '重新': 'cung4 san1', '重复': 'cung4 fuk1',
@@ -220,7 +220,7 @@
     return yueMap;
   }
 
-  // 从 s[i] 开始找最长词条，返回 {len, syls} 或 null
+  // 从 s[i] 开始找最长词条，返回 {len, syls} 或 null (Find the longest entry starting at s[i]; returns {len, syls} or null)
   function yueMatch(s, i) {
     for (var n = 4; n >= 2; n--) {
       var w = s.substr(i, n);
@@ -241,13 +241,13 @@
     return stMap;
   }
 
-  /* ---------------- 粤拼 → 音素 ---------------- */
+  /* ---------------- 粤拼 → 音素 ---------------- (---------------- Jyutping -> phonemes ----------------) */
   var Y_INIT = {
     b: 'p', p: 'ph', m: 'm', f: 'f', d: 't', t: 'th', n: 'n', l: 'l',
     g: 'k', k: 'kh', ng: 'N', h: 'x', gw: 'k w', kw: 'kh w', w: 'w',
     z: 'ts', c: 'tsh', s: 's', j: 'j'
   };
-  // 韵母 → 音素（a 的短元音用 @，与普通话 en/eng 的 @ 同值）
+  // 韵母 → 音素（a 的短元音用 @，与普通话 en/eng 的 @ 同值） (Finals -> phonemes (the short a vowel uses @, the same value as @ in Mandarin en/eng))
   var Y_FIN = {
     aa: 'a', aai: 'a i', aau: 'a u', aam: 'a m', aan: 'a n', aang: 'a N', aap: 'a p', aat: 'a t', aak: 'a k',
     ai: '@ i', au: '@ u', am: '@ m', an: '@ n', ang: '@ N', ap: '@ p', at: '@ t', ak: '@ k',
@@ -260,27 +260,27 @@
     yu: 'y', yun: 'y n', yut: 'y t',
     ng: 'N', m: 'm'
   };
-  // 粤语六调（五度调值 → 相对基频端点，3 度 = 1.0）
+  // 粤语六调（五度调值 → 相对基频端点，3 度 = 1.0） (Cantonese six tones (five-level values -> relative F0 endpoints, level 3 = 1.0))
   var Y_TONE = {
-    1: [1.19, 1.19],          // 55 阴平
-    2: [1.00, 1.19],          // 35 阴上
-    3: [1.00, 1.00],          // 33 阴去
-    4: [0.91, 0.80],          // 21 阳平
-    5: [0.80, 1.00],          // 13 阳上
-    6: [0.91, 0.91]           // 22 阳去
+    1: [1.19, 1.19],          // 55 阴平 (55 high level)
+    2: [1.00, 1.19],          // 35 阴上 (35 high rising)
+    3: [1.00, 1.00],          // 33 阴去 (33 mid level)
+    4: [0.91, 0.80],          // 21 阳平 (21 low falling)
+    5: [0.80, 1.00],          // 13 阳上 (13 low rising)
+    6: [0.91, 0.91]           // 22 阳去 (22 low level)
   };
-  var CHECKED = { p: 1, t: 1, k: 1 };   // 入声韵尾
+  var CHECKED = { p: 1, t: 1, k: 1 };   // 入声韵尾 (Entering-tone finals)
 
   function jyutSyllable(syl) {
     var m = /^([a-z]+)([1-6])$/.exec(syl);
     if (!m) return null;
     var bodyStr = m[1], tone = +m[2], ini = '', fin = '', i;
-    // 自成音节：ng（五/唔）m（唔）——整套韵母为空，补一个央元音让它能响
+    // 自成音节：ng（五/唔）m（唔）——整套韵母为空，补一个央元音让它能响 (Syllabic consonants: ng (the "wu" reading) and m (the "m" reading) -- the final is empty, so a central vowel is added to make them sound)
     if (bodyStr === 'ng' || bodyStr === 'm') {
       var solo = [{ p: bodyStr === 'ng' ? 'N' : 'm' }, { p: '@', pt: Y_TONE[tone], tone: tone }];
       return solo;
     }
-    // 声母最长优先
+    // 声母最长优先 (Longest initial first)
     var cands = ['ng', 'gw', 'kw', 'b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h', 'w', 'z', 'c', 's', 'j'];
     for (i = 0; i < cands.length; i++) {
       if (bodyStr.indexOf(cands[i]) === 0 && bodyStr.length > cands[i].length) { ini = cands[i]; break; }
@@ -293,14 +293,14 @@
     }
     var f = Y_FIN[fin];
     if (!f) {
-      // 韵母不认识：退化成央元音，绝不静音
+      // 韵母不认识：退化成央元音，绝不静音 (Unknown final: degrade to a central vowel, never silence)
       f = '@';
     }
     phones = f.split(' ');
     var tail = fin.slice(-1);
     var isChecked = (fin.length > 1 && CHECKED[tail] && f.indexOf(tail) === f.length - 1);
     for (i = 0; i < phones.length; i++) out.push({ p: phones[i] });
-    // 声调挂在最后一个元音上
+    // 声调挂在最后一个元音上 (The tone hangs on the last vowel)
     var pt = Y_TONE[tone] || null;
     for (i = out.length - 1; i >= 0; i--) {
       if (global.MCTTS_CORE.PH[out[i].p] && global.MCTTS_CORE.PH[out[i].p].t === 'v') {
@@ -314,8 +314,8 @@
     return out;
   }
 
-  /* ---------------- 官话方言：调值表 + 少量声韵规则 ---------------- */
-  // 调值用三点或两点表示（相对基频，3 度 = 1.0）
+  /* ---------------- 官话方言：调值表 + 少量声韵规则 ---------------- (---------------- Mandarin dialects: tone value tables plus a few initial/final rules ----------------) */
+  // 调值用三点或两点表示（相对基频，3 度 = 1.0） (Tone values use three or two points (relative F0, level 3 = 1.0))
   var MAND = {
     none: { label: '普通话', pinyin: null, tone: null },
     sc: {
@@ -351,7 +351,7 @@
     }
   };
 
-  /* ---------------- 对外接口 ---------------- */
+  /* ---------------- 对外接口 ---------------- (---------------- public API ----------------) */
   var KEY = 'mcttsDialectV1';
   var cur = 'none';
   try {
@@ -383,7 +383,7 @@
       return '';
     },
     stats: function () { return { yi: buildYue() && Object.keys(yueMap).length, st: buildST() && Object.keys(stMap).length }; },
-    // 粤语：拿到一句话里每个汉字的粤拼
+    // 粤语：拿到一句话里每个汉字的粤拼 (Cantonese: Jyutping for every Chinese character in a sentence)
     yueOf: function (ch) {
       var y = buildYue();
       if (y[ch]) return y[ch];

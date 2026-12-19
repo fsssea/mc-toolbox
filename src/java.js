@@ -1,4 +1,4 @@
-// Java 版存档 / NBT / 模组工程支持
+// Java 版存档 / NBT / 模组工程支持 (Java save / NBT / mod project support)
 import { ungzip, gzip, inflate } from 'pako';
 import { parseZip, buildZip } from './zip.js';
 import { colorOf } from './mapview.js';
@@ -141,7 +141,7 @@ export function javaPlayer(u8) {
   };
 }
 
-// 从 region 构建俯视地图
+// 从 region 构建俯视地图 (Build a top-down map from region)
 export function javaSurface(z, onProgress) {
   const regions = z.entries.filter(e => /(^|\/)region\/r\.-?\d+\.-?\d+\.mca$/.test(e.name));
   const cols = new Map();
@@ -224,7 +224,7 @@ export function openJavaTools() {
       if (/\.nbt$/i.test(f.name)) return showStructureNbt(buf, out);
       if (/\.mca$/i.test(f.name)) {
         if (buf.length < 8192) throw new Error('不是有效的 .mca（不足 8KB 头部）');
-        // 单 region：包一层假 zip 结构直接解析
+        // 单 region：包一层假 zip 结构直接解析 (A single region: wrap it in a fake zip structure and parse directly)
         const surf = javaSurface({ entries: [{ name: 'region/r.0.0.mca' }], read: () => buf }, null);
         out.innerHTML = `<p>区块 ${surf.chunks} 个，范围 X ${surf.minX}~${surf.maxX}，Z ${surf.minZ}~${surf.maxZ}</p>
           <div class="mapwrap" style="max-height:56vh"><canvas id="jvCanvas"></canvas></div>`;
@@ -358,7 +358,7 @@ function showStructureNbt(u8, out) {
   } catch (e) { out.innerHTML = '<p class="banner" style="display:block">' + esc(e.message) + '</p>'; }
 }
 
-// ---- Java 模组工程生成器 ----
+// ---- Java 模组工程生成器 ---- (---- Java mod project generator ----)
 const LOADERS = {
   fabric: { name: 'Fabric', build: 'fabric-loom' },
   forge: { name: 'Forge', build: 'forgegradle' },
@@ -441,7 +441,7 @@ export function openJavaModStudio() {
 }
 
 
-// ---- Java NBT 树状编辑器 ----
+// ---- Java NBT 树状编辑器 ---- (---- Java NBT tree editor ----)
 const TYPE_NAMES = { 1: 'byte', 2: 'short', 3: 'int', 4: 'long', 5: 'float', 6: 'double', 8: 'string' };
 function openNbtTreeEditor(root, onSave) {
   const body = $('modalBody');
@@ -506,7 +506,7 @@ function openNbtTreeEditor(root, onSave) {
     }
     $('nbtHost').appendChild(row);
   }
-  function buildTreeNext(parent, key, depth) { /* 重新渲染该复合体 */ const t = parent[key]; buildTree(t.value, depth + 1); }
+  function buildTreeNext(parent, key, depth) { /* re-render this compound */ const t = parent[key]; buildTree(t.value, depth + 1); }
   $('nbtClose').onclick = () => { $('modal').style.display = 'none'; };
   $('nbtSave').onclick = () => { onSave(root); $('nbtMsg').textContent = '已保存'; };
 }

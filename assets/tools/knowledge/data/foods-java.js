@@ -1,6 +1,6 @@
-/* 原版食物 · Java 版
- * 每条：[中文名, 英文, 分类, 饥饿值, 饱和度, 来源, 吃下去的效果, 讲解]
- * 数值按 Java 1.20+ 整理，饥饿值一格 = 2 点。 */
+/* 原版食物 · Java 版 (Vanilla food · Java)
+ * Each entry: [Chinese name, English, category, hunger, saturation, source, effect when eaten, notes]
+ * Values compiled for Java 1.20+; one hunger unit = 2 points. */
 window.MCT_FOOD_JAVA = [
   ['生猪排', 'Raw Porkchop', '肉类', 3, 1.8, '猪掉落；烧炼后变熟猪排', '无',
     '生肉只补 1.5 格饥饿，烤熟后翻倍还多。前期没炉子可以硬吃，但一块生猪排烤出来顶 8 点，忍一忍更划算。'],

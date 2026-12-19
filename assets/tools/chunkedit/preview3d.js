@@ -1,20 +1,20 @@
-/* 真·3D 方块预览。
+/* 真·3D 方块预览。 (Real 3D block preview.)
  *
- * 设计取舍：不用任何 PNG，纹理全部在内存里按方块名字程序生成（256×256 图集，
- * 共 256 KB），所以存档再大也不会因为贴图把内存顶爆；体素本身只存每格的
- * 材质编号（Uint8），64×64×384 的体积也只有 1.5 MB。
+ * Design trade-off: no PNG at all; textures are generated in memory from block names (a 256x256 atlas,
+ * 256 KB in total), so even a huge save cannot blow up memory with textures; the voxels themselves store only a
+ * material id per cell (Uint8), so a 64x64x384 volume is only 1.5 MB.
  *
- * 只画露在外面的面（面剔除），一个 draw call 画完；光照按面的朝向算，
- * 地下会被单独提亮，所以剖开地面能看清矿洞里的东西，而不是黑成一片。
+ * Only visible faces are drawn (face culling), one draw call finishes the scene; lighting follows face direction,
+ * and underground areas are brightened separately, so cutting into the ground reveals caves instead of a black mass.
  */
 (function (root) {
   'use strict';
   const NS = root.MCBE = root.MCBE || {};
 
-  const TILE = 16;          /* 每个方块图案 16×16 像素 */
-  const ATLAS = 16;         /* 图集 16×16 格 → 256×256 像素 */
+  const TILE = 16;          /* 每个方块图案 16×16 像素 (16x16 pixels per block pattern) */
+  const ATLAS = 16;         /* 图集 16×16 格 → 256×256 像素 (Atlas 16x16 cells -> 256x256 pixels) */
 
-  /* 面顺序：0 +X, 1 -X, 2 +Y(顶), 3 -Y(底), 4 +Z, 5 -Z */
+  /* 面顺序：0 +X, 1 -X, 2 +Y(顶), 3 -Y(底), 4 +Z, 5 -Z (Face order: 0 +X, 1 -X, 2 +Y (top), 3 -Y (bottom), 4 +Z, 5 -Z) */
   const FACES = [
     { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], light: 0.86 },
     { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], light: 0.70 },
@@ -24,10 +24,10 @@
     { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], light: 0.62 },
   ];
 
-  /* ---------- 没有材质包时的灰度模型 ----------
-   * 这里故意不去猜「这个方块应该是什么颜色」——名字和颜色没有因果关系，猜出来只会不准。
-   * 没载入材质包时统一画中性灰，只靠顶/侧/底的光照和高度差把地形、洞穴、层次显出来；
-   * 载入材质包后走真实贴图。HUD 上会写明当前是哪一种。 */
+  /* ---------- 没有材质包时的灰度模型 ---------- (---------- grey model without a resource pack ----------)
+   * Deliberately does not guess "what colour this block should be" -- names have no causal link to colour and guesses are only wrong.
+   * Without a resource pack everything is neutral grey, and terrain, caves and layers show through top/side/bottom lighting and height differences alone;
+   * with a resource pack real textures are used. The HUD states which mode is active. */
   function hash(text) {
     let h = 2166136261;
     for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -45,7 +45,7 @@
     const r = rng(hash(String(name || '') + '|' + face));
     for (let y = 0; y < TILE; y++) {
       for (let x = 0; x < TILE; x++) {
-        /* 灰度里掺一点点像素噪声，避免大片死平看起来像没画 */
+        /* 灰度里掺一点点像素噪声，避免大片死平看起来像没画 (A little pixel noise in the grey keeps large flat areas from looking unpainted) */
         const v = Math.round(126 * (0.95 + r() * 0.1));
         const o = ((oy + y) * W + (ox + x)) * 4;
         px[o] = v; px[o + 1] = v; px[o + 2] = Math.min(255, v + 6); px[o + 3] = 255;
@@ -53,7 +53,7 @@
     }
   }
 
-  /* ---------- 4×4 矩阵（列主序，和 WebGL 的 uniformMatrix4fv 对齐） ---------- */
+  /* ---------- 4×4 矩阵（列主序，和 WebGL 的 uniformMatrix4fv 对齐） ---------- (---------- 4x4 matrices (column-major, matching WebGL's uniformMatrix4fv) ----------) */
   function perspective(fovy, aspect, near, far) {
     const f = 1 / Math.tan(fovy / 2);
     const nf = 1 / (near - far);
@@ -98,10 +98,10 @@
     return out;
   }
 
-  /* ---------- 渲染器 ---------- */
+  /* ---------- 渲染器 ---------- (---------- renderer ----------) */
   function create(canvas) {
-    /* 低端机三连：不开抗锯齿（本来就是像素风）、不保留绘制缓冲（少一次整屏拷贝）、
-       优先高性能 GPU。这三项在 Helio G25 那种机器上能省下相当一截。 */
+    /* 低端机三连：不开抗锯齿（本来就是像素风）、不保留绘制缓冲（少一次整屏拷贝）、 (Low-end trio: no antialiasing (it is pixel art anyway), no preserved drawing buffer (saves a full-screen copy),)
+       Prefer the high-performance GPU. On machines like the Helio G25 those three save a sizable amount. */
     const opts = {
       antialias: false, alpha: false, preserveDrawingBuffer: false, stencil: true,
       depth: true, powerPreference: 'high-performance',
@@ -111,8 +111,8 @@
     if (!gl) gl = canvas.getContext('webgl', opts);
     if (!gl) throw new Error('这台设备的浏览器不支持 WebGL');
 
-    /* 阴影资源放在 create 这一层，别塞进下面的对象字面量里 ——
-       严格模式下块内的 function 声明外面看不见（之前就是栽在这上面） */
+    /* 阴影资源放在 create 这一层，别塞进下面的对象字面量里 —— (shadow resources are created at the create() level, never stuffed into the object literal below --)
+       In strict mode a function declared inside a block is invisible outside it (which is what broke before) */
     let shadowSig = null, shadowSize = 1024;
     let shadowTex = null, shadowDepth = null, shadowFbo = null;
     let buildShadow = null;
@@ -175,10 +175,10 @@
     };
 
 
-    /* ================= 灵迹 LumenTrail 渲染引擎 =================
-     * 自己的前向渲染管线：太阳/月亮随时刻走、天空梯度、方向光阴影贴图、
-     * 天空光遮蔽、水面波纹与菲涅尔反射、自发光方块、距离雾、ACES 色调映射。
-     * 全景只用图集一张贴图，阴影图和程序化天空各一套资源，安卓上也吃得消。 */
+    /* ================= 灵迹 LumenTrail 渲染引擎 ================= (================= LumenTrail render engine =================)
+     * Its own forward pipeline: sun/moon following the time of day, sky gradient, directional shadow maps,
+     * sky occlusion, water ripples with Fresnel reflection, emissive blocks, distance fog, ACES tone mapping.
+     * The whole scene uses one atlas texture plus one shadow map and one procedural sky, which Android can handle. */
     const FX_PRESETS = {
       off: { label: '原版（关闭）', on: false },
       vv: {
@@ -245,7 +245,7 @@
         '}',
       ].join('\n');
 
-      /* 主通道 */
+      /* 主通道 (Main pass) */
       const mainProg = program([
         'attribute vec3 aPos;',
         'attribute vec3 aMeta;',
@@ -313,7 +313,7 @@
         '  if (uMode < 0.5 && vFlag > 0.5 && vFlag < 1.5) discard;',
         '  if (uMode > 2.5 && vFlag > 0.5 && vFlag < 1.5) discard;',
         '  float alpha = 1.0;',
-        '  /* 原版那套：贴图 × 面朝向系数 × 白天亮度，太阳只做一点点加成 */',
+        '  /* Vanilla look: texture x face direction factor x daylight, with the sun adding only a little */',
         '  float faceK = N.y > 0.5 ? 1.0 : (N.y < -0.5 ? 0.52 : (abs(N.z) > 0.5 ? 0.84 : 0.72));',
         '  vec3 tex = texture2D(uTex, vUV).rgb;',
         '  tex = clamp((tex - 0.5) * 1.10 + 0.5, 0.0, 1.0);',
@@ -328,13 +328,13 @@
         '  vec3 sun = uSunCol * uSunPower * ndl * shS;',
         '  vec3 col = tex * faceK * (amb + sun * 0.58);',
         '  col += tex * uSunCol * 0.05 * ndl * shS;',
-        '  /* 影子整块压暗一点，才有原版灵动视效那种“树下发暗”的感觉 */',
+        '  /* Darken the whole shadow region a little to get the "darker under trees" feel of Vanilla Vibrant Visuals */',
         '  col *= mix(uShadowMin, 1.0, sh);',
         '  col *= mix(0.72, 1.0, vAO);',
         '  if (vFlag > 0.5 && vFlag < 1.5 && uIsRefl > 0.5) {',
         '    col = tex * vec3(0.70, 1.00, 1.10) * faceK * amb * 1.0;',
         '  } else if (vFlag > 0.5 && vFlag < 1.5) {',
-        '    /* 水面照实机截图来：偏青的深水色 + 顺光的波纹高光 + 天空反射 + 远处发暗 */',
+        '    /* Water follows real screenshots: deep teal water + ripple highlights along the light + sky reflection + darker distance */',
         '    float w1 = sin(vP.x * 1.15 + vP.z * 0.75 + uTime * 0.9);',
         '    float w2 = sin(vP.z * 1.55 - vP.x * 0.55 - uTime * 1.25);',
         '    float w3 = sin((vP.x + vP.z) * 3.1 + uTime * 2.1) * 0.5;',
@@ -344,22 +344,22 @@
         '    float fres = pow(1.0 - max(dot(Nw, V), 0.0), 5.0);',
         '    float sn = max(dot(Nw, H), 0.0);',
         '    float topK = step(0.5, N.y);',
-        '    /* 水色：近处透青、远处偏深蓝，靠视角距离做纵深 */',
+        '    /* Water colour: teal near, deep blue far, giving depth through view distance */',
         '    float wd = clamp(length(uEye - vP) / 90.0, 0.0, 1.0);',
         '    vec3 wcol = tex * mix(vec3(0.40, 0.86, 1.00), vec3(0.14, 0.42, 0.78), wd) * faceK * amb * 1.00;',
         '    wcol = mix(wcol, wcol * 0.62 + vec3(0.02, 0.16, 0.24), topK * 0.55);',
-        '    /* 原来那条大白条太假了：改成细碎的短亮点，只在太阳反光方向上闪 */',
+        '    /* The old fat white streak looked fake: fine short highlights that flash only along the sun\'s reflection */',
         '    wcol += uSunCol * pow(sn, 90.0) * 0.06 * uSunPower * topK;',
         '    vec3 skyRefl = mix(uSkyCol * 0.70, vec3(0.24, 0.46, 0.78), 0.58) * (0.56 + 0.20 * uSunPower);',
         '    vec2 suv = gl_FragCoord.xy / uRes;',
         '    vec3 rcol = texture2D(uReflTex, suv).rgb;',
         '    wcol = mix(wcol, skyRefl, clamp(0.14 + fres * 0.62, 0.0, 0.66) * max(uRefl, 0.25));',
         '    wcol = mix(wcol, rcol, clamp(0.20 + fres * 0.75, 0.0, 0.88) * uRefl);',
-        '    /* 顶面碎光：高频闪点，跟实机那张“阳光洒在水上”一样 */',
+        '    /* Top-surface sparkle: high-frequency glints, like the "sunlight on water" screenshot */',
         '    vec2 gc = floor(vP.xz * 24.0 + vec2(uTime * 1.4, uTime * 0.8));',
         '    float spark = step(0.93, hash21(gc)) * smoothstep(0.72, 0.99, sn);',
         '    wcol += uSunCol * spark * 0.28 * uSunPower * topK;',
-        '    /* 太阳在水面上的光路：沿太阳方位铺一条带，用波纹把它打碎成忽明忽暗的碎光 */',
+        '    /* The sun path on the water: lay a band along the sun azimuth and break it into flickering shards with the ripples */',
         '    vec2 sdir = normalize(uSunDir.xz + vec2(1e-4, 1e-4));',
         '    vec2 fdir = normalize(vP.xz - uEye.xz + vec2(1e-4, 1e-4));',
         '    float road = pow(max(dot(sdir, fdir), 0.0), 16.0);',
@@ -370,7 +370,7 @@
         '    wcol += uSunCol * road * flick * nearK * 0.34 * uSunPower * topK;',
         '    vec3 Rv = reflect(-V, Nw);',
         '    float rg = pow(max(dot(Rv, uSunDir), 0.0), 60.0);',
-        '    /* 反光带压窄，再用错位噪声打碎成一串短亮点，不再是一整条白绸 */',
+        '    /* Narrow the reflection band and shatter it into short highlights with offset noise instead of one white ribbon */',
         '    float dash = 0.30 + 0.70 * hash21(floor(vec2(vP.x + vP.z, vP.x - vP.z) * 5.0) + floor(uTime * 2.5));',
         '    wcol += uSunCol * rg * dash * 0.60 * uSunPower * topK;',
         '    float shim = 0.5 + 0.5 * sin(vP.x * 2.1 + vP.z * 1.7 + uTime * 1.3);',
@@ -392,7 +392,7 @@
         '}',
       ].join('\n'));
 
-      /* 天空 */
+      /* 天空 (Sky) */
       const skyProg = program([
         'attribute vec2 aClip;',
         'varying vec2 vNdc;',
@@ -418,14 +418,14 @@
         'void main() {',
         '  vec3 dir = normalize(uFwd + uRight * (vNdc.x * uTan * uAspect) + uUp * (vNdc.y * uTan));',
         '  float hv = dir.y;',
-        '  /* 背景做成一条平滑的竖向渐变，地平线附近不留硬边 */',
+        '  /* The background is a smooth vertical gradient with no hard edge near the horizon */',
         '  float k = clamp((hv + 0.55) / 1.10, 0.0, 1.0);',
         '  vec3 col = mix(uSkyHor * 0.86, uSkyTop, pow(k, 1.15));',
         '  float sd = max(dot(dir, uSunDir), 0.0);',
         '  col += uSunCol * (pow(sd, 3000.0) * 6.0 + pow(sd, 20.0) * 0.22 + pow(sd, 4.0) * (0.05 + uBloom * 0.35)) * uSunPower;',
         '  col += uSunCol * pow(sd, 3.0) * uFogK * 0.05;',
         '  if (hv > 0.12 && uCloudK > 0.02) {',
-        '    /* 原版的云是很大一块一块的，飘得也慢 */',
+        '    /* Vanilla clouds are large blocks drifting slowly */',
         '    vec2 cp = dir.xz / max(hv, 0.30) * 0.62 + vec2(uTime * 0.010, uTime * 0.003);',
         '    vec2 cell = floor(cp), f = fract(cp);',
         '    float cover = step(mix(0.96, 0.34, uCloudK), hash21(cell));',
@@ -443,7 +443,7 @@
         '}',
       ].join('\n'));
 
-      /* 阴影通道：把深度打包进 RGBA，WebGL1 也能用 */
+      /* 阴影通道：把深度打包进 RGBA，WebGL1 也能用 (Shadow pass: pack depth into RGBA so WebGL1 works too) */
       const shadowProg = program([
         'attribute vec3 aPos;',
         'uniform mat4 uLightVP;',
@@ -519,7 +519,7 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, clipBuf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 
-      /* 阴影贴图边长是画质档位里最吃性能的一项，所以做成可换的（512 / 1024 / 2048） */
+      /* 阴影贴图边长是画质档位里最吃性能的一项，所以做成可换的（512 / 1024 / 2048） (Shadow map size is the most expensive item in the quality tier, so it is configurable (512 / 1024 / 2048)) */
       buildShadow = function (px) {
         shadowSize = Math.max(256, Math.min(4096, px | 0));
         if (shadowTex) gl.deleteTexture(shadowTex);
@@ -540,11 +540,11 @@
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowTex, 0);
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowDepth);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        shadowSig = null;      /* 尺寸变了，上一张阴影图作废 */
+        shadowSig = null;      /* 尺寸变了，上一张阴影图作废 (Size changed, so the previous shadow map is invalid) */
       };
-      /* 灵迹是懒创建的：之前档位设的阴影边长要在这里补上，别又按 1024 建一遍 */
+      /* 灵迹是懒创建的：之前档位设的阴影边长要在这里补上，别又按 1024 建一遍 (LumenTrail is created lazily: apply the shadow map size chosen by the tier here instead of building another 1024) */
       buildShadow((state && state.perf && state.perf.shadow) || 1024);
-      /* 水面倒影：把场景按水面镜像再画一遍，存进这张贴图 */
+      /* 水面倒影：把场景按水面镜像再画一遍，存进这张贴图 (Water reflection: draw the scene again mirrored about the water plane into this texture) */
       const reflTex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, reflTex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -623,11 +623,11 @@
         return out;
       }
 
-      /* 一天里的天色：白天 / 日出日落 / 夜 */
-      /* 安卓端：三个 dex 里的 classes3.dex 装着 LumenEngine（Java 写的光照计算），
-       * 通过原生桥 McExt.lumenLight 拿一帧结果。拿不到就返回 null，走下面 JS 那份同规则实现。 */
+      /* 一天里的天色：白天 / 日出日落 / 夜 (Time of day: day / sunrise and sunset / night) */
+      /* 安卓端：三个 dex 里的 classes3.dex 装着 LumenEngine（Java 写的光照计算）， (Android: classes3.dex among the three dex files holds LumenEngine (lighting computed in Java),)
+       * reached through the native bridge McExt.lumenLight for one frame's result. When unavailable it returns null and the JS implementation below is used. */
       let javaCache = { key: '', val: null };
-      /* 桌面端：主进程拿 lumen.jar 起个小进程算光，异步回来，先到先用 */
+      /* 桌面端：主进程拿 lumen.jar 起个小进程算光，异步回来，先到先用 (Desktop: the main process starts a small lumen.jar process to compute lighting, asynchronously, first come first served) */
       let deskLight = { key: '', val: null };
       const deskPending = {};
       function askDesktop(p) {
@@ -672,8 +672,8 @@
       function sunAndSky(p) {
         const jv = javaSun(p);
         if (jv) {
-          /* Java 算的方向/光色/强度/天色直接拿来用；
-           * 导入光影改过的曝光、雾、水面反射率这些「口味参数」还是本地的 */
+          /* Java 算的方向/光色/强度/天色直接拿来用； (The direction / light colour / intensity / sky colour computed in Java are used directly;)
+           * "taste" parameters imported from shaders (exposure, fog, water reflectance) stay local */
           const presets = { vv: 0.95, rt: 1.18 };
           const base = presets[p.preset] || 0.95;
           const k = (p.sunPower != null ? p.sunPower : base) / base;
@@ -708,8 +708,8 @@
 
         const sunDay = [1.0, 0.97, 0.90], sunDusk = [1.0, 0.52, 0.22];
         const sunCol = mix3([0, 0, 0], sunDusk, sunDay, dayK);
-        /* 黄昏时太阳已经落到地平线下，但地面不该直接黑掉：
-         * 把光抬到贴地平线的角度继续照，才有那种长影子的暖光 */
+        /* 黄昏时太阳已经落到地平线下，但地面不该直接黑掉： (At dusk the sun is below the horizon, but the ground should not go black immediately:)
+         * keep the light at a horizon-grazing angle so the warm long-shadow look appears */
         const twilight = nightK < 0.6;
         const gx = dir[0], gz = dir[2], gl = Math.hypot(gx, gz) || 1;
         const graze = [gx / gl * 0.998, 0.075, gz / gl * 0.998];
@@ -725,7 +725,7 @@
           dir: lightDir, col: lightCol, power: power,
           skyTop: top, skyHor: hor,
           skyAmb: mix3([0, 0, 0], hor, top, 0.5),
-          /* 天黑了也留一点底光，不然整块地看不见 */
+          /* 天黑了也留一点底光，不然整块地看不见 (Leave a little ambient light at night, otherwise the ground is invisible) */
           amb: (p.ambient != null ? p.ambient : 0.45) * (0.62 + 0.38 * dayK) + 0.20 * (1 - dayK),
           groundAmb: [top[0] * 0.35 + 0.06, top[1] * 0.33 + 0.05, top[2] * 0.30 + 0.04],
           night: nightK,
@@ -747,7 +747,7 @@
         fbOk: function () { return fbOk; },
         draw: function (mvp, eye, st) {
           const p = st.engine || {};
-          /* 图形设置项 → 引擎参数（跟游戏里那几个下拉框一一对应） */
+          /* 图形设置项 → 引擎参数（跟游戏里那几个下拉框一一对应） (Graphics settings -> engine parameters (one-to-one with the in-game dropdowns)) */
           const pick = function (v, arr, dflt) {
             if (typeof v !== 'number') return dflt;
             return arr[Math.max(0, Math.min(arr.length - 1, Math.round(v)))];
@@ -767,8 +767,8 @@
           const clock = (root.performance ? performance.now() : Date.now()) / 1000;
           p.clock = clock;
 
-          /* 1) 阴影：从太阳方向正交投影整个体积 */
-          /* 阴影相机只框住「现在要看的这一层」，不然整座 384 高全塞进去太糊 */
+          /* 1) 阴影：从太阳方向正交投影整个体积 (1) Shadows: orthographic projection of the whole volume from the sun's direction) */
+          /* 阴影相机只框住「现在要看的这一层」，不然整座 384 高全塞进去太糊 (The shadow camera frames only the layer being viewed, otherwise all 384 blocks squeezed in become mush) */
           const sy = Math.abs((st.yMax || 0) - (st.yMin || 0)) + 10;
           const R = Math.max(st.volume ? st.volume.w : 64, st.volume ? st.volume.d : 64, sy) * 0.72;
           const vy = st.volume ? st.volume.yMin : 0;
@@ -783,8 +783,8 @@
           const lightProj = ortho(-R, R, -R, R, 0.5, R * 5.5);
           const lightVP = multiply(lightProj, lightView);
 
-          /* 阴影贴图只跟「太阳方向 + 体积范围」有关，跟镜头转不转没关系。
-             算一个签名，没变就直接复用上一张 —— 低端机上这是最省的一刀。 */
+          /* 阴影贴图只跟「太阳方向 + 体积范围」有关，跟镜头转不转没关系。 (The shadow map depends only on the sun direction and volume extent, not on whether the camera turns.)
+             Compute a signature and reuse the previous map when unchanged -- the biggest saving on low-end devices. */
           let sig = '';
           for (let i = 0; i < 16; i++) sig += (Math.round(lightVP[i] * 1000) / 1000) + ',';
           sig += '|' + st.count + '|' + (st.yMin || 0) + '|' + (st.yMax || 0);
@@ -797,8 +797,8 @@
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
           gl.enable(gl.DEPTH_TEST);
           gl.useProgram(shadowProg);
-          /* 阴影图要把所有朝向的面都画进去：之前只画背面，太阳照到的那一面被剔掉，
-             深度全是更低的面，结果整块地判成“有光”，一点影子都没有 */
+          /* 阴影图要把所有朝向的面都画进去：之前只画背面，太阳照到的那一面被剔掉， (The shadow map must include faces of every orientation: it used to draw back faces only, culling the sunlit side,)
+             with a lower face everywhere in that depth map the whole ground counted as lit and cast no shadow at all */
           gl.disable(gl.CULL_FACE);
           gl.enable(gl.POLYGON_OFFSET_FILL);
           gl.polygonOffset(1.6, 3.0);
@@ -811,7 +811,7 @@
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
           }
 
-          /* 天空单独抽出来，倒影那遍也要画一次 */
+          /* 天空单独抽出来，倒影那遍也要画一次 (The sky is extracted separately and also drawn in the reflection pass) */
           function paintSky() {
           gl.viewport(0, 0, canvas.width, canvas.height);
           gl.disable(gl.DEPTH_TEST);
@@ -846,7 +846,7 @@
           }
           paintSky();
 
-          /* 3) 主体 */
+          /* 3) 主体 (3) Main body) */
           gl.useProgram(mainProg);
           gl.uniformMatrix4fv(locMain.mvp, false, mvp);
           gl.uniformMatrix4fv(locMain.lightVP, false, lightVP);
@@ -903,7 +903,7 @@
           gl.depthMask(true);
           gl.drawArrays(gl.TRIANGLES, 0, st.count);
 
-          /* 3.5) 水面：先刷模板，把镜像地形画进水面区域，再半透明盖水 → 水里能看见树和地形 */
+          /* 3.5) 水面：先刷模板，把镜像地形画进水面区域，再半透明盖水 → 水里能看见树和地形 (3.5) Water: fill the stencil first, draw the mirrored terrain into the water area, then layer translucent water -> trees and terrain show through) */
           if (st.waterY != null) {
             const wy = st.waterY;
             gl.enable(gl.STENCIL_TEST);
@@ -927,7 +927,7 @@
               gl.bindBuffer(gl.ARRAY_BUFFER, bufWFlag);
               gl.vertexAttribPointer(locMain.flag, 1, gl.UNSIGNED_BYTE, false, 0, 0);
               gl.drawArrays(gl.TRIANGLES, 0, st.waterCount);
-              /* 画完把主体缓冲接回来 */
+              /* 画完把主体缓冲接回来 (Restore the main buffer afterwards) */
               gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
               gl.vertexAttribPointer(locMain.pos, 3, gl.FLOAT, false, 0, 0);
               gl.bindBuffer(gl.ARRAY_BUFFER, bufMeta);
@@ -942,7 +942,7 @@
 
             gl.colorMask(true, true, true, true);
             gl.disable(gl.DEPTH_TEST);
-            /* 低配时倒影不必每帧重画：水面糊一点看不出来，省一半像素 */
+            /* 低配时倒影不必每帧重画：水面糊一点看不出来，省一半像素 (On low tiers the reflection need not be redrawn every frame: a slightly blurry water surface is unnoticeable and saves half the pixels) */
             const reflEvery = (st.perf && st.perf.reflEvery != null) ? st.perf.reflEvery : 1;
             const doRefl = reflEvery > 0 && (reflTick++ % reflEvery) === 0;
             if (doRefl) {
@@ -956,7 +956,7 @@
             const viewM = lookAt(eyeM, tgtM, [0, -1, 0]);
             gl.uniformMatrix4fv(locMain.mvp, false, multiply(st.proj, viewM));
             gl.drawArrays(gl.TRIANGLES, 0, st.count);
-            }   /* 不重画也没事：上一帧的倒影还在贴图上 */
+            }   /* 不重画也没事：上一帧的倒影还在贴图上 (Not redrawing is fine too: the previous frame's reflection is still in the texture) */
 
             gl.uniformMatrix4fv(locMain.mvp, false, mvp);
             gl.disable(gl.STENCIL_TEST);
@@ -972,7 +972,7 @@
       };
     }
 
-    /* 依方块名标出「水」和「会发光的」——引擎靠这个给水面和岩浆单独算 */
+    /* 依方块名标出「水」和「会发光的」——引擎靠这个给水面和岩浆单独算 (Mark "water" and "glowing" by block name -- the engine uses these to treat water and lava separately) */
     const FLAG_CACHE = new Map();
     function flagFor(name) {
       const k = String(name || '');
@@ -985,7 +985,7 @@
       return v;
     }
 
-    /* 图集与「方块名 → tile 编号」 */
+    /* 图集与「方块名 → tile 编号」 (Atlas plus "block name -> tile index") */
     const atlasPixels = new Uint8Array(ATLAS * TILE * ATLAS * TILE * 4);
     const tileMap = new Map();
     let nextTile = 0;
@@ -1017,23 +1017,23 @@
     const bufPos = gl.createBuffer();
     const bufMeta = gl.createBuffer();
     const bufCorner = gl.createBuffer();
-    const bufFlag = gl.createBuffer();      /* 灵迹引擎用：0 普通 / 1 水面 / 2 自发光 */
-    /* 单独一份「水面顶面」几何：倒影的模板遮罩只画这一小撮，
-       不用把几万个面再走一遍顶点管线 */
+    const bufFlag = gl.createBuffer();      /* 灵迹引擎用：0 普通 / 1 水面 / 2 自发光 (Used by the LumenTrail engine: 0 normal / 1 water / 2 emissive) */
+    /* 单独一份「水面顶面」几何：倒影的模板遮罩只画这一小撮， (A separate "water top face" geometry: the reflection stencil mask draws only this small set,)
+       avoids pushing tens of thousands of faces through the vertex pipeline again */
     const bufWPos = gl.createBuffer();
     const bufWMeta = gl.createBuffer();
     const bufWCorner = gl.createBuffer();
     const bufWFlag = gl.createBuffer();
     gl.enable(gl.DEPTH_TEST);
-    gl.disable(gl.CULL_FACE);   /* 面已经做过剔除，双面都画更保险 */
-    /* 纹理坐标是自上而下的，翻一下 V 让图块正着贴 */
+    gl.disable(gl.CULL_FACE);   /* 面已经做过剔除，双面都画更保险 (faces are already culled, drawing both sides is safer) */
+    /* 纹理坐标是自上而下的，翻一下 V 让图块正着贴 (Texture coordinates run top-down, so flip V to place the tile upright) */
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
 
     const state = {
-      engine: null,                /* 灵迹引擎参数（见 LumenTrail 预设） */
-      grid: 16, cell: 16,          /* 程序化图集：16×16 格，每格 16px */
-      external: null,              /* 材质包图集：{ tiles: Map(name->{up,down,side}) } */
-      atlasCanvas: null,           /* 材质包拼好的那张 canvas（原生渲染要读像素） */
+      engine: null,                /* 灵迹引擎参数（见 LumenTrail 预设） (LumenTrail engine parameters (see the LumenTrail presets)) */
+      grid: 16, cell: 16,          /* 程序化图集：16×16 格，每格 16px (Procedural atlas: 16x16 cells, 16px each) */
+      external: null,              /* 材质包图集：{ tiles: Map(name->{up,down,side}) } (Resource pack atlas: { tiles: Map(name->{up,down,side}) }) */
+      atlasCanvas: null,           /* 材质包拼好的那张 canvas（原生渲染要读像素） (The canvas the resource pack atlas was stitched into (native rendering reads its pixels)) */
       volume: null,
       yMin: null, yMax: null,
       brightness: 0.62,
@@ -1042,7 +1042,7 @@
       origin: [0, 0, 0],
       count: 0, faces: 0,
       lastMs: 0,
-      /* 自适应画质：reflEvery=2 表示倒影两帧画一次（低配时开） */
+      /* 自适应画质：reflEvery=2 表示倒影两帧画一次（低配时开） (Adaptive quality: reflEvery=2 means the reflection is drawn every other frame (on for low tiers)) */
       perf: { reflEvery: 1, resAuto: null, resUser: null, shadowEvery: 1, res: 1, prCap: 2, shadow: 1024 },
     };
 
@@ -1056,14 +1056,14 @@
       state.yMax = volume.yMax;
     }
 
-    /* 重建网格：只在给定 Y 范围内画露在外面的面 */
+    /* 重建网格：只在给定 Y 范围内画露在外面的面 (Rebuild the mesh: draw only visible faces within the given Y range) */
     function rebuild() {
       const v = state.volume;
       if (!v) return;
       const w = v.w, d = v.d, h = v.h, data = v.data;
       const y0 = Math.max(0, (state.yMin - v.yMin) | 0);
       const y1 = Math.min(h - 1, (state.yMax - v.yMin) | 0);
-      /* 先估一下地表高度，用来决定地下要不要提亮 */
+      /* 先估一下地表高度，用来决定地下要不要提亮 (Estimate the surface height first to decide whether to brighten the underground) */
       let surfaceSum = 0, surfaceN = 0;
       for (let z = 0; z < d; z += 2) {
         for (let x = 0; x < w; x += 2) {
@@ -1075,8 +1075,8 @@
       const surface = surfaceN ? surfaceSum / surfaceN : y1;
       const bright = state.brightness;
 
-      /* 名字编号 → 每个面各自的贴图编号
-       * 有材质包时用包里的真实贴图；没有才退回程序化花纹 */
+      /* 名字编号 → 每个面各自的贴图编号 (Name id -> per-face texture id)
+       * With a resource pack use its real textures; fall back to procedural patterns only without one */
       const names = v.names || [''];
       const ext = state.external;
       const tileByFace = new Uint16Array(names.length * 6);
@@ -1095,7 +1095,7 @@
         }
       }
 
-      /* 这两张表也留给 Java 版网格生成（同一套编号，两边算出来才对得上） */
+      /* 这两张表也留给 Java 版网格生成（同一套编号，两边算出来才对得上） (These two tables are also left for the Java mesh generator (same indices so both sides agree)) */
       const flagByName = new Uint8Array(names.length);
       for (let i = 0; i < names.length; i++) flagByName[i] = flagFor(names[i]) === 1 ? 1 : 0;
       state.tileByFace = tileByFace;
@@ -1106,7 +1106,7 @@
       let faces = 0;
       let waterTop = -1e9;
       let wCnt = 0, wMaxY = -1e9;
-      /* 一个四边形拆成两个三角形（drawArrays 不建索引，直接铺 6 个顶点） */
+      /* 一个四边形拆成两个三角形（drawArrays 不建索引，直接铺 6 个顶点） (A quad splits into two triangles (drawArrays without indices, six vertices laid out)) */
       const ORDER = [0, 1, 2, 0, 2, 3];
       const push = (x, y, z, tile, face, light, flag) => {
         const f = FACES[face];
@@ -1127,19 +1127,19 @@
           for (let x = 0; x < w; x++) {
             const nameId = data[rowBase + x];
             if (!nameId) continue;
-            /* 地下（低于地表 3 格以上）不算阴天直射，统一抬到可看清的亮度 */
+            /* 地下（低于地表 3 格以上）不算阴天直射，统一抬到可看清的亮度 (Underground (more than 3 blocks below the surface) gets no direct skylight and is raised to a readable brightness) */
             const under = y < surface - 3;
             for (let f = 0; f < 6; f++) {
               const n = FACES[f].n;
               const nx = x + n[0], ny = y + n[1], nz = z + n[2];
-              if (nx < 0 || nx >= w || nz < 0 || nz >= d) { /* 侧面当作空气，画出来当外墙 */ }
-              else if (ny < y0 || ny > y1) { /* 上下被裁掉的面：画出来，等于剖切面 */ }
+              if (nx < 0 || nx >= w || nz < 0 || nz >= d) { /*侧面当作空气，画出来当外墙 (treat the side as air and draw it as an outer wall) */ }
+              else if (ny < y0 || ny > y1) { /*上下被裁掉的面：画出来，等于剖切面 (clipped top and bottom faces: drawn, acting as the cut plane) */ }
               else if (data[(ny * d + nz) * w + nx]) continue;
               let light = FACES[f].light;
               if (under) light = Math.max(light, bright);
               const fl = flagFor(names[nameId]);
               if (fl === 1 && f === 2) {
-                /* 顺手记一份到「水面专用」数组 */
+                /* 顺手记一份到「水面专用」数组 (Also record a copy in the "water only" array) */
                 const ff = FACES[f];
                 const lit = Math.round(light * 255);
                 for (let k = 0; k < 6; k++) {
@@ -1179,7 +1179,7 @@
       state.waterY = waterTop > -1e8 ? waterTop : null;
       state.waterDbg = { wCnt, wMaxY, y0, y1 };
       state.faces = faces;
-      /* 给原生渲染留一份原始网格（不复制进 GPU，只留 CPU 侧一份） */
+      /* 给原生渲染留一份原始网格（不复制进 GPU，只留 CPU 侧一份） (Keep a raw mesh copy for native rendering (not uploaded to the GPU, just kept on the CPU side)) */
       state.meshRaw = {
         pos: new Float32Array(pos), meta: new Uint16Array(meta),
         corner: new Uint8Array(corner), count: state.count,
@@ -1191,9 +1191,9 @@
       const rect = canvas.getBoundingClientRect();
       const perf = state.perf || {};
       const dpr = Math.min(perf.prCap || 2, root.devicePixelRatio || 1);
-      /* 分辨率缩放：画小图再让浏览器拉大，跟游戏里的“分辨率 / 放大方式”是一回事。
-         开光影时用引擎自己的 res（帧率监测会调它），没开光影用档位给的 res ——
-         这样关掉光影也能自适应，不再只有开着光影才管帧率。 */
+      /* 分辨率缩放：画小图再让浏览器拉大，跟游戏里的“分辨率 / 放大方式”是一回事。 (Resolution scaling: draw small and let the browser stretch it, the same idea as in-game "resolution / upscaling".)
+         With lighting on the engine's own resolution is used (the frame monitor adjusts it); with lighting off, the tier's resolution --
+         so adaptive quality works with lighting off too, instead of managing the frame rate only when lighting is on. */
       const eng = state.engine;
       const rs = Math.max(0.34, Math.min(1,
         (eng && eng.on && eng.res != null) ? eng.res : (perf.res != null ? perf.res : 1)));
@@ -1221,7 +1221,7 @@
       const mvp = multiply(proj, view);
       state.mvp = mvp; state.eye = eye; state.view = view; state.proj = proj;
 
-      /* 引擎开着：走灵迹管线（阴影 + 天空 + 太阳光） */
+      /* 引擎开着：走灵迹管线（阴影 + 天空 + 太阳光） (Engine on: use the LumenTrail pipeline (shadows + sky + sunlight)) */
       if (state.engine && state.engine.on) {
         const L = getLumen();
         if (L) {
@@ -1257,7 +1257,7 @@
       state.lastMs = performance.now() - t0;
     }
 
-    /* 换用材质包图集（canvas 已经拼好，固定 16×16 格），tiles 是 名字 -> {up,down,side} */
+    /* 换用材质包图集（canvas 已经拼好，固定 16×16 格），tiles 是 名字 -> {up,down,side} (Switch to the resource pack atlas (canvas already stitched, fixed 16x16 cells); tiles is name -> {up,down,side}) */
     function setAtlas(canvas, tiles) {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -1268,7 +1268,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       state.external = { tiles: tiles };
       state.atlasCanvas = canvas;
-      state.volume = null;            /* 强制下次重建时重新算每个面的贴图编号 */
+      state.volume = null;            /* 强制下次重建时重新算每个面的贴图编号 (Force the next rebuild to recompute every face's texture index) */
       atlasDirty = false;
     }
 
@@ -1283,7 +1283,7 @@
 
     return {
       state: state,
-      /* 给自测用：直接拿一帧光照数值，好跟 Java 版对数 */
+      /* 给自测用：直接拿一帧光照数值，好跟 Java 版对数 (For self-testing: take one frame's lighting values so they can be compared with the Java version) */
       lumenRaw: function () { try { return getLumen(); } catch (e) { return null; } },
       lightOf: function (p) {
         if (!lumenSun) { try { getLumen(); } catch (e) { return null; } }
@@ -1291,10 +1291,10 @@
       },
       setAtlas: setAtlas,
       clearAtlas: clearAtlas,
-      /* 换阴影贴图大小（档位切换 / 手动高画质时用） */
-      /* 原生渲染要用的原始数据 */
+      /* 换阴影贴图大小（档位切换 / 手动高画质时用） (Change the shadow map size (used by tier switches and manual high quality)) */
+      /* 原生渲染要用的原始数据 (Raw data needed by native rendering) */
       meshRaw: function () { return state.meshRaw || null; },
-      /* Java 版网格生成要的输入（体素 + 每名字每面的图集格号 + 水标记） */
+      /* Java 版网格生成要的输入（体素 + 每名字每面的图集格号 + 水标记） (Inputs for the Java mesh generator (voxels + per-name per-face atlas cell + water flags)) */
       meshInputs: function () {
         const v = state.volume;
         if (!v || !state.tileByFace) return null;
@@ -1309,7 +1309,7 @@
       atlasBytes: function () {
         const W = ATLAS * TILE;
         if (state.atlasCanvas) {
-          /* 材质包的图集是 canvas 形式进来的，取它的像素给原生用 */
+          /* 材质包的图集是 canvas 形式进来的，取它的像素给原生用 (The resource pack atlas arrives as a canvas, so read its pixels for native use) */
           const c = document.createElement('canvas');
           c.width = W; c.height = W;
           const g = c.getContext('2d');
@@ -1322,11 +1322,11 @@
       setShadow: function (px) {
         px = Math.max(256, Math.min(4096, px | 0));
         if (state.perf) state.perf.shadow = px;
-        /* 阴影资源是建灵迹引擎时一起建的；光影还没开过就先把它建起来（只是建资源，不切光影） */
+        /* 阴影资源是建灵迹引擎时一起建的；光影还没开过就先把它建起来（只是建资源，不切光影） (Shadow resources are created together with the LumenTrail engine; create them before shaders were ever enabled (resources only, no shader switch)) */
         if (!buildShadow) { try { getLumen(); } catch (e) {} }
         if (buildShadow) buildShadow(px);
       },
-      /* 换画布分辨率比例（0.34~1）和设备像素比上限 */
+      /* 换画布分辨率比例（0.34~1）和设备像素比上限 (Change the canvas resolution scale (0.34-1) and the device pixel ratio cap) */
       setRes: function (r) { if (state.perf) state.perf.res = Math.max(0.34, Math.min(1, r)); },
       setPrCap: function (v) { if (state.perf) state.perf.prCap = Math.max(0.5, Math.min(3, v)); },
       perf: function () { return state.perf; },
@@ -1336,7 +1336,7 @@
       draw: draw,
       resize: resize,
       info: function () { return { faces: state.faces, ms: Math.round(state.lastMs) }; },
-      /* 把程序化图集导出成图片，方便核对每一格长什么样 */
+      /* 把程序化图集导出成图片，方便核对每一格长什么样 (Export the procedural atlas as an image so each cell can be checked) */
       atlasImage: function (scale) {
         const k = scale || 1, W = ATLAS * TILE;
         const c = document.createElement('canvas');

@@ -1,4 +1,4 @@
-// 一键汉化：texts/*.lang、UI 字符串、术语表
+// 一键汉化：texts/*.lang、UI 字符串、术语表 (One-click localisation: texts/*.lang, UI strings, glossary)
 import { TERMS } from './dict.js';
 import { Archive } from './archive.js';
 import { parseZip } from './zip.js';
@@ -8,7 +8,7 @@ const ZH_KEYS = ['zh_CN', 'zh_cn', 'zh-Hans', 'zh_hans'];
 
 export function isChineseText(s) { return CJK.test(s || ''); }
 
-// 解析 .lang：key=value，保留注释与空行
+// 解析 .lang：key=value，保留注释与空行 (Parse .lang: key=value, keeping comments and blank lines)
 export function parseLang(text) {
   const lines = String(text).replace(/^\uFEFF/, '').split(/\r?\n/);
   const entries = [];
@@ -28,22 +28,22 @@ export function serializeLang(entries) {
   return entries.map(e => e.raw).join('\n');
 }
 
-// 词典翻译：先整句命中，再短语替换，最后逐词
+// 词典翻译：先整句命中，再短语替换，最后逐词 (Dictionary translation: whole-sentence hits first, then phrase replacement, finally word by word)
 export function translateValue(value, dict = TERMS) {
   if (!value) return value;
-  if (isChineseText(value)) return value;          // 已经是中文就不动
+  if (isChineseText(value)) return value;          // 已经是中文就不动 (Leave it alone when already Chinese)
   const direct = dict[value] || dict[value.trim()];
   if (direct) return preserveFormat(value, direct);
 
   let out = value;
-  // 最长匹配优先
+  // 最长匹配优先 (Longest match first)
   const keys = Object.keys(dict).sort((a, b) => b.length - a.length);
   for (const k of keys) {
     if (k.length < 3) continue;
     const re = new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
     out = out.replace(re, dict[k]);
   }
-  // 逐词兜底（只覆盖常见词）
+  // 逐词兜底（只覆盖常见词） (Word-by-word fallback (common words only))
   const words = value.match(/[A-Za-z]{3,}/g) || [];
   let hit = 0;
   out = value.replace(/\b([A-Za-z]{3,})\b/g, (m) => {
@@ -51,18 +51,18 @@ export function translateValue(value, dict = TERMS) {
     if (t) { hit++; return t; }
     return m;
   });
-  // 覆盖率太低（不足六成）就保留原文，避免翻出中英混杂的碎片
+  // 覆盖率太低（不足六成）就保留原文，避免翻出中英混杂的碎片 (When coverage is too low (under 60%) keep the source, avoiding half-Chinese half-English fragments)
   if (words.length >= 2 && hit / words.length < 0.6) return value;
   if (words.length === 1 && hit === 0) return value;
   return out;
 }
 
-// 保留 %s / %1$d 等占位符位置：只在中文串末尾不强加，直接返回译文
+// 保留 %s / %1$d 等占位符位置：只在中文串末尾不强加，直接返回译文 (Preserve placeholder positions such as %s / %1$d: no padding at the end of Chinese strings, return the translation directly)
 function preserveFormat(original, translated) {
   return translated;
 }
 
-// 找出一个包里的 lang 文件类型
+// 找出一个包里的 lang 文件类型 (Work out which kind of lang files a pack holds)
 export function langInfo(paths) {
   const langs = paths.filter(p => /(^|\/)texts\/[^/]+\.lang$/i.test(p));
   const names = langs.map(p => p.split('/').pop().replace(/\.lang$/i, ''));
@@ -70,7 +70,7 @@ export function langInfo(paths) {
   return { langs, names, hasZh };
 }
 
-// 判断包是否已含简体中文（zh_CN 或其它语言文件里的中文值）
+// 判断包是否已含简体中文（zh_CN 或其它语言文件里的中文值） (Whether a pack already contains Simplified Chinese (zh_CN or Chinese values in other language files))
 export function packHasChinese(archive, langs) {
   for (const p of langs) {
     const txt = archive.getText(p);
@@ -82,8 +82,8 @@ export function packHasChinese(archive, langs) {
 }
 
 /**
- * 汉化一个包：
- * packs 里每个包独立判断；返回报告
+ * Localise one pack:
+ * Each pack under packs is judged separately; a report is returned
  */
 export function localizePack(archive, packPrefix) {
   const all = archive.paths();
@@ -92,7 +92,7 @@ export function localizePack(archive, packPrefix) {
   if (!langs.length) return { status: 'no-lang', translated: 0, created: false };
   const chinese = packHasChinese(archive, langs);
   if (chinese) return { status: 'already-zh', where: chinese.file, translated: 0 };
-  // 写 zh_CN.lang：优先复制 en_US 结构，没有就取第一个
+  // 写 zh_CN.lang：优先复制 en_US 结构，没有就取第一个 (Write zh_CN.lang: copy the en_US structure first, otherwise take the first one)
   const base = langs.find(p => /en_US\.lang$/i.test(p)) || langs[0];
   const baseText = archive.getText(base);
   const entries = parseLang(baseText);
@@ -107,7 +107,7 @@ export function localizePack(archive, packPrefix) {
   return { status: 'localized', translated: n, created: !all.includes(target), file: target };
 }
 
-// 扫描单层包：行为包 / 资源包分别汉化
+// 扫描单层包：行为包 / 资源包分别汉化 (Scan a single-layer pack: localise the behaviour pack and resource pack separately)
 function localizeFlat(archive) {
   const reports = [];
   const packs = new Set();
@@ -115,13 +115,13 @@ function localizeFlat(archive) {
     const m = p.match(/^(behavior_packs|resource_packs)\/([^/]+)\//);
     if (m) packs.add(m[1] + '/' + m[2]);
   }
-  // 单个 .mcpack 直接放 manifest.json 的情况
+  // 单个 .mcpack 直接放 manifest.json 的情况 (The case of a single .mcpack with manifest.json at its root)
   if (!packs.size) packs.add('');
   for (const pk of packs) reports.push({ pack: pk || '(根目录包)', ...localizePack(archive, pk) });
   return reports;
 }
 
-// 扫描整包：先处理外层，再把内嵌的 .mcpack / .mcaddon 解开处理并写回
+// 扫描整包：先处理外层，再把内嵌的 .mcpack / .mcaddon 解开处理并写回 (Scan a whole pack: handle the outer layer first, then unpack embedded .mcpack / .mcaddon files, process and write them back)
 export function localizeArchive(archive) {
   const reports = localizeFlat(archive);
 
@@ -166,7 +166,7 @@ export function localizeArchive(archive) {
   return reports;
 }
 
-// JSON UI / 脚本字符串：只翻译 "text"/"label"/"title" 之类字段，不碰代码结构
+// JSON UI / 脚本字符串：只翻译 "text"/"label"/"title" 之类字段，不碰代码结构 (JSON UI / script strings: translate only fields such as "text"/"label"/"title", never touching code structure)
 export function localizeUiJson(archive, path) {
   const txt = archive.getText(path);
   let json;

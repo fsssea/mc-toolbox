@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="studio.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0f15">
-<!-- Feature-switch persistence: must load first so every other script reads the restored values -->
+<!-- 功能开关防丢：必须最先加载，其它脚本读到的就是恢复后的值 (Feature-switch persistence: must load first so every other script reads the restored values)-->
 <script src="js/prefs.js?v=1.2.9.7b43"></script>
 <script>
-/* 老系统兜底：安卓 8 那批机器如果 WebView 从没更新过（Chrome 70 以前），
-   界面代码里的 ?? 和 ?. 会让整页脚本直接语法报错、剩个白屏。
-   这里用最老土的方式先探一下，探不到就显示一句话说清楚该怎么办。 */
+/*老系统兜底：安卓 8 那批机器如果 WebView 从没更新过（Chrome 70 以前）， (Legacy-system fallback: on Android 8 devices whose WebView was never updated (before Chrome 70),)
+   the ?? and ?. in the UI code make the whole page script fail to parse, leaving a white screen.
+   Probe in the crudest way first; if that fails, show one sentence explaining what to do. */
 (function () {
   var ok = true;
   try { new Function('var a=null;return a ?? 1'); } catch (e) { ok = false; }
@@ -106,7 +106,7 @@
 <script src="js/market.js?v=1.2.9.7"></script>
 <script src="js/account.js?v=1.2.9.7b3"></script>
 <script src="js/version-gate.js"></script>
-<!-- Language packs: the lang/ directory, one file per language, loaded synchronously by loader.js -->
+<!-- 语言包：lang/ 目录，每种语言一个文件，由 loader.js 同步加载 (Language packs: the lang/ directory, one file per language, loaded synchronously by loader.js)-->
 <script src="lang/loader.js"></script>
 <script src="js/i18n-extra.js"></script>
 <script src="assets_app.js?v=1.2.9.7b3"></script>

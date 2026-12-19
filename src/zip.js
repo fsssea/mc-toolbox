@@ -1,10 +1,10 @@
-// 极简 ZIP 读取器：只支持 store / deflate，够读 .mctemplate / .mcworld
+// 极简 ZIP 读取器：只支持 store / deflate，够读 .mctemplate / .mcworld (Minimal ZIP reader: store / deflate only, enough for .mctemplate / .mcworld)
 import { inflateRaw, deflateRaw } from 'pako';
 
 export function parseZip(u8) {
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   const len = u8.length;
-  // 找 EOCD
+  // 找 EOCD (Find the EOCD)
   let eocd = -1;
   for (let i = len - 22; i >= Math.max(0, len - 65558); i--) {
     if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
@@ -15,7 +15,7 @@ export function parseZip(u8) {
   const entries = [];
   let p = cdOffset;
   const td = new TextDecoder('utf-8');
-// CP437（ZIP 未设置 0x0800 时的传统文件名编码）
+// CP437（ZIP 未设置 0x0800 时的传统文件名编码） (CP437 (the legacy file name encoding when ZIP does not set 0x0800))
 const CP437 = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00A0';
 function decodeZipName(bytes, flags) {
   if (flags & 0x0800) return td.decode(bytes);
@@ -57,7 +57,7 @@ function decodeZipName(bytes, flags) {
     find: (n) => entries.find(e => e.name === n),
     findEndsWith: (s) => entries.find(e => e.name.endsWith(s)),
     read,
-    // 取出 db 目录下的 LevelDB 文件，转成 readLevelDb 需要的 {name, arrayBuffer}
+    // 取出 db 目录下的 LevelDB 文件，转成 readLevelDb 需要的 {name, arrayBuffer} (Extract the LevelDB files under db and convert them to the {name, arrayBuffer} readLevelDb expects)
     levelDbFiles() {
       const re = /(^|\/)(CURRENT|MANIFEST-[0-9]+|[0-9]+\.(ldb|log|sst))$/;
       const out = [];
@@ -73,7 +73,7 @@ function decodeZipName(bytes, flags) {
   };
 }
 
-// ---------- 打包 ----------
+// ---------- 打包 ---------- (---------- packaging ----------)
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -90,7 +90,7 @@ function crc32(data) {
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
 
-// files: [{name, data:Uint8Array}] → ZIP 字节
+// files: [{name, data:Uint8Array}] → ZIP 字节 (files: [{name, data:Uint8Array}] -> ZIP bytes)
 export function buildZip(files, { deflate = true } = {}) {
   if (!Array.isArray(files)) throw new Error('buildZip 需要 [{name,data}] 数组');
   if (files.length > 65535) throw new Error('ZIP 条目超过 65535，暂不支持');
@@ -157,7 +157,7 @@ export function buildZip(files, { deflate = true } = {}) {
   return res;
 }
 
-// 压缩（失败则原样存储）
+// 压缩（失败则原样存储） (Compress (store as-is on failure))
 function inflateSafe(data) {
   try {
     const d = deflateRaw(data);

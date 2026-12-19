@@ -1,18 +1,18 @@
 /* ===================================================================
- * prefs.js —— 功能开关的“防丢”备份
+ * prefs.js -- the "do not lose it" backup for feature switches
  * -------------------------------------------------------------------
- * 要解决的问题：升级版本后，用户自己打开的开关（自动换行、主题、语言、
- * 扩展启用状态、脚本工坊里的作品……）有时会变回默认，得重新设一遍。
- * 根因是这些状态只存在 WebView 的 localStorage 里，一旦这个存储被系统
- * 或安装过程清掉，就全没了。
+ * The problem it solves: after upgrading, switches the user had turned on (word wrap, theme, language,
+ * enabled extensions, Script Studio projects ...) sometimes revert to defaults and have to be set again.
+ * The root cause is that this state lives only in the WebView's localStorage, and once that store is wiped
+ * by the system or by the install process, everything is gone.
  *
- * 做法：localStorage 之外再存一份到“应用自己的文件”里 ——
- *   安卓：AndroidBridge.writeAppFile → 应用私有目录 /mct-prefs.json
- *   桌面：Electron 用户数据目录 /mct-prefs.json
- *   网页：没有文件系统，退回 IndexedDB（同一个浏览器里跨会话够用）
+ * The approach: keep another copy outside localStorage, in the app's own files --
+ * Android: AndroidBridge.writeAppFile -> the app-private directory /mct-prefs.json
+ * Desktop: the Electron user data directory /mct-prefs.json
+ * Web: no filesystem, so fall back to IndexedDB (good enough across sessions in the same browser)
  *
- * 启动顺序很关键：本文件必须在其它读开关的脚本之前执行，
- * 缺哪个补哪个（只补缺，不覆盖用户当前值），补完其它模块自然读到正确值。
+ * Load order matters: this file must run before any other script that reads switches,
+ * filling in only what is missing (never overwriting current values), after which the other modules read the right values.
  * =================================================================== */
 (function () {
   'use strict';
@@ -21,7 +21,7 @@
   var FILE = 'mct-prefs.json';
   var ONLY_ONCE = 'mct.prefs.restored';
 
-  /* 哪些 key 要保护：这些都是“用户手动开过、丢了会难受”的状态 */
+  /* 哪些 key 要保护：这些都是“用户手动开过、丢了会难受”的状态 (Which keys are protected: state the user has turned on by hand and would miss if lost) */
   var PREFIX = ['mct.', 'mctoolbox.', 'mcbe', 'mcbeTheme', 'mct3d.', 'mctAcc', 'mctMkt', 'mctUl'];
   var EXTRA = [
     'mct.autowrap', 'mct3d.backend',
@@ -39,7 +39,7 @@
     return false;
   }
 
-  /* ---------- 收集当前受保护状态 ---------- */
+  /* ---------- 收集当前受保护状态 ---------- (---------- collect the currently protected state ----------) */
   function snapshot() {
     var out = {};
     try {
@@ -53,7 +53,7 @@
     return out;
   }
 
-  /* ---------- Base64 <-> UTF-8 文本（安卓桥用 base64） ---------- */
+  /* ---------- Base64 <-> UTF-8 文本（安卓桥用 base64） ---------- (---------- Base64 <-> UTF-8 text (the Android bridge uses base64) ----------) */
   function b64ToText(b64) {
     try {
       var bin = atob(String(b64).replace(/\s+/g, ''));
@@ -77,7 +77,7 @@
     return btoa(bin);
   }
 
-  /* ---------- 后端：读 / 写 ---------- */
+  /* ---------- 后端：读 / 写 ---------- (---------- backends: read / write ----------) */
   function backend() {
     if (window.AndroidBridge && typeof window.AndroidBridge.writeAppFile === 'function') return 'android';
     if (window.McDesktop && typeof window.McDesktop.prefsSave === 'function') return 'desktop';
@@ -108,7 +108,7 @@
     return false;
   }
 
-  /* 网页版：IndexedDB 兜底（同一浏览器里能跨会话，换浏览器就没了，聊胜于无） */
+  /* 网页版：IndexedDB 兜底（同一浏览器里能跨会话，换浏览器就没了，聊胜于无） (Web build: IndexedDB fallback (works across sessions in one browser, gone when the browser changes; better than nothing)) */
   var idb = null;
   function idbOpen(cb) {
     if (!window.indexedDB) { cb(null); return; }
@@ -142,7 +142,7 @@
     });
   }
 
-  /* ---------- 恢复：只补缺，不动用户现值 ---------- */
+  /* ---------- 恢复：只补缺，不动用户现值 ---------- (---------- restore: fill in only what is missing, never touch current values ----------) */
   var lastRestored = 0;
   function restore(raw) {
     if (!raw) return 0;
@@ -155,7 +155,7 @@
       if (!guarded(k)) continue;
       var cur = null;
       try { cur = localStorage.getItem(k); } catch (e) { cur = null; }
-      /* 现值存在且不为空就保留用户当前的，绝不回滚 */
+      /* 现值存在且不为空就保留用户当前的，绝不回滚 (When a current value exists and is non-empty, keep the user's value and never roll it back) */
       if (cur !== null && cur !== '') continue;
       try { localStorage.setItem(k, obj[k]); n++; } catch (e) { }
     }
@@ -163,11 +163,11 @@
     return n;
   }
 
-  /* ---------- 保存 ----------
-   * 要点：写入是「合并」而不是「覆盖」。
-   * 如果某次页面退出时 localStorage 恰好已经是空的（升级、系统清理），
-   * 直接覆盖就会把上一份好备份冲掉，越救越糟。合并能保住旧条目，
-   * 现值（用户的当前设置）优先。 */
+  /* ---------- 保存 ---------- (---------- save ----------)
+   * Important: writes merge rather than overwrite.
+   * If localStorage happens to be empty when the page exits (upgrade, system cleanup),
+   * overwriting straight away would wipe the last good backup and make things worse. Merging keeps older entries,
+   * and current values (the user's live settings) win. */
   var lastJson = '';
   function save(force) {
     var snap = snapshot();
@@ -196,19 +196,19 @@
     return true;
   }
 
-  /* ---------- 启动：先把备份读回来 ---------- */
+  /* ---------- 启动：先把备份读回来 ---------- (---------- startup: read the backup back first ----------) */
   var restoredNow = 0;
   try {
     var raw0 = readRaw();
     if (raw0) restoredNow = restore(raw0);
   } catch (e) { }
-  /* 补回来的东西立刻固化一份，免得下次启动又要重来 */
+  /* 补回来的东西立刻固化一份，免得下次启动又要重来 (Persist whatever was restored immediately so the next start does not repeat it) */
   if (restoredNow) { try { save(true); } catch (e) { } }
 
   var be0 = backend();
   if (!raw0 && be0 === 'web') {
-    /* 网页版走异步：读到之后补进去；补了东西就提示一次并刷新，
-       因为其它模块可能已经按默认值初始化过了。 */
+    /* 网页版走异步：读到之后补进去；补了东西就提示一次并刷新， (The web build is asynchronous: fill in once loaded; when anything was restored, show one notice and reload,)
+       because other modules may already have initialised with defaults. */
     idbGet(function (t) {
       if (!t) return;
       var n = restore(t);
@@ -221,7 +221,7 @@
     });
   }
 
-  /* ---------- 之后定期 + 关页前存一次 ---------- */
+  /* ---------- 之后定期 + 关页前存一次 ---------- (---------- then periodically and once before the page closes ----------) */
   var timer = setInterval(function () { save(false); }, 4000);
   function flush() { try { save(true); } catch (e) { } }
   window.addEventListener('pagehide', flush);
@@ -230,7 +230,7 @@
     if (document.visibilityState === 'hidden') flush();
   });
 
-  /* ---------- 对外 ---------- */
+  /* ---------- 对外 ---------- (---------- public API ----------) */
   window.MCTPrefs = {
     __inited: true,
     file: FILE,
@@ -241,9 +241,9 @@
     save: function () { return save(true); },
     restored: restoredNow,
     isGuarded: guarded,
-    /** 把当前所有开关强制写一份到文件（开发者面板「备份功能开关」用） */
+    /* * 把当前所有开关强制写一份到文件（开发者面板「备份功能开关」用） (* Force-write every current switch to the file (used by the developer panel's "back up feature switches")) */
     backup: function () { return save(true); },
-    /** 手动从文件恢复一次，返回补回来的条数 */
+    /* * 手动从文件恢复一次，返回补回来的条数 (* Restore manually from the file once and return how many entries came back) */
     recover: function () {
       var n = restore(readRaw());
       clearInterval(timer);
@@ -252,7 +252,7 @@
     },
   };
 
-  /* 开发者面板/控制台可见：这次启动补回了多少个开关 */
+  /* 开发者面板/控制台可见：这次启动补回了多少个开关 (Visible in the developer panel / console: how many switches this start restored) */
   try {
     if (restoredNow) console.info('[prefs] 已从备份补回 ' + restoredNow + ' 项功能开关');
   } catch (e) { }

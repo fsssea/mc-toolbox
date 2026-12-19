@@ -1,4 +1,4 @@
-/* MC工具箱 6.1.0 附加包汉化（替换原一键汉化入口） */
+/* MC工具箱 6.1.0 附加包汉化（替换原一键汉化入口） (MC Toolbox 6.1.0 add-on localisation (replaces the old one-click localiser entry)) */
 (function () {
   'use strict';
   if (window.__mcAddonI18nLoaded) return;
@@ -63,14 +63,14 @@
   function bind() {
     var btn = document.getElementById('btnLocalize');
     if (btn) btn.addEventListener('click', function (e) {
-      // 捕获阶段拦截原“一键汉化”的冒泡监听，改为打开新工具
+      // 捕获阶段拦截原“一键汉化”的冒泡监听，改为打开新工具 (Intercept the old one-click localiser's bubbling listener in the capture phase and open the new tool instead)
       e.preventDefault();
       e.stopImmediatePropagation();
       open();
     }, true);
   }
 
-  // Ctrl+L 在捕获阶段接管，旧汉化的快捷键不再生效
+  // Ctrl+L 在捕获阶段接管，旧汉化的快捷键不再生效 (Ctrl+L is taken over in the capture phase so the old localiser shortcut no longer fires)
   window.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'l') {
       e.preventDefault();
@@ -85,7 +85,7 @@
     return new Blob([arr], { type: 'application/octet-stream' });
   }
 
-  // 浏览器里没有原生桥：在顶层文档里真下载，iframe / iOS 上也能落地
+  // 浏览器里没有原生桥：在顶层文档里真下载，iframe / iOS 上也能落地 (No native bridge in a browser: download for real in the top document so iframes and iOS still work)
   function saveToBrowser(name, b64) {
     var blob = b64ToBlob(b64);
     if (window.navigator && window.navigator.msSaveOrOpenBlob) {
@@ -112,7 +112,7 @@
 
   window.addEventListener('message', function (e) {
     var d = e.data || {};
-    // 只接受自己这个 iframe 发来的消息
+    // 只接受自己这个 iframe 发来的消息 (Only accept messages from this very iframe)
     if (frame && e.source && frame.contentWindow && e.source !== frame.contentWindow) return;
     if (d.type === 'mc-i18n-save-b64') {
       try {

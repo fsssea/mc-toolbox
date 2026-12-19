@@ -22,7 +22,7 @@ export function levelFields(p) {
   };
 }
 
-// 把表单值写回 NBT 树（保持原有标签类型，缺失则按标准类型补）
+// 把表单值写回 NBT 树（保持原有标签类型，缺失则按标准类型补） (Write form values back into the NBT tree (keeping existing tag types, adding standard types where missing))
 export function applyLevelEdits(nbt, v) {
   const root = nbt.root.value;
   const set = (name, t, val) => { root[name] = { t, v: val }; };

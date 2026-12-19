@@ -21,8 +21,8 @@
         return id === 'air' || id === 'cave_air' || id === 'void_air';
     }
 
-    /* lenient = true 时，被截断/不完整的记录不再直接抛错，而是返回能读出来的部分，
-     * 由上层决定「这一段是碎片，显示成未知」还是「完全空的段」。 */
+    /* lenient = true 时，被截断/不完整的记录不再直接抛错，而是返回能读出来的部分， (With lenient = true, truncated or incomplete records no longer throw but return what can be read,)
+     * leaving it to the caller to decide between "this section is debris, show it as unknown" and "a completely empty section". */
     function readStorage(bytes, offset, lenient) {
         if (offset >= bytes.length) {
             if (lenient) return { bits: 0, indices: null, palette: [], offset: offset, truncated: true };
@@ -127,13 +127,13 @@
         return id ? 'legacy:' + id : 'minecraft:air';
     }
 
-    /* lenient=true：把「读不完整」的记录当成碎片——能读多少读多少，
-     * 读不出来的位置标记为未知，由调用方画成灰格，而不是让整块变成空白。 */
+    /* lenient=true：把「读不完整」的记录当成碎片——能读多少读多少， (lenient=true: treat an unreadable record as debris -- read as much as possible,)
+     * mark unreadable positions as unknown so the caller draws grey cells instead of blanking the whole thing. */
     function decodeSubchunk(bytes, lenient) {
         if (!bytes || bytes.length < 2) {
             if (!lenient) throw new Error('空的子区块');
             const v = bytes && bytes.length ? bytes[0] : 0;
-            /* 只剩一个版本号字节：信息不足，标成未知而不是空气 */
+            /* 只剩一个版本号字节：信息不足，标成未知而不是空气 (Only a version byte left: not enough information, mark as unknown rather than air) */
             if (v === 8 || v === 9) {
                 return { empty: false, unknown: true, version: v, layers: [], palette: [], indices: null, bits: 0 };
             }
@@ -151,7 +151,7 @@
         }
         const storages = bytes[1];
         if (!storages) {
-            /* storages=0 在真实存档里表示「整段都是空气」 */
+            /* storages=0 在真实存档里表示「整段都是空气」 (storages=0 in a real save means the whole section is air) */
             return { empty: true, version: version, layers: [], palette: [], indices: null, bits: 0 };
         }
         let offset = 2;
@@ -178,7 +178,7 @@
             indices: first.indices,
             palette: first.palette,
             truncated: truncated,
-            /* 一个方块都没读出来 → 这段就是碎片 */
+            /* 一个方块都没读出来 → 这段就是碎片 (Not a single block read -> this section is debris) */
             unknown: !!truncated && !usable,
         };
     }
@@ -203,7 +203,7 @@
                 decoded.push({ index: index, error: true });
             }
         });
-        /* 全是碎片时不再直接返回 failed：把碎片画成未知格，至少能看出区块在哪 */
+        /* 全是碎片时不再直接返回 failed：把碎片画成未知格，至少能看出区块在哪 (When everything is debris, do not just return failed: draw the debris as unknown cells so at least the chunk location is visible) */
         if (!decoded.length) return { columns: null, failed: true, parts: group.parts.size, unknown: unknown };
         decoded.sort(function (a, b) { return b.index - a.index; });
         const columns = new Array(256);
@@ -240,7 +240,7 @@
                     }
                 }
                 if (!found && unknown.length) {
-                    /* 这一列落在碎片段里：标成未知，颜色用灰蓝 */
+                    /* 这一列落在碎片段里：标成未知，颜色用灰蓝 (This column falls in a debris section: mark unknown with a grey-blue colour) */
                     found = { x: x, z: z, y: null, name: '', states: '', color: '#3b4757', unknown: true };
                 }
                 columns[z * 16 + x] = found;

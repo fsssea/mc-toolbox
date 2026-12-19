@@ -1,4 +1,4 @@
-// 5.0.2 外接键鼠快捷键（安卓 / Windows 共用）
+// 5.0.2 外接键鼠快捷键（安卓 / Windows 共用） (5.0.2 external keyboard and mouse shortcuts (shared by Android and Windows))
 import { enterImmersive } from './display.js';
 
 const $ = (id) => document.getElementById(id);
@@ -105,9 +105,9 @@ export function initShortcuts() {
     const editable = isEditable(e.target);
     const hit = findShortcut(e);
     if (!hit) return;
-    // Electron 主进程已处理 F11/Alt+Enter，渲染层不再重复切换
+    // Electron 主进程已处理 F11/Alt+Enter，渲染层不再重复切换 (The Electron main process already handles F11/Alt+Enter, so the renderer does not toggle again)
     if (IS_ELECTRON && (hit.keys === 'F11' || hit.keys === 'Alt+Enter')) return;
-    // 输入状态下只放行帮助和全屏，Esc 交给输入框自身
+    // 输入状态下只放行帮助和全屏，Esc 交给输入框自身 (While typing, only help and fullscreen pass through; Esc is left to the input field itself)
     if (editable && !/^(F1|F11|Alt\+Enter|Shift\+\/|Shift\+\?)$/.test(hit.keys)) return;
     if (hit.keys === 'Esc' && editable) return;
     e.preventDefault();
@@ -115,7 +115,7 @@ export function initShortcuts() {
     hit.run();
   }, true);
 
-  // 鼠标：文件树右键菜单
+  // 鼠标：文件树右键菜单 (Mouse: file-tree context menu)
   const tree = $('tree');
   if (tree) {
     tree.addEventListener('contextmenu', (e) => {

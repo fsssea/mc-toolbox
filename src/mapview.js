@@ -1,4 +1,4 @@
-// 世界观看：从 LevelDB 里取出每个区块每个方柱的最高非空气方块，画成俯视图
+// 世界观看：从 LevelDB 里取出每个区块每个方柱的最高非空气方块，画成俯视图 (World view: take the highest non-air block of every column in every chunk from LevelDB and draw it top-down)
 import { parseSubchunk } from './subchunk.js';
 
 const TAG_SUBCHUNK = 0x2f;
@@ -36,7 +36,7 @@ const COLORS = {
   'sim:dripstone_cave': '#a89a86',
 };
 
-// 从 db 生成地表数据
+// 从 db 生成地表数据 (Build surface data from db)
 export async function buildSurface(db, opts = {}) {
   const chunks = new Set();
   const cols = new Map();           // "x,z" -> { y, block }
@@ -57,7 +57,7 @@ export async function buildSurface(db, opts = {}) {
     for (let x = 0; x < 16; x++) {
         for (let z = 0; z < 16; z++) {
           if (opts.y !== undefined && opts.y !== null) {
-            // 地下模式：只看指定世界高度这一层
+            // 地下模式：只看指定世界高度这一层 (Underground mode: look only at one world height layer)
             const wy = Math.floor(opts.y);
             if (wy < sy * 16 || wy > sy * 16 + 15) continue;
             const ly = wy - sy * 16;
@@ -98,7 +98,7 @@ export async function buildSurface(db, opts = {}) {
 export function blockColor(name, y, yRange) {
   if (COLORS[name] !== undefined && COLORS[name]) return COLORS[name];
   if (!name) return '#1b1f26';
-  // 未知方块：按名称哈希给个稳定颜色，并按高度调明暗
+  // 未知方块：按名称哈希给个稳定颜色，并按高度调明暗 (Unknown blocks: a stable colour from a name hash, with brightness adjusted by height)
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff;
   const hue = h % 360;
@@ -146,9 +146,9 @@ export function describeColumn(surface, worldX, worldZ) {
   return `(${worldX}, ${worldZ})  方块：${nm}  y=${c.y}${bio}${tag}`;
 }
 
-// ---- 未探索区域模拟：多层 Perlin（近似，不是官方生成器）----
-// 说明：基岩版真实地形由生物群系源、surface rules、洞穴/结构等多阶段生成，
-// 这里用可复现的多噪声地形（大陆度/侵蚀度/山脊/温度）做近似，只求形态合理。
+// ---- 未探索区域模拟：多层 Perlin（近似，不是官方生成器）---- (---- unexplored-area simulation: multi-octave Perlin (approximate, not the official generator) ----)
+// 说明：基岩版真实地形由生物群系源、surface rules、洞穴/结构等多阶段生成， (Note: real Bedrock terrain comes from a multi-stage pipeline of biome sources, surface rules, caves and structures,)
+// 这里用可复现的多噪声地形（大陆度/侵蚀度/山脊/温度）做近似，只求形态合理。 (whereas this uses reproducible multi-noise terrain (continentalness/erosion/ridges/temperature) for an approximation, aiming only at plausible shapes.)
 function splitmix32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -190,18 +190,18 @@ function fbm(perm, x, z, scale, octaves = 4) {
     sum += perlin2(perm, x * freq, z * freq) * amp;
     norm += amp; amp *= 0.5; freq *= 2;
   }
-  return sum / norm; // 约 -0.7..0.7
+  return sum / norm; // 约 -0.7..0.7 (Roughly -0.7..0.7)
 }
 
 export function terrainHeight(x, z, seed) {
   const perm = getPerm(seed);
-  const cont = fbm(perm, x, z, 320, 5);        // 大陆度：决定海陆
-  const ero = fbm(perm, x + 1000, z - 1000, 180, 4); // 侵蚀度：决定起伏
-  const ridge = 1 - Math.abs(fbm(perm, x - 700, z + 700, 90, 3)) * 1.4; // 山脊
+  const cont = fbm(perm, x, z, 320, 5);        // 大陆度：决定海陆 (Continentalness: decides land and sea)
+  const ero = fbm(perm, x + 1000, z - 1000, 180, 4); // 侵蚀度：决定起伏 (Erosion: decides relief)
+  const ridge = 1 - Math.abs(fbm(perm, x - 700, z + 700, 90, 3)) * 1.4; // 山脊 (Ridges)
   const detail = fbm(perm, x + 500, z + 500, 22, 3);
   let h = 64 + cont * 34 + detail * 6;
   if (cont > 0.18) h += (cont - 0.18) * 46 + Math.max(0, ridge - 0.55) * 34 * (0.4 + ero * 0.6);
-  if (cont < -0.2) h -= (-0.2 - cont) * 70;    // 海洋/深海
+  if (cont < -0.2) h -= (-0.2 - cont) * 70;    // 海洋/深海 (Ocean / deep ocean)
   return Math.round(Math.max(-64, Math.min(150, h)));
 }
 
@@ -250,8 +250,8 @@ function fbm3(perm, x, y, z, scale, oct = 2) {
   for (let i = 0; i < oct; i++) { sum += perlin3(perm, x * f, y * f, z * f) * amp; n += amp; amp *= 0.5; f *= 2; }
   return sum / n;
 }
-// 地表生物群系：气候参数空间（温度/湿度/大陆度/侵蚀度）最近邻匹配。
-// 加一个新群系只需要往 BIOMES 加一行数据，不用写 if 分支。
+// 地表生物群系：气候参数空间（温度/湿度/大陆度/侵蚀度）最近邻匹配。 (Surface biome: nearest neighbour in climate parameter space (temperature/humidity/continentalness/erosion).)
+// 加一个新群系只需要往 BIOMES 加一行数据，不用写 if 分支。 (Adding a biome only needs one more row in BIOMES, with no if branches.)
 const BIOMES = [
   { id: 'plains', zh: '平原', temp: 0.05, humid: 0.00, cont: 0.10, ero: 0.05, top: 'minecraft:grass_block', sub: 'minecraft:dirt', accent: 'minecraft:oak_leaves' },
   { id: 'forest', zh: '森林', temp: 0.05, humid: 0.18, cont: 0.10, ero: 0.05, top: 'minecraft:grass_block', sub: 'minecraft:dirt', accent: 'minecraft:oak_leaves' },
@@ -327,7 +327,7 @@ export function simulatedBlock(x, z, y, seed, h, caveOpts) {
     const perm = getPerm(seed);
     const n1 = perlin3(perm, x / 46, y / 28, z / 46);
     const n2 = perlin3(perm, x / 19 + 300, y / 14 - 200, z / 19 + 700);
-    if (Math.abs(n1) < 0.10 && Math.abs(n2) < 0.16) return null; // 空腔：管道 + 洞室
+    if (Math.abs(n1) < 0.10 && Math.abs(n2) < 0.16) return null; // 空腔：管道 + 洞室 (Caverns: tunnels plus chambers)
   }
   const bio2 = surfaceBiome(x, z, seed);
   if (y === height) {
@@ -342,7 +342,7 @@ export function simulatedBlock(x, z, y, seed, h, caveOpts) {
   if (depth > 6) {
     const perm = getPerm(seed);
     if (y < -54) return 'minecraft:lava';
-    if (caveAt(perm, x, y, z)) return 'minecraft:cave_air';   // 洞穴空腔，画成暗色
+    if (caveAt(perm, x, y, z)) return 'minecraft:cave_air';   // 洞穴空腔，画成暗色 (Cave cavities drawn dark)
     const bio = undergroundBiome(x, y, z, seed);
     const list = BIO_BLOCKS[bio] || BIO_BLOCKS.stone;
     const idx = Math.floor(hash2(x + y * 7, z - y * 3, seed + 11) * list.length);
@@ -376,7 +376,7 @@ export function simulateMissing(surface, opts = {}) {
         block = simulatedBlock(x, z, yMode, seed, h, { caves: opts.caves });
         biome = opts.caves ? undergroundBiome(x, yMode, z, seed) : null;
         if (!block) {
-          // 空腔：留黑表示洞穴；属于推测生物群系时用群系色填充
+          // 空腔：留黑表示洞穴；属于推测生物群系时用群系色填充 (Caverns: black means cave; when it is a guessed biome, fill with the biome colour)
           if (biome) { block = biome; y = yMode; }
           else y = null;
         }
@@ -398,7 +398,7 @@ export function isSimulated(surface, x, z) {
   return !!(c && c.sim);
 }
 
-// ---- 结构推测：数据驱动（加一种结构只加一行），按区块网格 + 种子哈希放置 ----
+// ---- 结构推测：数据驱动（加一种结构只加一行），按区块网格 + 种子哈希放置 ---- (---- structure guessing: data driven (one row per new structure), placed on a chunk grid with a seed hash ----)
 const STRUCTURES = [
   { id: 'village_plains', zh: '村庄（平原）', biomes: ['plains', 'meadow', 'forest'], spacing: 34, chance: 0.35, color: '#e0b34a' },
   { id: 'village_desert', zh: '村庄（沙漠）', biomes: ['desert'], spacing: 34, chance: 0.4, color: '#e0b34a' },
@@ -460,7 +460,7 @@ export function simStructures(surface, opts = {}) {
   const margin = opts.margin ?? 512;
   const minX = surface.minX - margin, maxX = surface.maxX + margin;
   const minZ = surface.minZ - margin, maxZ = surface.maxZ + margin;
-  const step = 32; // 每 32×32 格检查一个候选格
+  const step = 32; // 每 32×32 格检查一个候选格 (One candidate cell checked every 32x32 cells)
   const out = [];
   for (let cx = Math.floor(minX / step) * step; cx <= maxX; cx += step) {
     for (let cz = Math.floor(minZ / step) * step; cz <= maxZ; cz += step) {
@@ -504,7 +504,7 @@ export function rollLoot(type, seed) {
   return items;
 }
 
-// ---- 结构外形程序化生成（不是逐个手画模板，按类型规则拼出来） ----
+// ---- 结构外形程序化生成（不是逐个手画模板，按类型规则拼出来） ---- (---- procedural structure shapes (assembled by type rules, not hand-drawn templates) ----)
 const STRUCT_RULES = {
   village: { size: 27, ground: 'minecraft:grass_block', path: 'minecraft:dirt_path', wall: 'minecraft:oak_planks', roof: 'minecraft:oak_log', floor: 'minecraft:cobblestone', light: 'minecraft:torch' },
   desert_village: { size: 27, ground: 'minecraft:sand', path: 'minecraft:sandstone', wall: 'minecraft:sandstone', roof: 'minecraft:smooth_sandstone', floor: 'minecraft:sandstone', light: 'minecraft:torch' },

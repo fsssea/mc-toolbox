@@ -1,4 +1,4 @@
-/* 文字索引（基岩存档）：内嵌工具页浮层。源码来自 zanesu154-rgb/MCBE-World-Editor（MIT）。 */
+/* 文字索引（基岩存档）：内嵌工具页浮层。源码来自 zanesu154-rgb/MCBE-World-Editor（MIT）。 (Text index (Bedrock saves): embedded tool page overlay. Source from zanesu154-rgb/MCBE-World-Editor (MIT).) */
 (function () {
   if (window.mctOpenWorldText) return;
   var z = 2147480000;

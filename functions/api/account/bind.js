@@ -1,7 +1,7 @@
 import { json, preflight, db, ensureSchema, normId, hashCode } from './_acct.js';
 
-/* POST /api/account/bind —— 在另一台设备上用 ID + 恢复码取回同一个账号。
-   这一步也需要联网；绑定成功后本地记住，之后照常离线使用。 */
+/* POST /api/account/bind —— 在另一台设备上用 ID + 恢复码取回同一个账号。 (POST /api/account/bind -- recover the same account on another device with ID + recovery code.)
+   This step also needs the network; once bound the account is kept locally and used offline as usual. */
 export async function onRequestOptions() { return preflight(); }
 
 export async function onRequestPost({ request, env }) {

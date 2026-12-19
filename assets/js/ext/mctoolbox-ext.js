@@ -1,7 +1,7 @@
-/* MC工具箱 经典版 · .mctoolbox 扩展运行时
- * 组成：清单校验 → 包读取（.mctoolbox 即 ZIP）→ Lua 沙箱 → 权限受控 API → 扩展中心界面
- * 约束：Lua 侧不提供 io / os / require / loadfile / dofile，扩展只能通过 mc.* API 操作
- *       用户主动交给扩展的包（虚拟存档），不能读写系统文件。
+/* MC工具箱 经典版 · .mctoolbox 扩展运行时 (MC Toolbox classic · .mctoolbox extension runtime)
+ * Composition: manifest check -> pack reading (.mctoolbox is a ZIP) -> Lua sandbox -> permission-scoped API -> extension centre UI
+ * Constraint: the Lua side has no io / os / require / loadfile / dofile; extensions can only act through the mc.* API
+ * and only on packs the user hands over (virtual saves); system files are never reachable.
  */
 (function () {
   'use strict';
@@ -64,7 +64,7 @@
     } catch (e) { return false; }
   }
 
-  /* ---------------- 1. 纯工具函数 ---------------- */
+  /* ---------------- 1. 纯工具函数 ---------------- (---------------- 1. pure helper functions ----------------) */
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -133,7 +133,7 @@
     return String(s || '').split(/[\\/]/).pop().replace(/[\u0000-\u001f<>:"|?*]/g, '_').trim();
   }
 
-  /* ---------------- 2. 清单校验 ---------------- */
+  /* ---------------- 2. 清单校验 ---------------- (---------------- 2. manifest check ----------------) */
 
   function safeEntryPath(path) {
     if (typeof path !== 'string' || !path) return '路径为空';
@@ -150,10 +150,10 @@
     return '';
   }
 
-  /* ---------------- 2.5 扩展语言包：lang/ 目录 + 33 语言（1.2.9.4 起强制） ----------------
-   * 包内必须有一个 lang/ 目录，至少 1 个语言文件（如 lang/zh_CN.json），最多 33 个。
-   * lang/langs.json 负责「哪个语言用哪个文件」，并声明默认语言。
-   * 运行时的语言选择顺序：手动指定 → 跟随系统（含同语族） → 首次随机锁定，之后永不变。
+  /* ---------------- 2.5 扩展语言包：lang/ 目录 + 33 语言（1.2.9.4 起强制） ---------------- (---------------- 2.5 extension language packs: lang/ plus 33 languages (mandatory since 1.2.9.4) ----------------)
+   * The pack must contain a lang/ directory with at least 1 language file (such as lang/zh_CN.json) and at most 33.
+   * lang/langs.json maps each language to its file and declares the default language.
+   * Runtime language selection order: manual -> follow system (including the same family) -> random on first run, then fixed forever.
    */
 
   var LANGS33 = [
@@ -178,7 +178,7 @@
   var LANG_INDEX = LANG_DIR + 'langs.json';
   var LANG_FILE_BYTES = 128 * 1024;
 
-  // 同语族邻居：系统语言在包里没有时，先试这一层，避免中文用户看到英文
+  // 同语族邻居：系统语言在包里没有时，先试这一层，避免中文用户看到英文 (Family neighbours: when the system language is missing from the pack, try that layer first so Chinese users do not see English)
   var LANG_FAMILY = {
     zh_TW: ['zh_TW', 'zh_CN'], zh_CN: ['zh_CN', 'zh_TW'],
     en_GB: ['en_GB', 'en_US'], en_US: ['en_US', 'en_GB'],
@@ -218,7 +218,7 @@
   }
 
   function systemLang() {
-    // 统一语言解析：设置里的 'auto' 会先被解析成真实语言，避免落到英文
+    // 统一语言解析：设置里的 'auto' 会先被解析成真实语言，避免落到英文 (Unified resolution: 'auto' in settings is resolved to a real language first, so it cannot fall back to English)
     try {
       if (window.MCT_LANG && window.MCT_LANG.resolved) {
         var u = window.MCT_LANG.resolved();
@@ -230,7 +230,7 @@
     try { if (window.MCBE_LANG && window.MCBE_LANG.current) cands.push(window.MCBE_LANG.current); } catch (e) { }
     try { cands.push(document.documentElement.getAttribute('lang')); } catch (e) { }
     try { cands.push(navigator.language); } catch (e) { }
-    // 系统语言没被应用翻译覆盖时，再退一步看浏览器语言列表
+    // 系统语言没被应用翻译覆盖时，再退一步看浏览器语言列表 (When the system language is not covered by the app's translations, fall back again to the browser language list)
     try { (navigator.languages || []).forEach(function (l) { cands.push(l); }); } catch (e) { }
     for (var i = 0; i < cands.length; i++) {
       var c = normLangCode(cands[i]);
@@ -249,7 +249,7 @@
     return h >>> 0;
   }
 
-  // 校验 lang/langs.json；返回 { ok, errors, index }
+  // 校验 lang/langs.json；返回 { ok, errors, index } (Validate lang/langs.json; returns { ok, errors, index })
   function validateLangIndex(raw, fileList, manifestId) {
     var errors = [], files = {};
     (fileList || []).forEach(function (p) { files[p] = true; });
@@ -278,7 +278,7 @@
       }
     }
 
-    // 没写 files 时按 lang/<code>.json 自动发现
+    // 没写 files 时按 lang/<code>.json 自动发现 (When files is absent, auto-discover lang/<code>.json)
     if (!Object.keys(map).length && fileList) {
       LANGS33.forEach(function (code) {
         var p = LANG_DIR + code + '.json';
@@ -303,7 +303,7 @@
     };
   }
 
-  // 校验单个语言文件；返回 { ok, errors, text }
+  // 校验单个语言文件；返回 { ok, errors, text } (Validate one language file; returns { ok, errors, text })
   function validateLangFile(raw, code, manifestId) {
     var errors = [];
     var o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
@@ -339,7 +339,7 @@
     return { ok: errors.length === 0, errors: errors, text: text };
   }
 
-  // 读包内 lang/langs.json + 各语言文件
+  // 读包内 lang/langs.json + 各语言文件 (Read lang/langs.json plus every language file inside the pack)
   function readLangPack(zip, files, manifestId) {
     var idxFile = zip.file(LANG_INDEX);
     if (!idxFile) return Promise.reject(new Error('缺少 lang/langs.json：1.2.9.4 起扩展包必须带 lang/ 目录和语言索引'));
@@ -398,7 +398,7 @@
     } catch (e) { return false; }
   }
 
-  // 决定这个扩展当前用哪种语言：manual → system → family → 首次随机锁定
+  // 决定这个扩展当前用哪种语言：manual → system → family → 首次随机锁定 (Decide the language this extension uses now: manual -> system -> family -> random on first run, then fixed)
   function pickExtLang(rec, want) {
     var pack = rec && rec.lang;
     if (!pack || !pack.codes || !pack.codes.length) return null;
@@ -421,7 +421,7 @@
     try { lock = localStorage.getItem('mctbox.langlock.' + rec.id) || ''; } catch (e) { }
     if (lock && codes.indexOf(lock) >= 0) return { code: lock, src: 'locked' };
 
-    // 固定种子的「随机」：同一 id 永远落在同一个语言上，跨版本跨设备一致
+    // 固定种子的「随机」：同一 id 永远落在同一个语言上，跨版本跨设备一致 (Seeded "random": the same id always lands on the same language, consistent across versions and devices)
     var key = rec.id + '|' + codes.slice().sort().join(',');
     var pick = codes[fnv1a(key) % codes.length];
     try { localStorage.setItem('mctbox.langlock.' + rec.id, pick); } catch (e) { }
@@ -447,7 +447,7 @@
     return tool.title;
   }
 
-  // 扩展脚本注册的界面文案：按语言码存，取的时候和扩展语言保持一致（33 语言）
+  // 扩展脚本注册的界面文案：按语言码存，取的时候和扩展语言保持一致（33 语言） (UI copy registered by the extension script: stored per language code and kept in sync with the extension language (33 languages))
   function addI18nTable(store, obj) {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return;
     var aliases = { zh: 'zh_CN', tw: 'zh_TW', en: 'en_US' };
@@ -504,7 +504,7 @@
     if (typeof m.description !== 'string' || !m.description.trim() || m.description.length > 512) errors.push('description 必填，长度 1–512');
     if (typeof m.license === 'string' && m.license.length > 64) errors.push('license 过长（≤64）');
 
-    // 入口：1.2.7 起支持 engines（lua / js 可同时存在），entry 作为旧写法继续可用
+    // 入口：1.2.7 起支持 engines（lua / js 可同时存在），entry 作为旧写法继续可用 (Entry: engines (lua / js together) supported since 1.2.7; entry still works as the legacy form)
     var engines = [];
     var entry = typeof m.entry === 'string' ? m.entry : '';
     var pushEngine = function (lang, main, label) {
@@ -534,7 +534,7 @@
     }
     if (m.engines != null && !engines.length && !errors.length) errors.push('engines 里至少要有一个可用入口');
 
-    // files：可选，声明扩展自己的脚本清单，便于核对包内容
+    // files：可选，声明扩展自己的脚本清单，便于核对包内容 (files: optional list of the extension's own scripts, useful for verifying pack contents)
     var declaredFiles = [];
     if (m.files != null) {
       if (!Array.isArray(m.files)) errors.push('files 必须是数组');
@@ -589,7 +589,7 @@
       errors.push('声明 net.http 权限时必须同时声明 allowHosts');
     }
 
-    // 收费服务（AI / 翻译 / 私有站点）必须让用户自己填 API Key，不接受匿名白嫖
+    // 收费服务（AI / 翻译 / 私有站点）必须让用户自己填 API Key，不接受匿名白嫖 (Paid services (AI / translation / private sites) must let users supply their own API key; anonymous free-riding is not accepted)
     var apiKeys = [];
     if (m.apiKeys != null) {
       if (!Array.isArray(m.apiKeys)) errors.push('apiKeys 必须是数组');
@@ -624,7 +624,7 @@
       }
     }
 
-    // 1.2.9.4 起强制：lang/ 目录 + langs.json + 至少一个语言文件（最多 33 个）
+    // 1.2.9.4 起强制：lang/ 目录 + langs.json + 至少一个语言文件（最多 33 个） (Mandatory since 1.2.9.4: a lang/ directory plus langs.json plus at least one language file (at most 33))
     if (fileList) {
       if (!files[LANG_INDEX]) errors.push('缺少 ' + LANG_INDEX + '：扩展包必须带 lang/ 目录，用它登记每种语言对应哪个文件');
       var langFiles = fileList.filter(function (p) {
@@ -669,7 +669,7 @@
     return { ok: errors.length === 0, errors: errors, warnings: warnings, manifest: out };
   }
 
-  /* ---------------- 3. .mctoolbox 读取 ---------------- */
+  /* ---------------- 3. .mctoolbox 读取 ---------------- (---------------- 3. reading .mctoolbox ----------------) */
 
   function getZipLib() {
     if (typeof window !== 'undefined' && window.JSZip) return window.JSZip;
@@ -856,7 +856,7 @@
     });
   }
 
-  /* ---------------- 5. 虚拟存档（扩展唯一能碰的"文件"） ---------------- */
+  /* ---------------- 5. 虚拟存档（扩展唯一能碰的"文件"） ---------------- (---------------- 5. virtual saves (the only "files" an extension may touch) ----------------) */
 
   function Archive(name, files) {
     this.name = name;
@@ -938,7 +938,7 @@
     return Promise.resolve(true);
   }
 
-  /* ---------------- 6. Lua 宿主 ---------------- */
+  /* ---------------- 6. Lua 宿主 ---------------- (---------------- 6. Lua host ----------------) */
 
   function LuaHost(rec, hooks) {
     var F = typeof window !== 'undefined' ? window.fengari : null;
@@ -1081,7 +1081,7 @@
         n++;
         if (n > 20000) { lua.lua_pop(L, 1); throw new Error('表过大'); }
       }
-      // fengari 的散列部分不保证按 1..n 顺序遍历，这里按最小/最大键判断是不是数组
+      // fengari 的散列部分不保证按 1..n 顺序遍历，这里按最小/最大键判断是不是数组 (fengari's hashing part does not guarantee 1..n order, so the smallest/largest keys decide whether it is an array)
       if (allNum && n > 0 && minK === 1 && maxK === n) {
         var arr = [];
         for (var q = 1; q <= n; q++) arr.push(obj[q]);
@@ -1223,7 +1223,7 @@
     lua.lua_createtable(L, 0, 10);
     var mc = lua.lua_gettop(L);
 
-    // --- 基础 ---
+    // --- 基础 --- (--- basics ---)
     this.setFn(mc, 'version', function () { lua.lua_pushstring(L, self.S(APP_VERSION)); return 1; });
 
     this.setFn(mc, 'log', function () {
@@ -1604,7 +1604,7 @@
     lua.lua_setglobal(L, this.S('mc'));
     lua.lua_pop(L, 1);
 
-    // 让 print 走扩展日志，而不是静默丢弃
+    // 让 print 走扩展日志，而不是静默丢弃 (Send print output to the extension log instead of dropping it silently)
     lua.lua_pushcfunction(L, function () {
       var n = lua.lua_gettop(L), parts = [];
       for (var i = 1; i <= n; i++) {
@@ -1617,7 +1617,7 @@
     lua.lua_setglobal(L, this.S('print'));
   };
 
-  /* 打开用户选的包 */
+  /* 打开用户选的包 (Open the pack the user picked) */
   Archive.fromFile = function (file) {
     var Zip = getZipLib();
     return file.arrayBuffer().then(function (buf) {
@@ -1649,7 +1649,7 @@
     });
   };
 
-  /* 生成 Lua 侧的 handle 表 */
+  /* 生成 Lua 侧的 handle 表 (Build the handle table on the Lua side) */
   LuaHost.prototype.buildArchiveHandle = function (ar) {
     var lua = this.lua, L = this.L, self = this;
     lua.lua_createtable(L, 0, 14);
@@ -1752,7 +1752,7 @@
     return h;
   };
 
-  /* ---------------- 6.5 界面多语言（8 语言，跟随应用语言切换） ---------------- */
+  /* ---------------- 6.5 界面多语言（8 语言，跟随应用语言切换） ---------------- (---------------- 6.5 UI localisation (8 languages, follows the app language) ----------------) */
 
   var L10N = {
     '界面语言': { tw: '介面語言', en: 'Interface language', ja: '表示言語', ko: '인터페이스 언어', fr: "Langue de l'interface", de: 'Anzeigesprache' },
@@ -1876,12 +1876,12 @@
     if (typeof MutationObserver === 'undefined') return;
     new MutationObserver(function () {
       localizeNode(document.getElementById('extOverlay'));
-      // 系统语言变了，扩展卡片上的名字 / 描述要跟着换
+      // 系统语言变了，扩展卡片上的名字 / 描述要跟着换 (When the system language changes, extension card names / descriptions follow)
       try { render(); } catch (e) { }
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   }
 
-  /* ---------------- 7. 扩展中心界面 ---------------- */
+  /* ---------------- 7. 扩展中心界面 ---------------- (---------------- 7. extension centre UI ----------------) */
 
   var state = {
     plugins: {},      // id -> record
@@ -2052,7 +2052,7 @@
     runTool(btn.getAttribute('data-id'), btn.getAttribute('data-tool'));
   }
 
-  /* ---------------- 8. 对话框 ---------------- */
+  /* ---------------- 8. 对话框 ---------------- (---------------- 8. dialogs ----------------) */
 
   function showDialog(opts) {
     return new Promise(function (resolve) {
@@ -2108,7 +2108,7 @@
     });
   }
 
-  /* ---------------- 6b. JS 宿主 ---------------- */
+  /* ---------------- 6b. JS 宿主 ---------------- (---------------- 6b. JS host ----------------) */
 
   function safeConsole(id, hooks) {
     var out = {};
@@ -2354,7 +2354,7 @@
     if (safeEntryPath(path)) throw new Error('模块路径不合法：' + path);
     var holder = cache[path];
     if (holder) return { exportsSync: holder.exports };
-    // 同步 require 无法等待异步读取，改成登记后由 mc.require 统一异步加载
+    // 同步 require 无法等待异步读取，改成登记后由 mc.require 统一异步加载 (Synchronous require cannot await an async read, so it registers and lets mc.require load asynchronously)
     throw new Error('模块「' + path + '」还没加载，请先 await mc.require("' + path + '")');
   };
 
@@ -2513,7 +2513,7 @@
       }
     };
 
-    // 模块加载：await mc.require('scripts/util.js')
+    // 模块加载：await mc.require('scripts/util.js') (Module loading: await mc.require('scripts/util.js'))
     mc.require = function (p) {
       var base = self.currentPath || '';
       var parts = base.indexOf('/') >= 0 ? base.slice(0, base.lastIndexOf('/') + 1).split('/') : [];
@@ -2558,7 +2558,7 @@
   JSHost.prototype.close = function () { this.closed = true; };
 
 
-  /* ---------------- 9. 扩展载入 / 启停 ---------------- */
+  /* ---------------- 9. 扩展载入 / 启停 ---------------- (---------------- 9. loading / enabling extensions ----------------) */
 
   function makeHooks(id) {
     return {
@@ -2610,7 +2610,7 @@
         hosts.forEach(function (h) { try { h.close(); } catch (e) { } });
       }
     };
-    // 让脚本注册工具时界面就能看到已有宿主
+    // 让脚本注册工具时界面就能看到已有宿主 (Register the extension's tools so the UI immediately sees the existing host)
     state.hosts[id] = combined;
 
     return Zip.loadAsync(p.bytes).then(function (zip) {
@@ -2726,7 +2726,7 @@
     }
   }
 
-  /* ---------------- 10. 导入 ---------------- */
+  /* ---------------- 10. 导入 ---------------- (---------------- 10. import ----------------) */
 
   function importFile(file) {
     if (!/\.mctoolbox$/i.test(file.name) && !/\.zip$/i.test(file.name)) {
@@ -2791,7 +2791,7 @@
     });
   }
 
-  /* ---------------- 11. 详情 ---------------- */
+  /* ---------------- 11. 详情 ---------------- (---------------- 11. details ----------------) */
 
   function keyBox(m) {
     var list = m.apiKeys || [];
@@ -2879,7 +2879,7 @@
     box.querySelector('[data-x="close"]').onclick = function () { box.hidden = true; box.innerHTML = ''; };
   }
 
-  /* ---------------- 12. 启动 ---------------- */
+  /* ---------------- 12. 启动 ---------------- (---------------- 12. startup ----------------) */
 
   function boot() {
     ensureUi();
@@ -2892,7 +2892,7 @@
       };
     }
 
-    // 首页「选择文件」里直接选 .mctoolbox 时交给扩展中心导入，不让主程序当普通包解析
+    // 首页「选择文件」里直接选 .mctoolbox 时交给扩展中心导入，不让主程序当普通包解析 (Picking a .mctoolbox in the home screen's "choose file" hands it to the extension centre instead of parsing it as a plain pack)
     var fileInput = document.getElementById('fileInput');
     if (fileInput) {
       fileInput.addEventListener('change', function (ev) {
@@ -2923,7 +2923,7 @@
     });
   }
 
-  /* ---------------- 13. 导出（供测试 / 控制台） ---------------- */
+  /* ---------------- 13. 导出（供测试 / 控制台） ---------------- (---------------- 13. export (for tests / console) ----------------) */
 
   var API = {
     APP_VERSION: APP_VERSION,

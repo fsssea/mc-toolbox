@@ -132,7 +132,7 @@ function summarizePlayer(p) {
   };
 }
 
-// 中文名映射（常见方块，未命中的直接显示英文 id）
+// 中文名映射（常见方块，未命中的直接显示英文 id） (Chinese name mapping (common blocks; unmatched ones show the English id))
 export const zh = {
   'minecraft:air': '空气', 'minecraft:stone': '石头', 'minecraft:deepslate': '深板岩',
   'minecraft:water': '水', 'minecraft:lava': '岩浆', 'minecraft:bedrock': '基岩',

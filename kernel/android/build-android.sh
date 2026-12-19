@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 构建 MC工具箱 JAVA / C++ 两版安卓 APK。不使用 Gradle，流程与经典版 build.sh 一致。
+# 构建 MC工具箱 JAVA / C++ 两版安卓 APK。不使用 Gradle，流程与经典版 build.sh 一致。 (Build the Java / C++ Android APKs of MC Toolbox. No Gradle; the flow matches the classic build.sh.)
 #   bash android/build-android.sh java|cpp|all
-# 依赖：JDK 17、Android build-tools 34.0.0 + platform android-34；C++ 版另需 NDK。
+# 依赖：JDK 17、Android build-tools 34.0.0 + platform android-34；C++ 版另需 NDK。 (Dependencies: JDK 17, Android build-tools 34.0.0 + platform android-34; the C++ build also needs the NDK.)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,14 +18,14 @@ die() { echo "错误：$*" >&2; exit 1; }
 [ -f "$AJ" ] || die "找不到 $AJ（装 platforms;android-34）"
 [ -f "$KS" ] || die "找不到签名库 $KS（设 MCT_KEYSTORE 指到你的 keystore）"
 
-sign_and_align() { # $1=未签名 apk  $2=输出 apk
+sign_and_align() { # $1=未签名 apk  $2=输出 apk（$1 = unsigned apk, $2 = output apk）
   "$BT/zipalign" -f -p 4 "$1" "${1%.apk}-aligned.apk"
   "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" --ks-key-alias "$KS_ALIAS" \
     --min-sdk-version 26 --out "$2" "${1%.apk}-aligned.apk"
   "$BT/apksigner" verify "$2" >/dev/null && echo "  签名校验通过"
 }
 
-build_common() { # $1=工程目录  $2=输出 apk 名
+build_common() { # $1=工程目录  $2=输出 apk 名（$1 = project dir, $2 = output apk name）
   local dir="$1" name="$2"
   rm -rf "$dir/build/classes" "$dir/build/res"
   mkdir -p "$dir/build/classes" "$dir/build/res"
@@ -57,7 +57,7 @@ build_cpp() {
   [ -x "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" ] || die "找不到 NDK（设 ANDROID_NDK_HOME）"
   local CL="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
   local K="${MCT_KERNEL_CPP:-$ROOT/cpp/src}"
-  [ -f "$K/converter.cpp" ] || K="$ROOT/kernel/cpp/src"   # 仓库里的布局
+  [ -f "$K/converter.cpp" ] || K="$ROOT/kernel/cpp/src"   # 仓库里的布局（layout used in this repo）
   [ -f "$K/converter.cpp" ] || die "找不到 C++ 内核源码（设 MCT_KERNEL_CPP）"
   local SRCS="$K/inflate.cpp $K/deflate.cpp $K/zip.cpp $K/brarchive.cpp $K/converter.cpp $ROOT/android/cpp/jni/jni_mct.cpp"
   for abi in arm64-v8a:aarch64-linux-android26 armeabi-v7a:armv7a-linux-androideabi26 x86_64:x86_64-linux-android26; do

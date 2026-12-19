@@ -1,18 +1,17 @@
 /* ===================================================================
- * devtools.js —— 开发者选项（主界面 / 区块编辑器共用，22 页）
+ * devtools.js -- developer options (shared by the main UI and the chunk editor, 22 pages)
  *
- * 判定只看版本号，不写死布尔值：
- *   版本串里出现 beta / alpha / rc / dev / preview / snapshot / canary / 内测 / 测试
- *   → 开发模式开；正式版自动关。
- * 版本号来源：安卓 window.McExt.appVersion()；桌面 window.McDesktop.appVersion；
- *            网页退回 <title> 里的号。
- * 强制：?dev=1 / ?dev=0，或 localStorage.mctDev='1' 后刷新。
+ * The decision reads the version string only; no boolean is hard-coded:
+ * a version containing beta / alpha / rc / dev / preview / snapshot / canary / internal testing
+ * -> developer mode on; release builds turn it off automatically.
+ * Version source: window.McExt.appVersion() on Android; window.McDesktop.appVersion on desktop;
+ * the web build falls back to the number in <title>.
+ * Override: ?dev=1 / ?dev=0, or localStorage.mctDev='1' then reload.
  *
- * 剪贴板：安卓走 McExt.copyText（系统剪贴板），桌面走 McDesktop.copyText（Electron），
- *        都不行才退到 navigator.clipboard / execCommand。WebView 的 file:// 页面
- *        不是安全上下文，那套 API 会被直接拒，所以不能只靠它。
+ * 剪贴板：安卓上走 McExt.copyText（系统剪贴板），桌面走 McDesktop.copyText（Electron），都不行才退到 navigator.clipboard / execCommand（Clipboard: McExt.copyText, the system clipboard, on Android, McDesktop.copyText, Electron, on desktop, and only fall back to navigator.clipboard / execCommand when neither works.）
+ * WebView 的 file:// 页面不是安全上下文，这套 API 会被直接拒绝，不能单靠它（A WebView's file:// page is not a secure context, so that API set is refused outright and cannot be relied on alone.）
  *
- * 每页按能力自适应（HAS_GL / HAS_BRIDGE），缺能力的页显示「本页不适用」而不是报错。
+ * Each page adapts to available capabilities (HAS_GL / HAS_BRIDGE); a page lacking them says "not applicable here" instead of erroring.
  * =================================================================== */
 (function () {
   'use strict';
@@ -21,7 +20,7 @@
   var HAS_GL = !!document.getElementById('glTier');
   var HAS_BRIDGE = !!(window.McExt && typeof window.McExt.glVersion === 'function');
 
-  /* ---------------- 版本判定 ---------------- */
+  /* ---------------- 版本判定 ---------------- (---------------- version detection ----------------) */
   function readVersion() {
     try {
       if (window.McExt && typeof window.McExt.appVersion === 'function') {
@@ -65,7 +64,7 @@
     fpsPaused: false,
   };
 
-  /* ---------------- 采集（正式版也收，只是不注入 UI） ---------------- */
+  /* ---------------- 采集（正式版也收，只是不注入 UI） ---------------- (---------------- collection (also in release builds, just not injected into the UI) ----------------) */
   function push(arr, item, cap) {
     arr.push(item);
     if (arr.length > cap) arr.shift();
@@ -114,7 +113,7 @@
     } catch (e) {}
   }
 
-  /* 网络钩子：顺带支持「慢速 / 断网」模拟，网络页会用 */
+  /* 网络钩子：顺带支持「慢速 / 断网」模拟，网络页会用 (Network hooks: also support "slow / offline" simulation, used by the network page) */
   var NET = { delay: 0, offline: false };
   function hookNet() {
     try {
@@ -161,7 +160,7 @@
   }
   hookConsole(); hookErrors(); hookLongTask(); hookNet();
 
-  /* 帧率 / 内存采样：3D 页每半秒一笔，给「帧率」页画曲线 */
+  /* 帧率 / 内存采样：3D 页每半秒一笔，给「帧率」页画曲线 (Frame rate / memory sampling: one sample every half second on the 3D page, drawn as a curve on the frame-rate page) */
   setInterval(function () {
     try {
       if (window.MCDEV.fpsPaused) return;
@@ -171,7 +170,7 @@
     } catch (e) {}
   }, 500);
 
-  /* 按键记录：任何地方按都能被「按键」页看到 */
+  /* 按键记录：任何地方按都能被「按键」页看到 (Key capture: presses anywhere show up on the keys page) */
   try {
     window.addEventListener('keydown', function (e) {
       push(window.MCDEV.keys, {
@@ -181,12 +180,12 @@
     }, true);
   } catch (e) {}
 
-  /* 被 iframe 嵌进来时不注入（fixed 会被裁），交给主界面那份 */
+  /* 被 iframe 嵌进来时不注入（fixed 会被裁），交给主界面那份 (Not injected when framed by an iframe (fixed elements would be clipped); the main UI's copy handles it) */
   var embedded = false;
   try { embedded = new URLSearchParams(location.search).get('embed') === '1'; } catch (e) {}
   if (embedded || !on) return;
 
-  /* ---------------- 小工具 ---------------- */
+  /* ---------------- 小工具 ---------------- (---------------- helpers ----------------) */
   function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -203,7 +202,7 @@
     return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
   }
 
-  /* 剪贴板：原生 > Electron > 网页 API > execCommand */
+  /* 剪贴板：原生 > Electron > 网页 API > execCommand (Clipboard: native > Electron > web API > execCommand) */
   function clipChannel() {
     try {
       if (window.McExt && typeof window.McExt.copyText === 'function') return 'native';
@@ -286,7 +285,7 @@
     } catch (e) { console.log(txt); return false; }
   }
 
-  /* ---------------- 样式 ---------------- */
+  /* ---------------- 样式 ---------------- (---------------- styles ----------------) */
   var css = ''
     + '#mcdFab{position:fixed;left:10px;bottom:10px;z-index:2147483000;width:46px;height:46px;border-radius:50%;'
     + 'border:1px solid #3a4a63;background:#111a26;color:#7fd4ff;font:700 12px/1 system-ui;letter-spacing:.5px;'
@@ -360,7 +359,7 @@
     '<div class="mcd-body" id="mcdBody"></div>';
   document.body.appendChild(panel);
 
-  /* ---------------- 页签 ---------------- */
+  /* ---------------- 页签 ---------------- (---------------- tabs ----------------) */
   var TABS = [
     { id: 'env', name: '概览', build: buildEnv },
     { id: 'device', name: '设备', build: buildDevice },
@@ -422,7 +421,7 @@
     return '<div class="mcd-s"><div class="mcd-na">本页不适用：' + esc(what) + '</div></div>';
   }
 
-  /* ---------------- 1. 概览 ---------------- */
+  /* ---------------- 1. 概览 ---------------- (---------------- 1. overview ----------------) */
   function buildEnv() {
     var nav = (window.McDesktop && window.McDesktop.platform) || navigator.platform || '—';
     var html = ''
@@ -459,7 +458,7 @@
     return html;
   }
 
-  /* ---------------- 2. 设备 ---------------- */
+  /* ---------------- 2. 设备 ---------------- (---------------- 2. device ----------------) */
   function buildDevice() {
     var ua = navigator.userAgent || '';
     var isWv = /; wv\)/.test(ua);
@@ -537,7 +536,7 @@
     return html;
   }
 
-  /* ---------------- 3. 性能 ---------------- */
+  /* ---------------- 3. 性能 ---------------- (---------------- 3. performance ----------------) */
   function buildPerf() {
     var p = window.__glPerf || {};
     var html = ''
@@ -634,7 +633,7 @@
     })();
   }
 
-  /* ---------------- 4. 帧率 ---------------- */
+  /* ---------------- 4. 帧率 ---------------- (---------------- 4. frame rate ----------------) */
   function buildFps() {
     var d = window.MCDEV.fps;
     var html = ''
@@ -716,7 +715,7 @@
     g.stroke();
   }
 
-  /* ---------------- 5. 渲染 ---------------- */
+  /* ---------------- 5. 渲染 ---------------- (---------------- 5. rendering ----------------) */
   var capsCache = null;
   function readCaps() {
     if (capsCache) return capsCache;
@@ -833,7 +832,7 @@
     return html;
   }
 
-  /* ---------------- 3D 后端开关（安卓 = 原生 GLES / Vulkan；桌面 = ANGLE 后端） ---------------- */
+  /* ---------------- 3D 后端开关（安卓 = 原生 GLES / Vulkan；桌面 = ANGLE 后端） ---------------- (---------------- 3D backend switch (Android = native GLES / Vulkan; desktop = ANGLE backend) ----------------) */
   var dash3d = null;
   function p3d() { return window.MCT3D || null; }
 
@@ -890,7 +889,7 @@
         toast('已设成「' + label + '」' + (r && r.needRestart ? '，重启后生效' : ''));
         if (r && r.needRestart && $('mcd3dRsRow')) $('mcd3dRsRow').style.display = '';
         bind3dBackend();
-        /* 安卓：马上让 3D 那边照新设置走一刀 */
+        /* 安卓：马上让 3D 那边照新设置走一刀 (Android: make the 3D side apply the new setting immediately) */
         try { window.dispatchEvent(new CustomEvent('mct3d:changed', { detail: { backend: v } })); } catch (e) { }
       }).catch(function (e) { toast('设置失败：' + e); });
     }
@@ -921,7 +920,7 @@
     };
   }
 
-  /* ---------------- 6. 纹理 ---------------- */
+  /* ---------------- 6. 纹理 ---------------- (---------------- 6. textures ----------------) */
   function buildTex() {
     var hud = $('glInfo') ? String($('glInfo').textContent) : '';
     var m = hud.match(/贴图\s*(\d+)\s*\/\s*(\d+)/);
@@ -963,7 +962,7 @@
     return html;
   }
 
-  /* ---------------- 7. 网格 ---------------- */
+  /* ---------------- 7. 网格 ---------------- (---------------- 7. meshes ----------------) */
   function buildMesh() {
     var info = {};
     try { info = (window.__mcdev && window.__mcdev.info) ? (window.__mcdev.info() || {}) : {}; } catch (e) {}
@@ -1030,7 +1029,7 @@
     return html;
   }
 
-  /* ---------------- 8. 世界 ---------------- */
+  /* ---------------- 8. 世界 ---------------- (---------------- 8. world ----------------) */
   function buildWorld() {
     var stateTxt = $('state') ? String($('state').textContent) : '';
     var chunkN = $('chunkList') ? $('chunkList').children.length : 0;
@@ -1057,7 +1056,7 @@
     return html;
   }
 
-  /* ---------------- 9. 原生 ---------------- */
+  /* ---------------- 9. 原生 ---------------- (---------------- 9. native ----------------) */
   function buildNative() {
     if (!HAS_BRIDGE) return na('这一页没有原生桥（桌面走 Chromium 的 GPU 进程，安卓才有 EGL/GLES3）');
     var keys = [];
@@ -1101,7 +1100,7 @@
     try { return JSON.stringify(JSON.parse(String(s)), null, 2); } catch (e) { return String(s); }
   }
 
-  /* ---------------- 10. 存档 ---------------- */
+  /* ---------------- 10. 存档 ---------------- (---------------- 10. saves ----------------) */
   function buildSave() {
     var info = $('glInfo') ? String($('glInfo').textContent) : '';
     var stateTxt = $('state') ? String($('state').textContent) : '';
@@ -1136,7 +1135,7 @@
     return html;
   }
 
-  /* ---------------- 11. 网络 ---------------- */
+  /* ---------------- 11. 网络 ---------------- (---------------- 11. network ----------------) */
   function buildNet() {
     var n = window.MCDEV.net;
     var bad = n.filter(function (x) { return x.s < 0 || x.s >= 400; }).length;
@@ -1188,7 +1187,7 @@
     }).join('\n') : '（还没有请求）';
   }
 
-  /* ---------------- 12. 剪贴板 ---------------- */
+  /* ---------------- 12. 剪贴板 ---------------- (---------------- 12. clipboard ----------------) */
   function buildClip() {
     var ch = clipChannel();
     var chName = { native: '原生系统剪贴板（推荐）', desktop: 'Electron 剪贴板', api: 'navigator.clipboard', exec: 'execCommand 兜底' }[ch];
@@ -1237,7 +1236,7 @@
     return html;
   }
 
-  /* ---------------- 13. 文件 ---------------- */
+  /* ---------------- 13. 文件 ---------------- (---------------- 13. files ----------------) */
   function buildFile() {
     var html = ''
       + '<div class="mcd-s"><h4>导出</h4>'
@@ -1305,7 +1304,7 @@
     return html;
   }
 
-  /* ---------------- 14. 控制台 ---------------- */
+  /* ---------------- 14. 控制台 ---------------- (---------------- 14. console ----------------) */
   var jsHist = [];
   function buildJs() {
     var html = ''
@@ -1356,7 +1355,7 @@
     try { return JSON.stringify(r, null, 2).slice(0, 2000); } catch (e) { return String(r); }
   }
 
-  /* ---------------- 15. 按键 ---------------- */
+  /* ---------------- 15. 按键 ---------------- (---------------- 15. keys ----------------) */
   function buildKey() {
     var html = ''
       + '<div class="mcd-s"><h4>按一个键试试</h4>'
@@ -1397,7 +1396,7 @@
     return html;
   }
 
-  /* ---------------- 16. 日志 ---------------- */
+  /* ---------------- 16. 日志 ---------------- (---------------- 16. logs ----------------) */
   function buildLog() {
     var html = ''
       + '<div class="mcd-s"><h4>控制台</h4>'
@@ -1432,7 +1431,7 @@
     }).join('\n') : '（没有日志）';
   }
 
-  /* ---------------- 17. 异常 ---------------- */
+  /* ---------------- 17. 异常 ---------------- (---------------- 17. exceptions ----------------) */
   function buildErr() {
     var html = ''
       + '<div class="mcd-s"><h4>未捕获异常</h4>'
@@ -1470,7 +1469,7 @@
     }).join('\n') : '（没有异常）';
   }
 
-  /* ---------------- 18. 存储 ---------------- */
+  /* ---------------- 18. 存储 ---------------- (---------------- 18. storage ----------------) */
   function lsKeys() {
     var out = [];
     try {
@@ -1600,7 +1599,7 @@
     return html;
   }
 
-  /* ---------------- 19. 无障碍 ---------------- */
+  /* ---------------- 19. 无障碍 ---------------- (---------------- 19. accessibility ----------------) */
   function media(map) {
     var lines = [];
     Object.keys(map).forEach(function (q) {
@@ -1673,7 +1672,7 @@
     return '按钮 ' + n + ' 个（偏小 ' + small + '）\n图片 ' + img + ' 张（缺 alt ' + imgNoAlt + '）\n标题 ' + h + ' 个';
   }
 
-  /* ---------------- 20. 实验 ---------------- */
+  /* ---------------- 20. 实验 ---------------- (---------------- 20. experiments ----------------) */
   var FLAGS = [
     { k: 'gl.fullRes', n: '画质锁 100%', d: '忽略自动降档，强制满分辨率（会掉帧，用来看清画质上限）' },
     { k: 'gl.noReflect', n: '关水面倒影', d: '把 reflEvery 设 0，水面只留天空色反光' },
@@ -1733,7 +1732,7 @@
     return html;
   }
 
-  /* ---------------- 21. 诊断 ---------------- */
+  /* ---------------- 21. 诊断 ---------------- (---------------- 21. diagnostics ----------------) */
   var lastChecks = null;
   function runChecks() {
     var out = [];
@@ -1760,8 +1759,8 @@
       add('原生自检有结果', !!stt && !/正在/.test(stt), stt ? stt.split('\n')[0].slice(0, 40) : '还没跑');
     }
     if (HAS_BRIDGE) {
-      /* 原生返回的是一行 JSON：{"ok":true,"device":"PowerVR Rogue GE8320","api":"1.1.0"}
-         以前拿「已建」两个字去匹配，JSON 里根本没有这个词，所以真机明明通了也判红。 */
+      /* 原生返回的是一行 JSON：{"ok":true,"device":"PowerVR Rogue GE8320","api":"1.1.0"} (Native returns one line of JSON: {"ok":true,"device":"PowerVR Rogue GE8320","api":"1.1.0"})
+         Matching used to look for a "created" word that never appears in the JSON, so working devices were reported red. */
       var raw = '', vkOk = false, vkDetail = '没探到';
       try { raw = String(window.McExt.glVkProbe ? window.McExt.glVkProbe() : ''); } catch (e) {}
       if (raw) {
@@ -1824,7 +1823,7 @@
     return html;
   }
 
-  /* ---------------- 22. 关于 ---------------- */
+  /* ---------------- 22. 关于 ---------------- (---------------- 22. about ----------------) */
   function buildAbout() {
     var html = ''
       + '<div class="mcd-s"><h4>构建</h4>'
@@ -1863,7 +1862,7 @@
     return html;
   }
 
-  /* ---------------- 23. 编程（扩展工坊） ---------------- */
+  /* ---------------- 23. 编程（扩展工坊） ---------------- (---------------- 23. programming (extension studio) ----------------) */
   function buildExt() {
     var D = window.MCTDev;
     var list = (D && D.list) ? D.list() : [];
@@ -1935,7 +1934,7 @@
     return html;
   }
 
-  /* ---------------- 诊断包 / 徽标 ---------------- */
+  /* ---------------- 诊断包 / 徽标 ---------------- (---------------- diagnostic bundle / badge ----------------) */
   function collectDiag() {
     var caps = readCaps();
     return JSON.stringify({
@@ -1983,7 +1982,7 @@
     } catch (e) {}
   };
 
-  /* 实验页勾了「进 3D 自动开 HUD」时，区块编辑器那边会发这个事件 */
+  /* 实验页勾了「进 3D 自动开 HUD」时，区块编辑器那边会发这个事件 (When "auto-enable HUD in 3D" is ticked on the experiments page, the chunk editor fires this event) */
   window.addEventListener('mcd:hud-on', function () {
     if (!hudOn) toggleHud(null);
   });

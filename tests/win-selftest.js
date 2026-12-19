@@ -1,14 +1,14 @@
 /**
- * Windows 端自检：在 GitHub Actions 的 windows-latest 上真跑一遍安装包。
+ * Windows self-check: actually run the installer on GitHub Actions' windows-latest.
  *
- * 不依赖显卡、不依赖人工点击：
- *   1. 启动 MC工具箱.exe，带 --remote-debugging-port
- *   2. 用 Playwright 连上去（connectOverCDP），断言界面与 API 文档
- *   3. 截图 + 写 markdown 报告，交给 workflow 提交回仓库
+ * No GPU and no manual clicks:
+ * 1. launch MC Toolbox.exe with --remote-debugging-port
+ * 2. connect with Playwright (connectOverCDP) and assert the UI and API documentation
+ * 3. screenshot plus a markdown report, left to the workflow to commit back to the repository
  *
- * 结果解读：
- *   - 启动失败：报告里会写进程退出码、最后 40 行 stderr
- *   - 启动成功但断言失败：说明是网页层问题，能拿到具体哪一条
+ * Reading the result:
+ * - launch failure: the report includes the exit code and the last 40 lines of stderr
+ * - launched but assertions failed: a web-layer problem, with the specific item available
  */
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('playwright-core')); }
@@ -39,7 +39,7 @@ async function waitCdp(timeoutMs) {
     try {
       const r = await fetch(`http://127.0.0.1:${PORT}/json/version`, { signal: AbortSignal.timeout(2000) });
       if (r.ok) return await r.json();
-    } catch (e) { /* 还没起来 */ }
+    } catch (e) { /* not up yet */ }
     await sleep(1000);
   }
   return null;
@@ -103,13 +103,13 @@ async function waitCdp(timeoutMs) {
     try { await page.screenshot({ path: path.join(OUT_DIR, name), timeout: 15000 }); } catch (e) { log(`（截图 ${name} 失败：${e.message}）`); }
   };
 
-  // 关掉启动更新日志
+  // 关掉启动更新日志 (Close the startup update log)
   await page.evaluate(() => {
     const want = ['确定', 'OK', '好的', '知道了'];
     const bs = [...document.querySelectorAll('button,div,a')]
       .filter(e => want.includes(e.textContent.trim()) && e.offsetParent);
     for (const b of bs) { if (b.offsetWidth > 0 && b.offsetHeight > 0) { b.click(); } }
-    // 勾上「今天不再显示」再关，避免遮罩挡住截图
+    // 勾上「今天不再显示」再关，避免遮罩挡住截图 (Tick "do not show today" before closing so the mask does not block screenshots)
   });
   await page.waitForTimeout(1000);
 
@@ -174,7 +174,7 @@ async function waitCdp(timeoutMs) {
     log('');
   }
 
-  // 朗读引擎冒烟
+  // 朗读引擎冒烟 (Speech engine smoke test)
   let tts = null;
   try {
     tts = await page.evaluate(async () => {
@@ -189,7 +189,7 @@ async function waitCdp(timeoutMs) {
   log(tts && tts.ok ? `- 生成成功：${tts.bytes} 字节 WAV，耗时 ${tts.ms}ms` : `- 生成失败：${tts && (tts.why || '未知')}`);
   log('');
 
-  // -------- 区块视图（1.2.9.6-beta2 重点） --------
+  // -------- 区块视图（1.2.9.6-beta2 重点） -------- (-------- chunk view (the focus of 1.2.9.6-beta2) --------)
   let world = null;
   try {
     const base = page.url().split('index.html')[0];

@@ -1,4 +1,4 @@
-// LevelDB 写入：按官方 log + WriteBatch 格式追加记录
+// LevelDB 写入：按官方 log + WriteBatch 格式追加记录 (LevelDB writes: append records using the official log + WriteBatch format)
 import { writeNBT, parseNBT, plainNBT } from './nbt.js';
 
 const BLOCK = 32768, HEADER = 7;
@@ -67,7 +67,7 @@ function recordFragments(payload) {
   return frags;
 }
 
-// 追加逻辑记录到已有 log 末尾（按 32768 字节块规则分片，与官方 writer 一致）
+// 追加逻辑记录到已有 log 末尾（按 32768 字节块规则分片，与官方 writer 一致） (Append logical records to the end of an existing log (chunked by the 32768-byte block rule, matching the official writer))
 export function appendRecords(logU8, records) {
   const out = Array.from(logU8);
   const ensure = (n) => { while (out.length < n) out.push(0); };
@@ -100,7 +100,7 @@ export function appendRecords(logU8, records) {
   return new Uint8Array(out);
 }
 
-// 从 NBT 节点树改玩家数据
+// 从 NBT 节点树改玩家数据 (Edit player data from the NBT node tree)
 export function editPlayerNbt(u8, edits) {
   const res = parseNBT(u8, 0, true);
   const root = res.root.value;
@@ -131,7 +131,7 @@ export function editPlayerNbt(u8, edits) {
   return writeNBT({ root: { type: 10, name: '', value: root } }, true);
 }
 
-// 改玩家背包里某本成书的页面/标题/作者，其余 NBT 原样保留
+// 改玩家背包里某本成书的页面/标题/作者，其余 NBT 原样保留 (Edit the pages/title/author of a written book in a player's inventory, keeping all other NBT untouched)
 export function editBookPages(u8, invIndex, pages, title, author) {
   const res = parseNBT(u8, 0, true);
   const root = res.root.value;
@@ -148,7 +148,7 @@ export function editBookPages(u8, invIndex, pages, title, author) {
   return writeNBT({ root: { type: 10, name: '', value: root } }, true);
 }
 
-// 调整个物品在背包里的槽位；其余 NBT（含书的 pages）原样保留
+// 调整个物品在背包里的槽位；其余 NBT（含书的 pages）原样保留 (Move one item's slot in the inventory, keeping all other NBT (including the book's pages) untouched)
 export function editItemSlots(u8, slotMap) {
   const res = parseNBT(u8, 0, true);
   const root = res.root.value;
@@ -162,7 +162,7 @@ export function editItemSlots(u8, slotMap) {
     const from = slots[i];
     if (want === from) continue;
     const occupied = slots.findIndex((s0, k) => k !== i && s0 === want);
-    if (occupied >= 0) slots[occupied] = from; // 目标被占：互换
+    if (occupied >= 0) slots[occupied] = from; // 目标被占：互换 (Target occupied: swap)
     slots[i] = want;
   }
   items.forEach((it, i) => {
@@ -172,7 +172,7 @@ export function editItemSlots(u8, slotMap) {
   return writeNBT({ root: { type: 10, name: '', value: root } }, true);
 }
 
-// 在 db 文件集合里找到目标 log 并追加
+// 在 db 文件集合里找到目标 log 并追加 (Find the target log in the db file set and append)
 export function appendKvToDb(dbFilesRaw, key, value, seq) {
   // dbFilesRaw: [{name, data}]
   const logs = dbFilesRaw.filter(f => /\.log$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));

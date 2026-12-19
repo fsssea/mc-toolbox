@@ -1,6 +1,6 @@
-/* 区块编辑器：读一个基岩存档，按区块画地表/切层图，可以就地换方块。
- * 编辑只写进内存，保存时由 Save.build 往 db 日志追加一条批次并回读核对，
- * 原档不动，产出 <名字>-edited.mcworld。 */
+/* 区块编辑器：读一个基岩存档，按区块画地表/切层图，可以就地换方块。 (Chunk editor: reads a Bedrock save, draws surface / slice maps per chunk and can replace blocks in place.)
+ * Edits stay in memory; on save, Save.build appends one batch to the db journal and reads it back to verify,
+ * leaving the original untouched and producing <name>-edited.mcworld. */
 (function () {
   'use strict';
   const $ = function (id) { return document.getElementById(id); };
@@ -17,10 +17,10 @@
     y: 64,
     picked: 'minecraft:stone',
     history: [],
-    batch: [],          /* 批量操作：{kind, chunk, parts:[decoded], snapshot:[]} */
+    batch: [],          /* 批量操作：{kind, chunk, parts:[decoded], snapshot:[]} (Batch operations: {kind, chunk, parts:[decoded], snapshot:[]}) */
     abort: null,
     cells: [],
-    java: false,          /* 当前打开的是 Java 存档（region/.mca）还是基岩（LevelDB） */
+    java: false,          /* 当前打开的是 Java 存档（region/.mca）还是基岩（LevelDB） (Whether the open file is a Java save (region/.mca) or Bedrock (LevelDB)) */
   };
 
   if (window.parent && window.parent !== window) document.body.classList.add('embedded');
@@ -30,16 +30,16 @@
 
   function status(text) { $('state').textContent = text; }
 
-  /* ---------------- 打开存档 ---------------- */
+  /* ---------------- 打开存档 ---------------- (---------------- opening a save ----------------) */
   async function openFile(file, jump) {
     if (!file) return;
     const bytes = new Uint8Array(await file.arrayBuffer());
     return openBytes(file.name, bytes, jump);
   }
 
-  /* 基岩存档（db 目录）和 Java 存档（region 里的 .mca）走两条读法，
-     但交回来的 session 长得一模一样：chunks + sections.parts + build()。
-     parts 里装的是基岩 v9 子区块字节，所以编辑逻辑一套就够。 */
+  /* 基岩存档（db 目录）和 Java 存档（region 里的 .mca）走两条读法， (Bedrock saves (the db folder) and Java saves (.mca under region) use two different readers,)
+     but the session handed back looks exactly the same: chunks + sections.parts + build().
+     parts holds Bedrock v9 subchunk bytes, so one editing path is enough. */
   async function openSession(name, bytes, report) {
     const lower = String(name || '').toLowerCase();
     const JavaEdit = window.MCBE.JavaEdit;
@@ -106,7 +106,7 @@
       }
       const target = wanted || state.chunks[0];
       if (target) selectChunk(target);
-      /* 打开存档先给世界总览：一眼看到整个世界的区块分布，再点进单个区块 */
+      /* 打开存档先给世界总览：一眼看到整个世界的区块分布，再点进单个区块 (Opening a save first shows a world overview -- the chunk layout of the whole world at a glance -- then a single chunk) */
       if (!(jump && jump.x !== null && jump.x !== undefined)) {
         state.mode = 'world';
         $('mode').value = 'world';
@@ -129,7 +129,7 @@
     }
   }
 
-  /* ---------------- 区块列表 ---------------- */
+  /* ---------------- 区块列表 ---------------- (---------------- chunk list ----------------) */
   function chunkKey(chunk) { return chunk.dim + ':' + chunk.x + ':' + chunk.z; }
 
   function partsOf(chunk) {
@@ -181,16 +181,16 @@
     state.current = chunk;
     state.cells = [];
     $('viewTitle').textContent = dimName(chunk.dim) + ' · 区块 (' + chunk.x + ',' + chunk.z + ')';
-    /* 换了区块，3D 体积要重读 */
+    /* 换了区块，3D 体积要重读 (Switching chunks requires reloading the 3D volume) */
     if (typeof V3 !== 'undefined') { V3.volume = null; V3.cx = null; V3.cz = null; }
     renderChunks();
     render();
   }
 
-  /* ---------------- 区块数据 ---------------- */
-  /* 子区块的键是确定的：x(4) z(4) [dim(4)] 0x2f sub(1)。
-     openBuffer 为了读文字把子区块挡在 records 之外，但 sections 里留着原始字节，
-     所以这里按键格式自己拼键，写回时正好覆盖同一条记录。 */
+  /* ---------------- 区块数据 ---------------- (---------------- chunk data ----------------) */
+  /* 子区块的键是确定的：x(4) z(4) [dim(4)] 0x2f sub(1)。 (Subchunk keys are deterministic: x(4) z(4) [dim(4)] 0x2f sub(1).)
+     openBuffer keeps subchunks out of records for text reading, but sections holds the raw bytes,
+     so keys are assembled here from the key format and the write-back overwrites the same record. */
   function terrainKey(chunk, sub) {
     const dim = chunk.dim || 0;
     const size = dim ? 14 : 10;
@@ -239,15 +239,15 @@
     }
   }
 
-  /* ---------------- 绘制 ---------------- */
+  /* ---------------- 绘制 ---------------- (---------------- drawing ----------------) */
   const CELL = 32;
 
-  /* ================= 世界总览：4×4 区块一屏 ================= */
-  const WORLD_N = 4;                 /* 一屏 4×4 个区块 */
-  const WORLD_CELL = 8;              /* 每个方块 8px → 64 格 = 512px */
+  /* ================= 世界总览：4×4 区块一屏 ================= (================= world overview: 4x4 chunks per screen =================) */
+  const WORLD_N = 4;                 /* 一屏 4×4 个区块 (4x4 chunks per screen) */
+  const WORLD_CELL = 8;              /* 每个方块 8px → 64 格 = 512px (8px per block -> 64 cells = 512px) */
   const WORLD_PX = 16 * WORLD_N * WORLD_CELL;
-  const world = { cx: null, cz: null };   /* 屏幕左上角区块坐标 */
-  const worldCache = new Map();           /* "x:z" -> sample 结果 */
+  const world = { cx: null, cz: null };   /* 屏幕左上角区块坐标 (Chunk coordinate at the top-left corner) */
+  const worldCache = new Map();           /* "x:z" -> sample 结果 ("x:z" -> sample result) */
   let chunkIndex = new Map();             /* "x:z" -> chunk */
 
   function rebuildChunkIndex() {
@@ -289,7 +289,7 @@
     return out;
   }
 
-  /* 世界总览只在主世界维度画：下界/末地与主世界坐标重叠，混在一张图里会错乱 */
+  /* 世界总览只在主世界维度画：下界/末地与主世界坐标重叠，混在一张图里会错乱 (The overview only draws the overworld dimension: the Nether and the End overlap overworld coordinates and would garble one image) */
   function worldChunks() {
     return state.chunks.filter(function (c) { return (c.dim | 0) === 0; });
   }
@@ -326,7 +326,7 @@
         const oz = gz * 16 * WORLD_CELL;
         const chunk = chunkIndex.get(cx + ':' + cz);
         if (!chunk) {
-          /* 世界里没有这个区块：画成斜纹，跟「未探索」区分开 */
+          /* 世界里没有这个区块：画成斜纹，跟「未探索」区分开 (Chunk absent from the world: hatched, so it is distinguishable from "unexplored") */
           ctx.fillStyle = '#121821';
           ctx.fillRect(ox, oz, 16 * WORLD_CELL, 16 * WORLD_CELL);
           ctx.strokeStyle = 'rgba(255,255,255,.05)';
@@ -340,7 +340,7 @@
         const frag = !sample.columns || sample.failed ||
           sample.columns.every(function (c) { return !c || c.unknown; });
         if (frag) {
-          /* 只剩几个字节的碎片：画成斑纹 + 问号，说明「这里有数据但读不全」 */
+          /* 只剩几个字节的碎片：画成斑纹 + 问号，说明「这里有数据但读不全」 (Only a few bytes of debris: speckled with a question mark, meaning "there is data here but it cannot be read fully") */
           const S = 16 * WORLD_CELL;
           ctx.fillStyle = '#2e3c4b';
           ctx.fillRect(ox, oz, S, S);
@@ -375,7 +375,7 @@
       }
     }
 
-    /* 区块分界线：每 16 格一条，比内部网格更亮更粗 */
+    /* 区块分界线：每 16 格一条，比内部网格更亮更粗 (Chunk borders: one line every 16 blocks, brighter and thicker than the inner grid) */
     ctx.strokeStyle = 'rgba(150,190,255,.55)';
     ctx.lineWidth = 1.5;
     for (let i = 0; i <= WORLD_N; i++) {
@@ -383,7 +383,7 @@
       ctx.beginPath(); ctx.moveTo(at, 0); ctx.lineTo(at, WORLD_PX); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, at); ctx.lineTo(WORLD_PX, at); ctx.stroke();
     }
-    /* 细网格 */
+    /* 细网格 (Fine grid) */
     ctx.strokeStyle = 'rgba(255,255,255,.06)';
     ctx.lineWidth = 1;
     for (let i = 1; i < 16 * WORLD_N; i++) {
@@ -392,7 +392,7 @@
       ctx.beginPath(); ctx.moveTo(at, 0); ctx.lineTo(at, WORLD_PX); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, at); ctx.lineTo(WORLD_PX, at); ctx.stroke();
     }
-    /* 每个区块标坐标 */
+    /* 每个区块标坐标 (Label every chunk with its coordinates) */
     ctx.font = '11px ui-monospace, monospace';
     for (let gz = 0; gz < WORLD_N; gz++) {
       for (let gx = 0; gx < WORLD_N; gx++) {
@@ -563,7 +563,7 @@
     });
   }
 
-  /* ---------------- 悬停 ---------------- */
+  /* ---------------- 悬停 ---------------- (---------------- hover ----------------) */
   const map = $('map');
   function cellAt(event) {
     const rect = map.getBoundingClientRect();
@@ -623,7 +623,7 @@
   });
   map.addEventListener('pointerleave', function () { $('tip').style.display = 'none'; });
 
-  /* 世界总览：按住拖动翻页，轻点进入单个区块 */
+  /* 世界总览：按住拖动翻页，轻点进入单个区块 (World overview: drag to page through, tap to open a single chunk) */
   let dragFrom = null;
   map.addEventListener('pointerdown', function (event) {
     if (state.mode !== 'world') return;
@@ -655,7 +655,7 @@
   map.addEventListener('pointercancel', function () { dragFrom = null; });
 
   map.addEventListener('click', function (event) {
-    if (state.mode === 'world') return;   /* 世界总览的点击在 pointerup 里处理 */
+    if (state.mode === 'world') return;   /* 世界总览的点击在 pointerup 里处理 (Overview clicks are handled in pointerup) */
     if (state.mode !== 'layer') {
       $('editHint').textContent = '地表俯视只查看。要改方块，先在上面的模式里切到「按 Y 切层」。';
       return;
@@ -684,7 +684,7 @@
     updateEditState();
   });
 
-  /* ---------------- 批量：清空整块 / 清空一层 / 铺满 ---------------- */
+  /* ---------------- 批量：清空整块 / 清空一层 / 铺满 ---------------- (---------------- batch: clear the chunk / clear one layer / fill ----------------) */
   function batchCells() {
     let n = 0;
     state.batch.forEach(function (b) {
@@ -693,7 +693,7 @@
     return n;
   }
 
-  /* 危险按钮：点一次变成「再点一次确认」，4 秒内不点就自动收回 */
+  /* 危险按钮：点一次变成「再点一次确认」，4 秒内不点就自动收回 (Dangerous button: the first click becomes "click again to confirm", reverting after 4 seconds) */
   function armConfirm(btn, run) {
     if (!btn) return;
     if (btn.dataset.armed === '1') {
@@ -739,12 +739,12 @@
     updateEditState();
   }
 
-  /* 目标段在存档里还不存在时，现场补一个全空气的空段，这样往空处放方块也能成 */
+  /* 目标段在存档里还不存在时，现场补一个全空气的空段，这样往空处放方块也能成 (When the target section does not exist yet, create an all-air empty section so placing blocks into empty space works too) */
   function ensureSection(chunk, sub) {
     const entry = terrainRecords(chunk);
     let decoded = entry.decoded.get(sub);
     if (decoded) return decoded;
-    /* 存档里有这一段但解不开 → 真坏了，不硬造 */
+    /* 存档里有这一段但解不开 → 真坏了，不硬造 (The section exists but cannot be decoded -> genuinely broken, do not fabricate) */
     if (entry.records.has(sub)) return decodedAt(chunk, sub);
     entry.failed.delete(sub);
     let version = entry.version || 9;
@@ -753,7 +753,7 @@
         try {
           const d = Edit.decode(rec.value);
           if (d && d.version) version = d.version;
-        } catch (e) { /* 读不出来就用 9 */ }
+        } catch (e) { /*读不出来就用 9 (cannot read it, fall back to 9) */ }
       });
     }
     decoded = Edit.blankSection(version, sub * 16);
@@ -824,7 +824,7 @@
       snap.rec.value = snap.value;
       snap.rec.dirty = snap.dirty;
     });
-    /* 解码缓存作废，下次重读原始字节 */
+    /* 解码缓存作废，下次重读原始字节 (Decode cache invalidated; the raw bytes are read again next time) */
     if (state.session && state.session.sections) {
       const parts = b.chunk.split(':');
       const key = b.chunk;
@@ -835,7 +835,7 @@
     updateEditState();
   }
 
-  /* ---------------- 撤销 / 保存 ---------------- */
+  /* ---------------- 撤销 / 保存 ---------------- (---------------- undo / save ----------------) */
   function updateEditState() {
     const total = state.history.length + batchCells();
     $('editCount').textContent = '改动 ' + total + ' 格';
@@ -878,7 +878,7 @@
         if (!decoded || !decoded.record) return;
         decoded.record.raw = Edit.encode(decoded);
         decoded.record.dirty = true;
-        /* Java 存档要按 region/区块/段重新拼回去，先把它记下来 */
+        /* Java 存档要按 region/区块/段重新拼回去，先把它记下来 (Java saves must be reassembled per region/chunk/section, so record it now) */
         if (state.session && state.session.markEdited) state.session.markEdited(decoded.record);
       });
       for (let i = 0; i < state.history.length; i++) {
@@ -889,7 +889,7 @@
           throw new Error('回读核对失败：第 ' + (i + 1) + ' 处改动没写进去，已中止');
         }
       }
-      /* 批量改动抽检：清空后这一段应该是 0 个方块，铺满后应该满 4096 */
+      /* 批量改动抽检：清空后这一段应该是 0 个方块，铺满后应该满 4096 (Spot-check batch edits: after clearing a section should hold 0 blocks, after filling should hold 4096) */
       for (let i = 0; i < state.batch.length; i++) {
         const b = state.batch[i];
         for (let k = 0; k < b.parts.length; k++) {
@@ -929,14 +929,14 @@
     }
   });
 
-  /* ---------------- 世界信息（种子） ---------------- */
+  /* ---------------- 世界信息（种子） ---------------- (---------------- world info (seed) ----------------) */
   function showWorldInfo() {
     const box = $('worldInfo');
     if (!box) return;
     box.hidden = false;
     let seed = null;
     try { seed = window.MCBE.Voxel.readSeed(state.session.files); } catch (e) { seed = null; }
-    /* Java 存档的 level.dat 是大端 NBT，基岩那套读不出来，直接用 session 里解析好的 */
+    /* Java 存档的 level.dat 是大端 NBT，基岩那套读不出来，直接用 session 里解析好的 (A Java save's level.dat is big-endian NBT that the Bedrock reader cannot parse, so use what the session already parsed) */
     if (!seed && state.session && state.session.seed) seed = { text: String(state.session.seed) };
     $('seedVal').textContent = seed ? seed.text : '存档里没写种子';
     let b = null;
@@ -954,13 +954,13 @@
       navigator.clipboard.writeText(text);
       seedCopy.textContent = '已复制';
       setTimeout(function () { seedCopy.textContent = '复制'; }, 1200);
-    } catch (e) { /* 不支持剪贴板就手动选 */ }
+    } catch (e) { /*不支持剪贴板就手动选 (without clipboard support, select manually) */ }
   });
 
-  /* ---------------- 3D 预览 ---------------- */
+  /* ---------------- 3D 预览 ---------------- (---------------- 3D preview ----------------) */
   const V3 = { preview: null, volume: null, cx: null, cz: null, builtSize: 0, size: 4, raf: false, packs: [], atlas: null, cacheTried: false };
 
-  /* 灵迹 LumenTrail：自己的光影参数。改这里就等于换一套光照。 */
+  /* 灵迹 LumenTrail：自己的光影参数。改这里就等于换一套光照。 (LumenTrail: its own lighting parameters. Changing these swaps the whole lighting setup.) */
   const FX = {
     vv: { label: '灵动视效（近似）', on: true, sunPower: 0.90, ambient: 0.74, shadowSoft: 0.0013, fog: 0.00020, waterRefl: 0.45, exposure: 1.02, shadowMin: 0.45 },
     rt: { label: '光线追踪（近似）', on: true, sunPower: 1.15, ambient: 0.60, shadowSoft: 0.0007, fog: 0.00010, waterRefl: 0.95, exposure: 1.04, shadowMin: 0.26 },
@@ -968,8 +968,8 @@
   };
   const V3FX = { preset: 'vv', time: 9.5, name: '', custom: null };
 
-  /* 图形设置：跟游戏里那两个区块对齐——灵动视效和光线追踪各有各的项。
-   * 选项名、档位取值都照游戏里的来（低/中/高/超级、TAAU/双线性、DLSS 质量/平衡/性能、光追渲染距离 8-24）。 */
+  /* 图形设置：跟游戏里那两个区块对齐——灵动视效和光线追踪各有各的项。 (Graphics settings: aligned with the two in-game chunk settings -- Vibrant Visuals and ray tracing each have their own entries.)
+   * Option names and tiers follow the game (low/medium/high/ultra, TAAU/bilinear, DLSS quality/balanced/performance, ray-traced render distance 8-24). */
   const FX_OPTS = {
     vv: [
       { k: 'res', label: '分辨率', type: 'range', min: 34, max: 100, step: 1, unit: '%', def: 100 },
@@ -997,15 +997,15 @@
   Object.keys(FX_OPTS).forEach(function (m) {
     FX_OPTS[m].forEach(function (o) { FXV[m][o.k] = o.def; });
   });
-  /* 光追档的“放大”直接决定分辨率：质量 77%、平衡 67%、性能 50%、关 100% */
+  /* 光追档的“放大”直接决定分辨率：质量 77%、平衡 67%、性能 50%、关 100% (The ray-tracing "upscale" tier decides the resolution directly: quality 77%, balanced 67%, performance 50%, off 100%) */
   const RT_SCALE = { q: 0.77, b: 0.67, p: 0.50, off: 1.0 };
   try { window.__mcbe = { state: state, V3: V3 }; } catch (e) { }
 
-  /* ---------------- 材质包本机缓存 ----------------
-   * 原版贴图在游戏自己的安装包里（可能是 .brarchive 封着的），没法也不该由工具分发。
-   * 所以做法是：用户选一次游戏安装包或材质包，工具把用到的贴图拼成图集后存进本机
-   * IndexedDB；以后打开存档自动带上，不必每次重新选、重新解包。
-   * 只缓存“已经拼好的那一张图集”（几百 KB），不缓存整个资源包。 */
+  /* ---------------- 材质包本机缓存 ---------------- (---------------- local cache of resource packs ----------------)
+   * Vanilla textures live inside the game's own installation package (possibly sealed in .brarchive) and neither can nor should be distributed by this tool.
+   * So the approach is: the user picks a game installation package or resource pack once, the tool stitches the used textures into an atlas and stores it locally
+   * in IndexedDB; opening a save afterwards picks it up automatically, with no repeated picking or unpacking.
+   * Only the already-stitched atlas (a few hundred KB) is cached; the whole resource pack never is. */
   const GlCache = (function () {
     const DB = 'mctoolbox-gl', STORE = 'atlas', KEY = 'atlas-v3';
     function open() {
@@ -1053,7 +1053,7 @@
         packs: packNames,
         ts: Date.now(),
       });
-    } catch (e) { /* 缓存失败不影响显示 */ }
+    } catch (e) { /*缓存失败不影响显示 (a cache failure does not affect display) */ }
   }
 
   async function restoreAtlasCache() {
@@ -1191,7 +1191,7 @@
   function applyEngine() {
     if (!V3.preview) return;
     V3.preview.state.engine = engineParams();
-    /* 换了预设/设置，画质基准重新来过（先把用户选的分辨率当成上限） */
+    /* 换了预设/设置，画质基准重新来过（先把用户选的分辨率当成上限） (Preset or settings changed, so the quality baseline restarts (the user's resolution becomes the upper bound first)) */
     GLPERF.resUser = null; GLPERF.resAuto = null; GLPERF.res = null;
     if (V3.preview.state.perf) V3.preview.state.perf.reflEvery = 1;
     const pnl = $('fxPanel');
@@ -1201,7 +1201,7 @@
     fxLabel();
   }
 
-  /* 桌面端 Java 那边算完一帧会回调这里，把「谁算的」刷新一下 */
+  /* 桌面端 Java 那边算完一帧会回调这里，把「谁算的」刷新一下 (On desktop the Java side calls back here after computing a frame so "who computed it" can be refreshed) */
   if (typeof window !== 'undefined') window.__mcLumenJava = function () { fxLabel(); };
 
   function fxLabel() {
@@ -1209,7 +1209,7 @@
     if (!el) return;
     const p = engineParams();
     const base = !p.on ? '光影已关闭' : (V3FX.custom ? ('自定义：' + (V3FX.name || '导入的光影')) : (FX[V3FX.preset] || {}).label || '');
-    /* 安卓上光照是 classes3.dex 里的 Java 算的，桌面上是 JS 算的，界面直接标出来 */
+    /* 安卓上光照是 classes3.dex 里的 Java 算的，桌面上是 JS 算的，界面直接标出来 (On Android lighting is computed in Java inside classes3.dex, on desktop in JS; the UI states which) */
     let src = '';
     try {
       const L = V3.preview && V3.preview.lightOf ? V3.preview.lightOf(p) : null;
@@ -1255,7 +1255,7 @@
     const n = V3.size;
     let b = null;
     try { b = window.MCBE.Voxel.bounds(state.chunks, 0); } catch (e) { b = null; }
-    /* 存档是稀疏的：297 个区块铺在 47×21 的范围里，中间一定有洞。
+    /* 存档是稀疏的：297 个区块铺在 47×21 的范围里，中间一定有洞。 (Saves are sparse: 297 chunks spread over a 47x21 area always leave holes.)
        4×4 框里只要有一块没数据，画面就会凭空多出一条竖着的黑缝 ——
        看着就像「一个区块被切成了两半」，其实那一块根本没读进来。
        所以先挑一个「整块都装满」的窗口：优先 4×4，装不下再退 3×3 / 2×2 / 1×1。 */
@@ -1271,7 +1271,7 @@
     for (let si = 0; si < sizes.length; si++) {
       const m = sizes[si];
       if (m > n) continue;
-      /* 在这个尺寸下把所有「能包住当前区块」的落点都试一遍，
+      /* 在这个尺寸下把所有「能包住当前区块」的落点都试一遍， (At this size, try every position that can enclose the current chunk,)
          离居中最近的最先试 —— 别因为一个角缺就一路退到单块 */
       const x0 = Math.max(loX, chunk.x - m + 1), x1 = Math.min(hiX - m + 1, chunk.x);
       const z0 = Math.max(loZ, chunk.z - m + 1), z1 = Math.min(hiZ - m + 1, chunk.z);
@@ -1322,7 +1322,7 @@
     return volume;
   }
 
-  /* 找这块体积里第一个/最后一个有方块的高度，用来初始化滑块 */
+  /* 找这块体积里第一个/最后一个有方块的高度，用来初始化滑块 (Find the first/last height holding blocks in this volume to initialise the slider) */
   function volumeYRange(volume) {
     const w = volume.w, d = volume.d, h = volume.h, data = volume.data;
     let lo = null, hi = null;
@@ -1352,7 +1352,7 @@
     focusGl(lo, hi, volume);
   }
 
-  /* 相机对准「真正有方块的那一段高度」，不然会盯着一片空气 */
+  /* 相机对准「真正有方块的那一段高度」，不然会盯着一片空气 (Aim the camera at "the height that actually has blocks", otherwise it stares into air) */
   function focusGl(lo, hi, volume) {
     if (!V3.preview || !volume) return;
     const yLo = Math.min(lo, hi) - volume.yMin;
@@ -1386,7 +1386,7 @@
     preview.state.target = [volume.w / 2, (yLo + yHi) / 2, volume.d / 2];
     preview.rebuild();
     requestGlDraw();
-    /* 进了 3D 就先测一段帧率：光影开着会一直转（水面/云要动），
+    /* 进了 3D 就先测一段帧率：光影开着会一直转（水面/云要动）， (Measure the frame rate once 3D starts: with lighting on it never stops (water and clouds move),)
        光影关着只画 40 帧把帧率量出来 —— 量完按需降分辨率再停。 */
     if (window.MCBE && window.MCBE.startGlLoop) {
       window.MCBE.startGlLoop(preview.state.engine && preview.state.engine.on ? 0 : 40);
@@ -1406,7 +1406,7 @@
     });
   }
 
-  /* 一行字说清楚「多少种方块用上了真贴图」——不用翻下面的长提示 */
+  /* 一行字说清楚「多少种方块用上了真贴图」——不用翻下面的长提示 (One line states "how many block types use real textures" so the long hint below is not needed) */
   function texTxt() {
     const a = V3.atlas;
     if (!a || !a.tiles || !a.tiles.size) return '';
@@ -1422,7 +1422,7 @@
     requestAnimationFrame(function () {
       V3.raf = false;
       if (state.mode !== '3d' || !V3.preview) return;
-      if (GLN.on) return;      /* 原生在画，网页这份先停手 */
+      if (GLN.on) return;      /* 原生在画，网页这份先停手 (Native is drawing, so the web copy stands down) */
       try { V3.preview.draw(); } catch (e) { console.error('3D 绘制失败：', e); }
       glPerfFrame();
       const info = V3.preview.info();
@@ -1434,15 +1434,15 @@
   }
 
 
-  /* ---------------- 原生渲染（安卓端 EGL + GLES3，走 classes2.dex 里的 GlNative） ----------------
-   * WebGL 是一条「网页 → 浏览器 → 显卡驱动」的路，中间那层翻译本身要花钱。
-   * 这里直接把顶点、图集、相机丢给手机自己的 EGL 上下文，自己开渲染线程画，
-   * 网页只做一件小事：把数据递过去。坏处是画面盖在网页上面，
-   * 所以进原生模式时把网页里的 canvas 和 HUD 藏起来，由原生那边自己画一行状态字。 */
+  /* ---------------- 原生渲染（安卓端 EGL + GLES3，走 classes2.dex 里的 GlNative） ---------------- (---------------- native rendering (EGL + GLES3 on Android, GlNative inside classes2.dex) ----------------)
+   * WebGL is a "page -> browser -> graphics driver" road and that middle translation layer costs time.
+   * Here the vertices, atlas and camera go straight into the phone's own EGL context, which renders on its own thread,
+   * and the page does one small thing: hand the data over. The downside is that the image covers the page,
+   * so entering native mode hides the page's canvas and HUD and native draws its own status line. */
   const GLN = { on: false, available: false, pushedSig: '', busy: false, err: '' };
   window.__gln = GLN;
 
-  /* 原生桥：安卓上按「开发者选项 → 3D 后端」选 GLES 还是 Vulkan，
+  /* 原生桥：安卓上按「开发者选项 → 3D 后端」选 GLES 还是 Vulkan， (Native bridge: on Android the developer options' 3D backend chooses GLES or Vulkan,)
      桌面/网页没有原生桥就回 null，走原来的 WebGL */
   function nativeBridge() {
     if (typeof window !== 'undefined' && window.MCT3D && typeof window.MCT3D.native === 'function') {
@@ -1452,14 +1452,14 @@
       ? window.McExt : null;
   }
 
-  /* 开发者选项里选了「强制 OpenGL ES / 强制 Vulkan」时，进 3D 就自动走原生，
+  /* 开发者选项里选了「强制 OpenGL ES / 强制 Vulkan」时，进 3D 就自动走原生， (with "force OpenGL ES / force Vulkan" selected there, entering 3D goes native automatically,)
      不用再手点按钮。选了「跟随系统」就什么都不做。 */
   function autoNative() {
     var A = (typeof window !== 'undefined') ? window.MCT3D : null;
     if (!A) return;
     var b = A.get();
     if (b === 'auto' || GLN.on) return;
-    if (!V3.preview) return;   /* 网格还没备好，等下一次 render 再说 */
+    if (!V3.preview) return;   /* 网格还没备好，等下一次 render 再说 (The mesh is not ready yet; wait for the next render) */
     var key = b + '|' + (state.glRangeKey || '') + '|' + (V3.preview ? '1' : '0');
     if (GLN.autoSig === key) return;
     GLN.autoSig = key;
@@ -1478,7 +1478,7 @@
     return btoa(s);
   }
 
-  /* 分块把内存灌进原生，别一次塞几 MB 的字符串过去（安卓桥会卡死） */
+  /* 分块把内存灌进原生，别一次塞几 MB 的字符串过去（安卓桥会卡死） (Feed memory to native in chunks; never push several MB of string at once (the Android bridge hangs)) */
   function nativeSendBytes(kind, u8) {
     const B = nativeBridge();
     const CH = 192 * 1024;
@@ -1489,7 +1489,7 @@
     }
   }
 
-  /* 优先把「体素」丢给原生，网格由 dex/jar 里同一个 Mesher 算（1.5 MB 比 8 MB 省） */
+  /* 优先把「体素」丢给原生，网格由 dex/jar 里同一个 Mesher 算（1.5 MB 比 8 MB 省） (Prefer handing the voxels to native and let the same Mesher inside the dex/jar build the mesh (1.5 MB instead of 8 MB)) */
   function pushVolumeJava(B) {
     const pv = V3.preview;
     const mi = pv && pv.meshInputs && pv.meshInputs();
@@ -1537,7 +1537,7 @@
     return true;
   }
 
-  /* 网格签名：Y 范围 / 面数变了就得重传 */
+  /* 网格签名：Y 范围 / 面数变了就得重传 (Mesh signature: resend when the Y range or face count changes) */
   function nativeSig(m) {
     return [m.count, state.glRangeKey || '', V3.preview.state.yMin, V3.preview.state.yMax].join(':');
   }
@@ -1572,13 +1572,13 @@
     if (!cv || !wrap) return;
     const r = cv.getBoundingClientRect();
     if (r.width < 40 || r.height < 40) { $('glInfo').textContent = '画面太小，先放大一点再试'; return; }
-    /* 上屏前先离屏自检一遍：真机驱动要是不认这套着色器/深度格式，
+    /* 上屏前先离屏自检一遍：真机驱动要是不认这套着色器/深度格式， (Self-check offscreen before going on screen: in case the real driver rejects this shader / depth format,)
        就在这一步明确告诉你挂在哪，而不是给你一片黑 */
     const st = nativeSelfTest();
     GLN.selfTest = st;
     if (st && !st.ok) { nativeExit('自检没过（' + selfTestLine(st) + '）'); return; }
 
-    /* CSS 像素 → 物理像素：WebView 里 1 CSS px 就是 devicePixelRatio 个物理像素 */
+    /* CSS 像素 → 物理像素：WebView 里 1 CSS px 就是 devicePixelRatio 个物理像素 (CSS pixels -> physical pixels: 1 CSS px in a WebView is devicePixelRatio physical pixels) */
     const scale = window.devicePixelRatio || 1;
     const res = B.glAttach(Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), scale);
     if (String(res).charAt(0) === '!') { nativeExit('挂不上画面（' + res + '）'); return; }
@@ -1615,7 +1615,7 @@
   }
 
 
-  /* 原生自检：离屏跑一遍，返回 {ok, steps, gl, renderer, mts, depth, vulkan, ms} */
+  /* 原生自检：离屏跑一遍，返回 {ok, steps, gl, renderer, mts, depth, vulkan, ms} (Native self-check: run offscreen and return {ok, steps, gl, renderer, mts, depth, vulkan, ms}) */
   function nativeSelfTest() {
     const B = nativeBridge();
     if (!B || typeof B.glSelfTest !== 'function') return null;
@@ -1624,7 +1624,7 @@
     } catch (e) { return { ok: false, steps: [], error: String(e) }; }
   }
 
-  /* 把自检结果压成一句人话 */
+  /* 把自检结果压成一句人话 (Compress the self-check result into one plain sentence) */
   function selfTestLine(r) {
     if (!r) return '这一端没有原生渲染';
     if (r.ok) {
@@ -1635,7 +1635,7 @@
     return '自检没过：' + (bad ? (bad.n + ' — ' + bad.d) : (r.error || '原因不明'));
   }
 
-  /* 真·Vulkan 探测：调 .so 建 instance/device，报设备名和版本 */
+  /* 真·Vulkan 探测：调 .so 建 instance/device，报设备名和版本 (Real Vulkan probe: call the .so to create an instance/device and report the device name and version) */
   function vkProbeLine() {
     const B = nativeBridge();
     if (!B || typeof B.glVkProbe !== 'function') return '';
@@ -1649,7 +1649,7 @@
     } catch (e) { return ''; }
   }
 
-  /* 自检结果必须写到自己的框里：以前写进左上角那行 HUD，
+  /* 自检结果必须写到自己的框里：以前写进左上角那行 HUD， (The self-check result must go into its own box: it used to be written into the top-left HUD line,)
      可 HUD 每一帧都被重绘覆盖，所以点了跟没点一样，什么都看不见。 */
   function runSelfTestToInfo() {
     const out = $('glTestOut');
@@ -1690,8 +1690,8 @@
   }
 
 
-  /* ---------------- 开发者选项（devtools.js）要用到的入口 ----------------
-   * 只暴露几个动作，别把整个内部状态摊出去；面板本身在 devtools.js 里。 */
+  /* ---------------- 开发者选项（devtools.js）要用到的入口 ---------------- (---------------- entry points used by the developer options (devtools.js) ----------------)
+   * Expose a few actions only and keep the internal state private; the panel itself lives in devtools.js. */
   window.__mcdev = {
     selfTest: function () { try { runSelfTestToInfo(); } catch (e) { console.error('[dev] 自检失败', e); } },
     parity: function () { try { runParity(); } catch (e) { console.error('[dev] 对账失败', e); } },
@@ -1707,7 +1707,7 @@
         perf: window.__glPerf, native: GLN.on, tier: GLT && GLT.mode,
       };
     },
-    /* 实验页的开关落到实际行为上；没接线的开关这里就不处理 */
+    /* 实验页的开关落到实际行为上；没接线的开关这里就不处理 (Experiment switches are wired to real behaviour; switches without wiring are ignored here) */
     applyFlags: function (f) {
       if (!f) return;
       var V = window.V3, P = V && V.preview;
@@ -1727,7 +1727,7 @@
   };
   try { if (window.MCFLAGS && window.__mcdev.applyFlags) window.__mcdev.applyFlags(window.MCFLAGS); } catch (e) {}
 
-  /* ---------------- 桌面端：拿 jar 里那份 Mesher 复核网页算的网格 ---------------- */
+  /* ---------------- 桌面端：拿 jar 里那份 Mesher 复核网页算的网格 ---------------- (---------------- desktop: verify the web-computed mesh against the Mesher in the jar ----------------) */
   function fnvF32(fa) {
     const b = new Uint8Array(fa.buffer, fa.byteOffset, fa.byteLength);
     let h = 2166136261 >>> 0;
@@ -1787,7 +1787,7 @@
     if (!btn) return;
     const B = nativeBridge();
     GLN.available = !!B;
-    /* 调试入口只在开发版露出：正式版（版本号不带 beta）自动藏起来，
+    /* 调试入口只在开发版露出：正式版（版本号不带 beta）自动藏起来， (The debug entry only appears in development builds: release builds (no beta in the version) hide it,)
        用不着谁去代码里改布尔值 —— 判定在 devtools.js 里按版本号做 */
     const dev = !!(window.MCDEV && window.MCDEV.on);
     btn.hidden = !(B && dev);
@@ -1802,7 +1802,7 @@
     });
   }
 
-  /* 原生开着时，Y 范围/区块变了要重传网格 */
+  /* 原生开着时，Y 范围/区块变了要重传网格 (While native is active, a change of Y range or chunk means resending the mesh) */
   function nativeSyncIfNeeded() {
     if (!GLN.on || GLN.busy) return;
     const pv = V3.preview;
@@ -1816,14 +1816,14 @@
     GLN.busy = false;
   }
 
-  /* ---------------- 渲染档位 ----------------
-   * 先让 gltier.js 探一遍这台机器（显卡名、WebGL 版本、核数、内存），
-   * 判成 low / mid / high 之后，把「默认画多细」一次性配上：
-   * 画布分辨率比例、设备像素比上限、阴影贴图边长、水面倒影隔几帧。
-   * 用户可以在「画质」下拉里手动钉死某一档，钉死就不再看探测结果。 */
+  /* ---------------- 渲染档位 ---------------- (---------------- render tiers ----------------)
+   * First let gltier.js probe this machine (GPU name, WebGL version, core count, memory),
+   * then, once classified low / mid / high, configure "how detailed by default" in one go:
+   * canvas resolution scale, device pixel ratio cap, shadow map size, water reflection interval in frames.
+   * Users can pin a tier in the quality dropdown, and a pinned tier ignores the probe results. */
   const GLT = { mode: 'auto', tier: 'mid', info: null };
   const GLT_KEY = 'mctb.gltier';
-  window.__glt = GLT;   /* 自测用 */
+  window.__glt = GLT;   /* 自测用 (For self-testing) */
 
   function loadTierPref() {
     try {
@@ -1853,7 +1853,7 @@
       gpu.textContent = window.MCBE.GLTier.oneLine(GLT.info) +
         (GLT.mode === 'auto' ? '｜自动判成「' + t.label + '」' : '｜手动锁定「' + t.label + '」');
       gpu.title = t.desc + '\n判定依据：' + GLT.info.why;
-      /* 桌面端顺便把 Electron 自己的硬件加速状态也读出来：
+      /* 桌面端顺便把 Electron 自己的硬件加速状态也读出来： (On desktop also read Electron's own hardware acceleration state:)
          有些人桌面版卡，其实就是显卡加速被系统关掉了，这里能直接看出来 */
       const D = window.McDesktop;
       if (D && typeof D.gpuInfo === 'function' && GLN.deskGpu !== undefined) {
@@ -1868,7 +1868,7 @@
           const on = String(o.accel || '').indexOf('enabled') === 0;
           GLN.deskGpu = String(o.accel || '').indexOf('disabled_software') >= 0
             ? '关（走软件，建议在设置里打开）' : (on ? '开' : (o.accel || '未知'));
-          /* 这行字只在换画质档时刷新，所以拿回来以后自己往上补一句 */
+          /* 这行字只在换画质档时刷新，所以拿回来以后自己往上补一句 (This line is only refreshed when the quality tier changes, so append a sentence to it after reading) */
           appendGpu('桌面硬件加速 ' + GLN.deskGpu);
           askVkProbe();
           refreshGl();
@@ -1878,7 +1878,7 @@
     requestGlDraw();
   }
 
-  /* 往画质那行尾巴上补一段（同一段不重复加） */
+  /* 往画质那行尾巴上补一段（同一段不重复加） (Append a segment to the quality line (never adding the same segment twice)) */
   function appendGpu(txt) {
     const el = $('glGpu');
     if (!el || !txt) return;
@@ -1886,7 +1886,7 @@
     el.textContent += '｜' + txt;
   }
 
-  /* 桌面端：跑包里自带的小程序问 Vulkan（和安卓 .so 同一份 C） */
+  /* 桌面端：跑包里自带的小程序问 Vulkan（和安卓 .so 同一份 C） (Desktop: run the small program shipped in the package to ask Vulkan (the same C as the Android .so)) */
   function askVkProbe() {
     const D = window.McDesktop;
     if (!D || typeof D.vkProbe !== 'function' || GLN.vkAsked) return;
@@ -1897,7 +1897,7 @@
         appendGpu('Vulkan ' + j.device + '（' + j.api + '，' + (j.heapMB || 0) + 'MB'
           + (j.deviceCreated ? '，device 已建' : '') + '）');
       } else {
-        /* 探测没过：说一句短话，别把整段 JSON 塞进 HUD */
+        /* 探测没过：说一句短话，别把整段 JSON 塞进 HUD (Probe failed: say it in one short sentence; never dump the whole JSON into the HUD) */
         const why = {
           'no-binary': '没带探测程序', 'loader': '没装 Vulkan 运行库',
           'instance': '驱动不给用', 'devices': '没有可用设备', 'run': '程序没跑起来',
@@ -1910,36 +1910,36 @@
 
   loadTierPref();
 
-  /* ---------------- 帧率监测 + 自动降画质 ----------------
-   * 目标就一条：低端机（Redmi 9A / Helio G25 那档）也得有 20 帧往上。
-   * 做法是「画小图再拉大」：像素少了它自然就快了，画面内容一点不少。
-   * 一直稳不住就自动往下调，帧数富余了再慢慢往回加，不用人操心。 */
-  /* 帧率怎么算才对（两次踩坑后定稿）：
-   * 坑一：拿「帧间隔滑动平均、初值 16ms、只测 40 帧」算，平均没收敛就停表，
-   *       停在 16.4ms → 报 61 帧。可屏幕 60Hz，rAF 一帧只回调一次，根本到不了 61。
-   * 坑二：在动画驱动那条 rAF 里量间隔 —— 那条只负责「叫一声来画」，
-   *       它自己的节奏受 vsync 管，跟真正的绘制耗时没关系，量出来还是 60。
-   * 现在只在真正画完一帧的地方计数：固定时间窗里数了多少帧 = 实测帧率。
-   * 每个绘制都在 rAF 回调里，所以显示值天然不会超过屏幕刷新率，也不用再猜刷新率。 */
+  /* ---------------- 帧率监测 + 自动降画质 ---------------- (---------------- frame-rate monitoring + automatic quality reduction ----------------)
+   * One goal: even low-end phones (Redmi 9A / Helio G25 class) must stay above 20 fps.
+   * The trick is "draw small and stretch": fewer pixels is naturally faster with no loss of content.
+   * If it never stabilises, step down automatically; with headroom to spare, step back up slowly. No user involvement needed. */
+  /* 帧率怎么算才对（两次踩坑后定稿）： (How to measure the frame rate correctly (settled after two mistakes):)
+   * Mistake one: a sliding average of frame intervals with an initial 16ms, measuring only 40 frames, stops before the average converges,
+   * stopping at 16.4ms -> reporting 61 fps. But a 60Hz screen fires rAF once per frame and can never reach 61.
+   * Mistake two: measuring intervals in the animation-driving rAF -- that one only asks for a draw,
+   * its pace is governed by vsync and unrelated to real draw cost, so it still measures 60.
+   * Now counting happens only where a frame is actually finished: frames counted in a fixed time window = the measured frame rate.
+   * Every draw happens in an rAF callback, so the displayed value can never exceed the refresh rate and guessing the refresh rate is unnecessary. */
   const GLPERF = {
     ema: 0, fps: 0, shown: 0, res: null, resAuto: null, resUser: null,
     n: 0, t0: 0, ms: 0,
   };
   window.__glPerf = GLPERF;
 
-  /* 每真画完一帧调一次 */
+  /* 每真画完一帧调一次 (Called once per genuinely finished frame) */
   function glPerfFrame() {
     const now = (window.performance || Date).now();
     if (!GLPERF.t0) { GLPERF.t0 = now; GLPERF.n = 0; return; }
     GLPERF.n++;
     const span = now - GLPERF.t0;
-    if (span < 500) return;                       /* 至少攒半秒再算，别跳数 */
-    const per = span / GLPERF.n;                  /* 平均帧间隔 */
+    if (span < 500) return;                       /* 至少攒半秒再算，别跳数 (Accumulate at least half a second before computing, so the number does not jump) */
+    const per = span / GLPERF.n;                  /* 平均帧间隔 (Average frame interval) */
     GLPERF.fps = Math.round(1000 / Math.max(1, per));
     GLPERF.shown = Math.min(240, Math.max(1, GLPERF.fps));
     GLPERF.t0 = now;
     GLPERF.n = 0;
-    /* 调档用的平滑值也走真值，第一帧不吃 16ms 的假种子 */
+    /* 调档用的平滑值也走真值，第一帧不吃 16ms 的假种子 (The smoothed value used for tier changes also uses real numbers, so the first frame does not eat a fake 16ms seed) */
     GLPERF.ema = GLPERF.ema ? GLPERF.ema * 0.6 + per * 0.4 : per;
     glGovernor();
   }
@@ -1950,17 +1950,17 @@
     const p = pv.state.engine;
     const perf = pv.state.perf || {};
     const on = !!(p && p.on);
-    /* 没开光影也照样调：之前只有开着光影才管帧率，所以「原版（关）」时帧数再低都没人管 */
+    /* 没开光影也照样调：之前只有开着光影才管帧率，所以「原版（关）」时帧数再低都没人管 (Also works without lighting: previously the frame rate was only managed with lighting on, so "vanilla (off)" was never helped however low it got) */
     if (GLPERF.resUser == null) {
       GLPERF.resUser = on ? (p.res != null ? p.res : 1) : (perf.res != null ? perf.res : 1);
     }
     if (GLPERF.resAuto == null) GLPERF.resAuto = GLPERF.resUser;
-    /* 20 帧是底线（50ms），28 帧算充裕（36ms） */
+    /* 20 帧是底线（50ms），28 帧算充裕（36ms） (20 fps is the floor (50ms), 28 fps counts as comfortable (36ms)) */
     if (GLPERF.ema > 80) {
-      /* 实在扛不住：降到 35%，倒影这帧干脆不画（水面还留天空色反光） */
+      /* 实在扛不住：降到 35%，倒影这帧干脆不画（水面还留天空色反光） (Really struggling: drop to 35% and skip reflections entirely that frame (water keeps a sky-coloured sheen)) */
       GLPERF.resAuto = Math.max(0.35, GLPERF.resAuto * 0.88);
       pv.state.perf.reflEvery = 0;
-      /* 分辨率已经压到底还卡，就再砍一刀阴影贴图 —— 只有「自动」档才这么干，
+      /* 分辨率已经压到底还卡，就再砍一刀阴影贴图 —— 只有「自动」档才这么干， (If it still stutters at the lowest resolution, cut the shadow map too -- only in the "auto" tier,)
          手动锁定高画质的人不想被偷偷改 */
       const now = (window.performance || Date).now();
       if (GLT.mode === 'auto' && perf.shadow > 512 && (!GLPERF.shadowAt || now - GLPERF.shadowAt > 4000)) {
@@ -1989,10 +1989,10 @@
     }
   }
 
-  /* 引擎开着时持续刷新：水面波纹、云、太阳位置才会跟着动。
+  /* 引擎开着时持续刷新：水面波纹、云、太阳位置才会跟着动。 (Keeps refreshing while the engine runs so water ripples, clouds and the sun position all move.)
      跑多久由帧率监测自己决定（见 glGovernor），卡了就降分辨率，不靠人手动关。 */
   let glLoopOn = false;
-  let glBurst = 0;          /* 光影关着的时候只画这么多帧：测出帧率就停，别一直烧电 */
+  let glBurst = 0;          /* 光影关着的时候只画这么多帧：测出帧率就停，别一直烧电 (With lighting off, draw only this many frames: stop once the rate is measured instead of burning battery) */
   function glLoop() {
     if (state.mode !== '3d' || !V3.preview) { glLoopOn = false; return; }
     const p = V3.preview.state.engine;
@@ -2004,7 +2004,7 @@
     }
     requestAnimationFrame(glLoop);
   }
-  /* burst：光影关着时只测一段（默认 40 帧 ≈ 0.7 秒），窗口计数至少要 400ms，够了 */
+  /* burst：光影关着时只测一段（默认 40 帧 ≈ 0.7 秒），窗口计数至少要 400ms，够了 (burst: with lighting off, measure one segment only (40 frames by default, about 0.7s); the window needs at least 400ms, which is enough) */
   function startGlLoop(burst) {
     if (burst) glBurst = Math.max(glBurst, burst);
     if (glLoopOn) return;
@@ -2023,7 +2023,7 @@
       if (!V3.preview || !V3.preview.state.volume) return;
       V3.preview.state.yMin = Math.min(+$('glYBottom').value, +$('glYTop').value);
       V3.preview.state.yMax = Math.max(+$('glYBottom').value, +$('glYTop').value);
-      /* 切了高度区间，镜头也要跟着对上，不然只看得到半截 */
+      /* 切了高度区间，镜头也要跟着对上，不然只看得到半截 (Changing the height range must move the camera with it, otherwise only half is visible) */
       const vv = V3.preview.state.volume;
       if (vv) {
         V3.preview.state.target = [
@@ -2090,7 +2090,7 @@
       requestGlDraw();
     }, { passive: false });
 
-    /* ---- 灵迹引擎：光影档位、时刻、导入第三方参数 ---- */
+    /* ---- 灵迹引擎：光影档位、时刻、导入第三方参数 ---- (---- LumenTrail engine: lighting tiers, time of day, importing third-party parameters ----) */
     const fxSel = $('glFx'), timeIn = $('glTime');
     if (fxSel) {
       fxSel.value = V3FX.preset;
@@ -2114,7 +2114,7 @@
         applyEngine();
       });
     }
-    /* 导出贴图：把现在正在用的整张图集 + 方块对应关系打成一个几十 KB 的小文件，
+    /* 导出贴图：把现在正在用的整张图集 + 方块对应关系打成一个几十 KB 的小文件， (Export textures: pack the atlas currently in use plus the block mapping into a small file of a few tens of KB,)
        发给别人（或发回给我们）就能用同一份真实贴图复现画面，不用传整个安装包 */
     const atlasBtn = $('glAtlasBtn');
     if (atlasBtn) {
@@ -2143,7 +2143,7 @@
         setTimeout(function () { atlasBtn.textContent = '导出贴图'; }, 2500);
       });
     }
-    /* 诊断：把"到底读到了什么"原样摊出来，方便截图回报 */
+    /* 诊断：把"到底读到了什么"原样摊出来，方便截图回报 (Diagnostics: lay out "what was actually read" verbatim, handy for screenshots in bug reports) */
     const diagBtn = $('glDiagBtn'), diagBox = $('glDiagBox');
     if (diagBtn && diagBox) {
       diagBtn.addEventListener('click', function () {
@@ -2165,7 +2165,7 @@
           const buf = rd.result;
           let err = null;
           if (/\.zip$/i.test(f.name)) {
-            /* zip 里找 lumen.json / engine.json */
+            /* zip 里找 lumen.json / engine.json (Look for lumen.json / engine.json inside the zip) */
             try {
               const raw = await window.MCBE.Zip.unzip(new Uint8Array(buf));
               let hit = null;
@@ -2201,7 +2201,7 @@
       $('glPack').addEventListener('change', async function () {
         const list = Array.from(this.files || []);
         this.value = '';
-        /* 可以一次选多个：按选择顺序叠上去，最后选的那个优先级最高 */
+        /* 可以一次选多个：按选择顺序叠上去，最后选的那个优先级最高 (Multiple files may be picked at once: they stack in selection order and the last one wins) */
         for (const f of list) { await loadPack(f); }
       });
       const clr = $('glPackClear');
@@ -2212,11 +2212,11 @@
           autoBtn.hidden = false;
           autoBtn.addEventListener('click', function () { autoFindVanilla(); });
         } else if (window.McExt && window.McExt.scanApks) {
-          /* 安卓：装的是自己写的原生桥，能扫下载目录、能直接读安装包里的贴图 */
+          /* 安卓：装的是自己写的原生桥，能扫下载目录、能直接读安装包里的贴图 (Android: the bundled native bridge can scan the download folder and read textures straight from installation packages) */
           autoBtn.hidden = false;
           autoBtn.addEventListener('click', function () { autoFindVanilla(); });
         } else {
-          autoBtn.hidden = true;   /* 浏览器没有文件系统权限，不显示 */
+          autoBtn.hidden = true;   /* 浏览器没有文件系统权限，不显示 (The browser has no filesystem permission, so this is not shown) */
         }
       }
       const dirBtn = $('glPackDirBtn'), dirInput = $('glPackDir');
@@ -2259,11 +2259,11 @@
     });
   }
 
-  /* 载入材质包：从包里读真实的方块贴图，不再按名字猜颜色。
-   * 可以连着载好几个：后载入的优先级更高（材质包 > 附加包 > 基础包）。 */
-  /* ---------------- 手动载入的包：读一次就记住 ----------------
-   * 浏览器 / 手机都没有"缓存目录"，就把解出来的字节存进浏览器自带的小仓库（IndexedDB）。
-   * 同一个文件（名字 + 大小 + 修改时间都一样）第二次选，直接用存好的，不再读一遍。 */
+  /* 载入材质包：从包里读真实的方块贴图，不再按名字猜颜色。 (Load a resource pack: read real block textures from the pack instead of guessing colours from names.)
+   * Several can be loaded in a row: later packs win (resource pack > add-on > base pack). */
+  /* ---------------- 手动载入的包：读一次就记住 ---------------- (---------------- manually loaded packs: remembered after one read ----------------)
+   * Browsers and phones have no "cache directory", so the extracted bytes go into the browser's small store (IndexedDB).
+   * The same file (same name, size and modification time) picked again uses the stored copy without reading it again. */
   const PACKDB = (function () {
     let dbp = null;
     function open() {
@@ -2307,7 +2307,7 @@
     const rp = window.MCBE && window.MCBE.ResPack;
     if (!rp) { label.textContent = '材质包：模块没加载'; return; }
     if (file.size > 600 * 1024 * 1024) {
-      /* GB 级的安装包不能整个读进网页内存，但可以让原生侧按"大小一模一样"把它找出来，
+      /* GB 级的安装包不能整个读进网页内存，但可以让原生侧按"大小一模一样"把它找出来， (A multi-GB installation package cannot be read into page memory, but the native side can be asked to find it by "exactly the same size",)
          再边解边挑，这样选 apk 也能用 */
       const ex0 = window.McExt;
       if (!ex0 || !ex0.findApkBySize) {
@@ -2337,13 +2337,13 @@
       if (!bytes) {
         label.textContent = '材质包：第一次读 ' + file.name + '，读完会记住…';
         bytes = new Uint8Array(await file.arrayBuffer());
-        /* 太大的先不存，别把浏览器的小仓库撑爆 */
+        /* 太大的先不存，别把浏览器的小仓库撑爆 (too large to store for now so the browser's store does not overflow) */
         if (bytes.length <= 300 * 1024 * 1024) {
           try { await PACKDB.put(ck, { data: bytes.buffer, name: file.name, size: bytes.length, at: Date.now() }); } catch (e) { }
         }
       }
       const pack = await rp.open(bytes, file.name);
-      V3.packs.push(pack);                       /* 数组末尾 = 最高优先级 */
+      V3.packs.push(pack);                       /* 数组末尾 = 最高优先级 (End of the array = highest priority) */
       await applyPacks();
       const got = V3.atlas ? V3.atlas.tiles.size : 0;
       const total = (V3.volume && V3.volume.names ? V3.volume.names.filter(function (n, i) { return i > 0 && n; }).length : 0);
@@ -2354,41 +2354,41 @@
     }
   }
 
-  /* ---------------- 从文件夹导入 ----------------
-   * 用途：原版贴图在你装的游戏里，不归工具分发。游戏目录里的 resource_packs 文件夹
-   * （安卓：Android/data/com.mojang.minecraftpe/files/games/com.mojang/resource_packs，
-   *  Windows/Linux：<安装目录>/data/resource_packs）整个选进来，里面的包就都收下。
-   * 切包不靠层级猜：哪个目录里有 textures/terrain_texture.json，那里就是一个包的根。
-   * 优先级：vanilla / 原版 这类基础包自动垫底，你自己装的材质包压在上面。 */
+  /* ---------------- 从文件夹导入 ---------------- (---------------- importing from a folder ----------------)
+   * Purpose: vanilla textures live in your installed game and are not distributed by this tool. Select the game directory's resource_packs folder
+   * (Android: Android/data/com.mojang.minecraftpe/files/games/com.mojang/resource_packs,
+   * Windows/Linux: <install dir>/data/resource_packs) as a whole and every pack inside is taken in.
+   * Packs are not guessed from nesting: whichever directory holds textures/terrain_texture.json is a pack root.
+   * Priority: base packs such as vanilla sit at the bottom, and your own resource packs stack on top. */
   async function loadPackFolder(fileList) {
     const label = $('glPackLabel');
     const rp = window.MCBE && window.MCBE.ResPack;
     if (!rp || !V3.preview) { label.textContent = '材质包：先进 3D 预览再导入'; return; }
     label.textContent = '材质包：读文件夹…';
 
-    /* 1) 先把整批文件的路径理出来 */
+    /* 1) 先把整批文件的路径理出来 (1) First work out the paths of the whole batch) */
     const all = [];      /* { path, file } */
     for (const f of fileList) {
       const rel = (f.webkitRelativePath || f.name || '').replace(/\\/g, '/').replace(/^\.?\/+/, '');
       all.push({ path: rel, file: f });
     }
 
-    /* 2) 找包根：每个 .../textures/terrain_texture.json 前面那段 */
+    /* 2) 找包根：每个 .../textures/terrain_texture.json 前面那段 (2) Find pack roots: the part before each .../textures/terrain_texture.json) */
     const roots = [];
     for (const it of all) {
       const m = /(^|\/)textures\/terrain_texture\.json$/i.exec(it.path);
       if (!m) continue;
-      const root = it.path.slice(0, m.index + 1);   /* 保留结尾斜杠，根包为空串 */
+      const root = it.path.slice(0, m.index + 1);   /* 保留结尾斜杠，根包为空串 (Keep the trailing slash; the root pack is the empty string) */
       if (roots.indexOf(root) < 0) roots.push(root);
     }
     if (!roots.length) {
       label.textContent = '材质包：这个文件夹里没找到资源包（没有 textures/terrain_texture.json）';
       return;
     }
-    /* 长的排前面：嵌套包优先归属到更深的那个包根 */
+    /* 长的排前面：嵌套包优先归属到更深的那个包根 (Longer roots first: nested packs belong to the deeper pack root) */
     roots.sort(function (a, b) { return b.length - a.length; });
 
-    /* 3) 文件归到最深的匹配包根下 */
+    /* 3) 文件归到最深的匹配包根下 (3) Assign files to the deepest matching pack root) */
     const bags = new Map();
     for (const root of roots) bags.set(root, new Map());
     for (const it of all) {
@@ -2400,7 +2400,7 @@
       }
     }
 
-    /* 4) 逐包解析 */
+    /* 4) 逐包解析 (4) Parse pack by pack) */
     const packs = [];
     for (const [root, bag] of bags) {
       if (!bag.size) continue;
@@ -2412,11 +2412,11 @@
       try {
         const pack = await rp.openFromFiles(files, name);
         if (pack) packs.push(pack);
-      } catch (e) { /* 缺 json 之类，跳过 */ }
+      } catch (e) { /*缺 json 之类，跳过 (missing json and the like: skip) */ }
     }
     if (!packs.length) { label.textContent = '材质包：读到了目录但没能解析出资源包'; return; }
 
-    /* 5) 基础包垫底（数组越靠后优先级越高） */
+    /* 5) 基础包垫底（数组越靠后优先级越高） (5) Base packs at the bottom (later in the array = higher priority)) */
     packs.sort(function (a, b) {
       const rank = function (p) { return /vanilla|原版|base|default/i.test(p.name) ? 0 : 1; };
       const r = rank(a) - rank(b);
@@ -2430,18 +2430,18 @@
       packs.length + ' 个包（最高 ' + packs[packs.length - 1].name + '）';
   }
 
-  /* ---------------- 一键自动找原版贴图（仅桌面端） ----------------
-   * 顺序就是用户要的两层：
-   *   1) 先扫「下载」目录（和 下载/MC工具箱），找名字里带 Minecraft 的安装包；
-   *   2) 没有，就去本机已装的游戏目录里找资源包，复制一份到「下载/MC工具箱」当临时件，
-   *      解析完立刻删掉，硬盘上不留东西。
-   * 浏览器里没有文件系统权限，这条路走不通，按钮直接不显示。 */
+  /* ---------------- 一键自动找原版贴图（仅桌面端） ---------------- (---------------- one-click vanilla texture discovery (desktop only) ----------------)
+   * The order is the two layers users asked for:
+   * 1) scan the Downloads folder (and Downloads/MC Toolbox) for installation packages with Minecraft in the name;
+   * 2) failing that, look for resource packs in the locally installed game directory and copy one to Downloads/MC Toolbox as a temporary file,
+   * deleting it as soon as parsing finishes so nothing is left on disk.
+   * The browser has no filesystem permission, so this path is unavailable and the button is hidden. */
   async function autoFindVanilla() {
     const label = $('glPackLabel');
     const rp = window.MCBE && window.MCBE.ResPack;
     const desk = window.McDesktop;
     if (!rp || !V3.preview) { label.textContent = '材质包：先进 3D 预览再找'; return; }
-    /* 安卓走原生桥：扫下载目录 → 直接从安装包里取贴图，不落地临时文件 */
+    /* 安卓走原生桥：扫下载目录 → 直接从安装包里取贴图，不落地临时文件 (Android uses the native bridge: scan the download folder -> take textures straight from the installation package with no temporary files) */
     if (window.McExt && window.McExt.scanApks) { return androidFindVanilla(); }
     if (!desk || !desk.scanSources) { label.textContent = '材质包：这个端不支持自动查找，请用「载入材质包」'; return; }
 
@@ -2450,7 +2450,7 @@
     let whyNot = '';
     try { src = await desk.scanSources(); } catch (e) { label.textContent = '查找失败：' + (e.message || e); return; }
 
-    /* 第一层：下载目录里的安装包 */
+    /* 第一层：下载目录里的安装包 (First layer: installation packages in the download folder) */
     const pkg = (src.downloads || []).filter(function (d) { return /\.(apk|zip|mcpack|mcaddon|brarchive)$/i.test(d.name); });
     const preferred = pkg.filter(function (d) { return d.hint; });
     const pick = preferred[0] || pkg[0];
@@ -2458,7 +2458,7 @@
     if (pick) {
       label.textContent = '正在看 ' + pick.name + ' 有没有存好的贴图…';
       try {
-        /* 先看存过没有：文件没变就直接用，不再把整个安装包读进来 */
+        /* 先看存过没有：文件没变就直接用，不再把整个安装包读进来 (Check the store first: an unchanged file is used directly without reading the whole package again) */
         let hadCache = false;
         try { const st = await desk.texStatus(pick.path); hadCache = !!(st && st.ok); } catch (e) { }
         if (!hadCache) {
@@ -2470,7 +2470,7 @@
         if (!listText) throw new Error('缓存清单是空的');
         const files = new Map();
         let n = 0;
-        /* 多版本目录合成一份（同一张图只留版本最高的） */
+        /* 多版本目录合成一份（同一张图只留版本最高的） (Merge multiple version folders into one (keep only the highest version of each texture)) */
         const deskRows = [];
         listText.split('\n').forEach(function (l) {
           if (!l) return;
@@ -2491,7 +2491,7 @@
             },
           });
         });
-        /* 贴图封在 .brarchive 里的也要展开 */
+        /* 贴图封在 .brarchive 里的也要展开 (Also expand textures sealed inside .brarchive) */
         const Br = window.MCBE && window.MCBE.BrArchive;
         const archs = Array.from(files.keys()).filter(function (nm) { return /\.brarchive$/i.test(nm); });
         for (const a of archs) {
@@ -2516,13 +2516,13 @@
           (hadCache ? '（用存好的贴图，没再解包）' : '（贴图已存好，下次直接用）') + ' · ' + atlasNote(V3.atlas);
         return;
       } catch (e) {
-        /* 这个包不行，继续往下试游戏目录；把真实原因留住，别让它被"没找到"盖掉 */
+        /* 这个包不行，继续往下试游戏目录；把真实原因留住，别让它被"没找到"盖掉 (This package does not work, keep trying the game directory; keep the real reason so "not found" does not mask it) */
         whyNot = (e && e.message) || String(e);
         console.warn('下载目录里的包读不了：', e);
       }
     }
 
-    /* 第二层：本机游戏目录 */
+    /* 第二层：本机游戏目录 (Second layer: the local game directory) */
     const roots = src.game || [];
     if (!roots.length) {
       label.textContent = whyNot
@@ -2557,20 +2557,20 @@
       } catch (e) {
         console.warn('游戏目录取包失败：', e);
       } finally {
-        /* 临时件用完就删，不留垃圾 */
+        /* 临时件用完就删，不留垃圾 (Temporary files are deleted once used, leaving no rubbish) */
         if (staged && staged.temp) { try { await desk.dropTemp(staged.root); } catch (e) { } }
       }
     }
     label.textContent = '找到游戏目录了，但里面的资源包没能解析出来';
   }
 
-  /* ---------------- 安卓：原生桥版自动找原版 ----------------
-   * 和桌面端的两层思路一致，但安卓没法读别的 App 的安装目录，
-   * 所以只扫「下载」里用户自己下过的 Minecraft 安装包（.apk/.zip/.mcpack），
-   * 找到后直接从 zip 里按需取贴图，不复制、不落地任何临时文件。 */
-  /* ---------------- 安卓：原生桥版自动找原版（全异步） ----------------
-   * 手机上的调用一律走后台线程 + 回调，网页不会卡住；
-   * 每一步都在 HUD 上写清楚在干什么，做完/失败都有结果。 */
+  /* ---------------- 安卓：原生桥版自动找原版 ---------------- (---------------- Android: vanilla discovery through the native bridge ----------------)
+   * Same two-layer idea as desktop, but Android cannot read other apps' install directories,
+   * so only Minecraft installation packages the user downloaded to Downloads are scanned (.apk/.zip/.mcpack),
+   * and textures are taken from the zip on demand without copying or creating any temporary file. */
+  /* ---------------- 安卓：原生桥版自动找原版（全异步） ---------------- (---------------- Android: vanilla discovery through the native bridge (fully asynchronous) ----------------)
+   * On a phone every call runs on a background thread with callbacks so the page never blocks;
+   * each step writes on the HUD what it is doing, and both success and failure produce a result. */
   let __mcCbMap = null;
   let __mcSeq = 0;
   let __mcBusy = false;
@@ -2611,7 +2611,7 @@
         reject(new Error('超时'));
       }, timeout || 60000);
       __mcCbMap.set(id, finish);
-      /* 两条路取结果：一条是原生回调，一条是主动来问（更可靠） */
+      /* 两条路取结果：一条是原生回调，一条是主动来问（更可靠） (Two ways to get the result: a native callback, or actively asking (more reliable)) */
       iv = setInterval(function () {
         try {
           const r = window.McExt.poll(id);
@@ -2630,9 +2630,9 @@
     });
   }
 
-  /* 把「包名/包内路径」的行合并成一份资源包：
-   * 同一个包内路径只留一条 —— 版本号更高的包优先（vanilla_1.21.90 改了石头，就用新的那份），
-   * 老版本里没被改过的方块照样保留。这样某个方块的材质更新后，旧图自然不再被用到。 */
+  /* 把「包名/包内路径」的行合并成一份资源包： (Merge the "package name / in-pack path" rows into one resource pack:)
+   * only one row per in-pack path -- the higher-version package wins (vanilla_1.21.90 changed stone, so the newer copy is used),
+   * and blocks untouched in old versions are kept. So when a block's texture is updated, the old image naturally stops being used. */
   function pkgVer(pkg) {
     if (!pkg) return [];
     const m = /^vanilla(?:_(\d+(?:\.\d+)*))?$/i.exec(pkg);
@@ -2695,7 +2695,7 @@
       setL('正在找安装包…');
       await tick();
       let raw = '';
-      try { raw = ex.findPackages() || ''; }         /* 同步直调：不靠回调，不会有"超时"这种假故障 */
+      try { raw = ex.findPackages() || ''; }         /* 同步直调：不靠回调，不会有"超时"这种假故障 (Direct synchronous call: no callback, so no fake "timeout" failures) */
       catch (e) { setL('找安装包出错：' + (e.message || e)); return; }
       if (raw === '!denied') {
         setL('读不了下载目录：请到 设置→应用→特殊权限 打开「所有文件访问」');
@@ -2711,7 +2711,7 @@
         if (!p[0] || p[0] === '!noread') { if (p[0] === '!noread') noRead++; return; }
         const path = p[0];
         const name = (p[2] || path.split('/').pop()).trim();
-        /* 别把自己的安装包/压缩包当成游戏包（下载目录里经常躺着一个旧的工具箱 apk） */
+        /* 别把自己的安装包/压缩包当成游戏包（下载目录里经常躺着一个旧的工具箱 apk） (Do not mistake our own package / archive for a game package (an old toolbox apk often sits in the download folder)) */
         if (/mc[-_ ]?toolbox|mctoolbox|com\.doubao\.mctoolbox/i.test(name + ' ' + path)) return;
         cands.push({ path: path, size: parseInt(p[1], 10) || 0, name: name,
           split: path.indexOf('|') > 0,
@@ -2743,7 +2743,7 @@
         setL('(' + (ci + 1) + '/' + order.length + ') 看 ' + c.name + ' 有没有存好的贴图…');
         await tick();
         {
-          /* 先看这个安装包是不是已经存过：大小和修改时间没变就算同一版 */
+          /* 先看这个安装包是不是已经存过：大小和修改时间没变就算同一版 (First check whether this package was already stored: same size and modification time counts as the same version) */
           let st = 'none';
           try { st = String(ex.texStatus(c.path) || 'none'); } catch (e) { }
           var hadCache = st.indexOf('ok') === 0;
@@ -2789,14 +2789,14 @@
           var plain = new Map();
           if (rows.length) {
             var readCount = 0;
-            /* 多版本目录合成一份：同一张图只留版本最高的那条 */
+            /* 多版本目录合成一份：同一张图只留版本最高的那条 (Merge multiple version folders into one: keep only the highest version of each texture) */
             const merged = mergePkgRows(rows);
             rows = Array.from(merged.values());
             if (tt.count === undefined && rows.length) tt.count = rows.length;
             rows.forEach(function (r) {
               plain.set(r.name, {
                 lazy: async function () {
-                  /* 先按 sha 从存好的贴图里取；
+                  /* 先按 sha 从存好的贴图里取； (Look up the stored textures by sha first;)
                      取不到（老缓存、名字对不上）就绕过缓存，直接从安装包里按路径读一遍 */
                   let b64 = null;
                   try { b64 = await mcCall('texRead', [c.path, r.sha], 25000); } catch (e) { b64 = null; }
@@ -2812,7 +2812,7 @@
               });
             });
           } else {
-            /* 没有缓存就走老路：直接开安装包读 */
+            /* 没有缓存就走老路：直接开安装包读 (on a cache miss take the old path: open the package and read) */
             setL('(' + (ci + 1) + '/' + order.length + ') 正在打开 ' + c.name + ' …（大安装包要几秒）');
             await tick();
             const listing = await mcCall('listZip', [c.path], 45000);
@@ -2853,7 +2853,7 @@
               let ab = null;
               try {
                 const pe = plain.get(a.name);
-                if (pe && pe.lazy) ab = await pe.lazy();     /* 走缓存时从存好的字节读 */
+                if (pe && pe.lazy) ab = await pe.lazy();     /* 走缓存时从存好的字节读 (With the cache, read from the stored bytes) */
               } catch (e) { ab = null; }
               if (!ab) {
                 try {
@@ -2882,7 +2882,7 @@
             if (/textures\/terrain_texture\.json$/i.test(n)) { terName = n; break; }
           }
           if (!terName) {
-            /* 有的版本把地形清单放在别处：退一步，只要资源包里有 blocks 目录就当能用 */
+            /* 有的版本把地形清单放在别处：退一步，只要资源包里有 blocks 目录就当能用 (Some versions keep the terrain manifest elsewhere: as a fallback, any resource pack containing a blocks directory is usable) */
             const anyTex = allNames.some(function (n) { return /textures\/blocks\//i.test(n); });
             if (!anyTex) { setL('这个包里没有方块贴图，换下一个'); await tick(); continue; }
           }
@@ -2904,7 +2904,7 @@
           try { diagState().pack = pack && pack.stats ? pack.stats : null; } catch (e3) { }
           V3.packs.push(pack);
           await applyPacks();
-          /* 本地包对不上号时（名字不同、图被封装成别的结构），
+          /* 本地包对不上号时（名字不同、图被封装成别的结构）， (When local packs do not match (different names, images wrapped in another structure),)
              用官方示例包的图补齐 —— 这一步才是真正把贴图“用上” */
           let fromRemote = false;
           const wantN = (function () {
@@ -2940,7 +2940,7 @@
               (archN ? '（封装包 ' + archN + ' 个）' : ''));
           } else {
             if (!fromRemote) V3.packs.pop();
-            /* 一条真贴图都没用上：直接把诊断摊开，省得再点一次 */
+            /* 一条真贴图都没用上：直接把诊断摊开，省得再点一次 (not a single real texture was used: show the diagnostics straight away rather than making the user click again) */
             try {
               const bx = $('glDiagBox');
               if (bx) { bx.textContent = diagDump(); bx.hidden = false; const db = $('glDiagBtn'); if (db) db.textContent = '收起'; }
@@ -2965,8 +2965,8 @@
     }
   }
 
-  /* 按当前已载入的包重新拼图集 */
-  /* 命中情况的一句话说明：借图、灰块都讲清楚，别让人以为渲染坏了 */
+  /* 按当前已载入的包重新拼图集 (Rebuild the atlas from the packs currently loaded) */
+  /* 命中情况的一句话说明：借图、灰块都讲清楚，别让人以为渲染坏了 (A one-line note on what matched: state borrowed textures and grey blocks explicitly so nobody thinks rendering broke) */
   function atlasNote(atlas) {
     if (!atlas) return '';
     const all = atlas.tiles ? atlas.tiles.size : 0;
@@ -2979,8 +2979,8 @@
     return out;
   }
 
-  /* 排查用：包里到底有多少张图、清单几条、读图失败几张，直接写在界面上 */
-  /* ---------------- 诊断 ----------------
+  /* 排查用：包里到底有多少张图、清单几条、读图失败几张，直接写在界面上 (For debugging: how many images the pack holds, how many manifest entries, how many failed to load, written on screen) */
+  /* ---------------- 诊断 ---------------- (---------------- diagnostics ----------------)
      贴图没读出来时，光靠一句"命中 0 种"没法判断卡在哪。
      这里把每一步拿到了什么原样攒着，点「诊断」直接摊在页面上，
      用户截一张图就能看出是没权限、没拆开、还是名字对不上。 */
@@ -3051,7 +3051,7 @@
       requestGlDraw();
       return;
     }
-    if (built.length !== V3.packs.length) V3.packs = built;   /* 占位项在真包进来后就没用了 */
+    if (built.length !== V3.packs.length) V3.packs = built;   /* 占位项在真包进来后就没用了 (Placeholder entries are useless once a real pack arrives) */
     const atlas = await rp.buildAtlas(V3.packs, list);
     V3.preview.setAtlas(atlas.canvas, atlas.tiles);
     V3.atlas = atlas;
@@ -3065,11 +3065,11 @@
     saveAtlasCache(atlas, V3.packs.map(function (p) { return p.name; }));
   }
 
-  /* ---------------- 官方示例包补图 ----------------
-   * 本地安装包里拆出来的贴图常常对不上名字（尤其 1.26 之后把图封进 .brarchive、
-   * 各家渠道的包结构还不一样），这时不该让人去研究解包：Mojang 公开仓库里就有
-   * 官方示例资源包，按名字取那张 16×16 的小图就行。
-   * 垫在最底下，用户自己的材质包优先级仍然最高。 */
+  /* ---------------- 官方示例包补图 ---------------- (---------------- filling gaps from the official sample pack ----------------)
+   * Textures unpacked from a local installation package often do not match names (especially after 1.26, which seals images in .brarchive,
+   * and pack structures differ between distribution channels), and users should not have to study unpacking: Mojang publishes
+   * an official sample resource pack, so just fetch that 16x16 image by name.
+   * Sits at the very bottom; the user's own resource packs still win. */
   let __remotePack = null;
   async function tryRemoteFill(onStep) {
     const R = window.MCBE && window.MCBE.RemotePack;
@@ -3085,7 +3085,7 @@
     V3.packs.unshift(pack);
     __remotePack = pack;
     await applyPacks();
-    /* 第一遍会有几张名字对不上的（比如树叶分成了 _opaque 那套）：
+    /* 第一遍会有几张名字对不上的（比如树叶分成了 _opaque 那套）： (The first pass misses a few names (leaves, for instance, were split into the _opaque set):)
        上一遍没下到的已经从文件表里摘掉了，再拼一次就退到别的候选名 */
     try {
       const st1 = R.stats ? R.stats() : null;
@@ -3094,7 +3094,7 @@
     return pack;
   }
 
-  /* 真正命中几张（不算替代色） */
+  /* 真正命中几张（不算替代色） (How many genuinely matched (substitute colours not counted)) */
   function realHits() {
     if (!V3.atlas) return 0;
     const all = V3.atlas.tiles ? V3.atlas.tiles.size : 0;
@@ -3102,11 +3102,11 @@
     return Math.max(0, all - nz);
   }
 
-  /* 清掉所有材质包，回到灰模 */
+  /* 清掉所有材质包，回到灰模 (Clear every resource pack and go back to the grey model) */
   async function clearPacks() {
     V3.packs = [];
     __remotePack = null;
-    if ($('glPackLabel')) $('glPackLabel').textContent = '材质包：未载入（灰模）';   /* 先改字，别让人以为卡住 */
+    if ($('glPackLabel')) $('glPackLabel').textContent = '材质包：未载入（灰模）';   /* 先改字，别让人以为卡住 (Change the label first so nobody thinks it is stuck) */
     try { await GlCache.clear(); } catch (e) { }
     if (V3.preview) V3.preview.clearAtlas();
     V3.atlas = null;
@@ -3133,7 +3133,7 @@
     requestGlDraw();
   });
 
-  /* ---------------- 控件 ---------------- */
+  /* ---------------- 控件 ---------------- (---------------- controls ----------------) */
   function syncWorldNav() {
     $('worldNav').hidden = state.mode !== 'world';
   }
@@ -3193,7 +3193,7 @@
     Names.load($('locale').value).then(function () { render(); });
   });
 
-  /* ---------------- 方块选择 ---------------- */
+  /* ---------------- 方块选择 ---------------- (---------------- block picker ----------------) */
   function allIds() {
     const list = window.MCBE_VANILLA_IDS;
     if (Array.isArray(list)) return list;
@@ -3238,7 +3238,7 @@
     $('pickerClose').click();
   });
 
-  /* ---------------- 打开入口 ---------------- */
+  /* ---------------- 打开入口 ---------------- (---------------- open entry ----------------) */
   $('pick').addEventListener('click', function () { $('file').click(); });
   $('file').addEventListener('change', function () { openFile($('file').files[0]); });
   $('cancel').addEventListener('click', function () {
@@ -3266,7 +3266,7 @@
     }
   });
 
-  /* 嵌在 LevelDB 查看器里时，存档字节由父页面用 postMessage 递进来 */
+  /* 嵌在 LevelDB 查看器里时，存档字节由父页面用 postMessage 递进来 (When embedded in the LevelDB viewer, the save bytes are posted in by the parent page via postMessage) */
   window.addEventListener('message', function (event) {
     const data = event.data;
     if (!data || data.type !== 'mct-world' || !data.bytes) return;

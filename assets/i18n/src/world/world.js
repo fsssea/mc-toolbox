@@ -1,19 +1,19 @@
 /* ================================================================
- *  world/world.js —— 世界存档（.mcworld / .mctemplate）文本提取与编辑
+ * world/world.js -- world saves (.mcworld / .mctemplate) text extraction and editing
  *
- *  可翻译（改成翻译键）：
- *    告示牌 / 悬挂告示牌 正反面   Text → {"rawtext":[{"translate":…}]}
- *    命令方块 / 命令方块矿车      title / titleraw / tellraw
- *    NPC                         名字 RawtextName、正文 InterativeText、按钮名、按钮命令
- *  只能记录（游戏按纯文本显示，可在 NBT 编辑器里手动改）：
- *    say / tell 命令、容器名、物品名、物品描述、成书、实体名字标签
+ * Translatable (converted to keys):
+ * Signs / hanging signs, both sides   Text -> {"rawtext":[{"translate":...}]}
+ * Command blocks / command-block minecarts      title / titleraw / tellraw
+ * NPC                         name RawtextName, body InterativeText, button names, button commands
+ * Record only (the game shows plain text; editable by hand in the NBT editor):
+ * say / tell commands, container names, item names, item lore, written books, entity name tags
  *
- *  流程分两步：
- *    openWorld()   读取存档 → 自动转换（只改内存）→ 返回会话，可继续手动编辑
- *    session.build() 把所有改动写回：db 当前日志末尾追加一条记录 + level.dat + 新资源包
+ * The flow has two steps:
+ * openWorld()   read the save -> convert automatically (memory only) -> return a session for further manual edits
+ * session.build() write everything back: one record appended to the live db journal + level.dat + a new resource pack
  *
- *  每条记录 rec = { id, kind: 'block'|'actor'|'level', key, label, tags, dirty }
- *  NBT 位置 path = [根标签序号, 子名字 | 列表下标, …]，引用 ref = `${rec.id}|${JSON.stringify(path)}`
+ * Each record rec = { id, kind: 'block'|'actor'|'level', key, label, tags, dirty }
+ * NBT path = [root tag index, child name | list index, ...], reference ref = `${rec.id}|${JSON.stringify(path)}`
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -25,13 +25,13 @@
     const isActorKey = (k) => k.length >= 11 && String.fromCharCode(...k.subarray(0, 11)) === 'actorprefix';
     const STRUCT_PREFIX = 'structuretemplate';
     const isStructKey = (k) => k.length > STRUCT_PREFIX.length && String.fromCharCode(...k.subarray(0, STRUCT_PREFIX.length)) === STRUCT_PREFIX;
-    // 玩家数据：本地玩家 ~local_player，多人存档里的其他玩家 player_server_… / player_…
+    // 玩家数据：本地玩家 ~local_player，多人存档里的其他玩家 player_server_… / player_… (Player data: the local player ~local_player, others in a multiplayer save player_server_... / player_...)
     const keyText = (k, n) => String.fromCharCode(...k.subarray(0, Math.min(n, k.length)));
     const isPlayerKey = (k) => keyText(k, 13) === '~local_player' || keyText(k, 7) === 'player_';
     const wantKey = (k) => isChunkTag(k, 49) || isChunkTag(k, 50) || isActorKey(k) || isStructKey(k) || isPlayerKey(k);
 
-    // ---------------- NBT 路径 ----------------
-    /** 按路径取节点：返回 { t, v, set(v) } */
+    // ---------------- NBT 路径 ---------------- (---------------- NBT paths ----------------)
+    /* * 按路径取节点：返回 { t, v, set(v) } (* Fetch a node by path: returns { t, v, set(v) }) */
     function nodeAt(rec, path) {
         let entry = rec.tags[path[0]];
         if (!entry) return null;
@@ -57,7 +57,7 @@
     const NUM_TYPES = new Set([T.BYTE, T.SHORT, T.INT, T.LONG, T.FLOAT, T.DOUBLE]);
     const LIMITS = { [T.BYTE]: [-128, 127], [T.SHORT]: [-32768, 32767], [T.INT]: [-2147483648, 2147483647] };
 
-    /** 把编辑框里的文字转换成该类型的值；不合法抛错 */
+    /* * 把编辑框里的文字转换成该类型的值；不合法抛错 (* Convert the text in the edit box into a value of that type; throws when invalid) */
     function parseValue(t, text) {
         if (t === T.STRING) return new NBT.NbtString(String(text), null);
         if (t === T.LONG) { if (!/^-?\d+$/.test(text.trim())) throw new Error('需要整数'); return BigInt(text.trim()); }
@@ -78,11 +78,11 @@
     }
 
 
-    // ---------------- 游戏的文本长度限制 ----------------
-    // 成书：每页 256 字符、14 行，整本 50 页；书名 16 字符（基岩版）
+    // ---------------- 游戏的文本长度限制 ---------------- (---------------- the game's text length limits ----------------)
+    // 成书：每页 256 字符、14 行，整本 50 页；书名 16 字符（基岩版） (Written books: 256 characters and 14 lines per page, 50 pages per book; titles 16 characters (Bedrock))
     const BOOK_PAGE_MAX = 256, BOOK_PAGE_LINES = 14, BOOK_MAX_PAGES = 50, BOOK_TITLE_MAX = 16;
 
-    /** 路径是否是成书的某一页 / 书名 */
+    /* * 路径是否是成书的某一页 / 书名 (* Whether a path is a book page / the book title) */
     function bookField(path) {
         const n = path.length;
         if (n >= 3 && path[n - 1] === 'text' && typeof path[n - 2] === 'number' && path[n - 3] === 'pages') return 'page';
@@ -90,7 +90,7 @@
         return null;
     }
 
-    /** 把超长文本切成若干页：每页 ≤256 字符、≤14 行，尽量在换行、句末、空格处断开 */
+    /* * 把超长文本切成若干页：每页 ≤256 字符、≤14 行，尽量在换行、句末、空格处断开 (* Split over-long text into pages: <=256 characters and <=14 lines each, breaking at newlines, sentence ends or spaces where possible) */
     function splitPages(text) {
         const pages = [];
         let rest = text;
@@ -100,7 +100,7 @@
             const lines = chunk.split('\n');
             if (lines.length > BOOK_PAGE_LINES) { chunk = lines.slice(0, BOOK_PAGE_LINES).join('\n'); take = chunk.length; }
             if (take < rest.length) {
-                // 在后半段里找最后一个合适的断点
+                // 在后半段里找最后一个合适的断点 (Look for the last suitable break point in the second half)
                 const min = Math.floor(take * 0.5);
                 let cut = -1;
                 for (const re of [/\n/g, /[。！？.!?]\s*/g, /[，,；;、]\s*/g, /\s+/g]) {
@@ -117,7 +117,7 @@
         return pages.length ? pages : [''];
     }
 
-    // ---------------- 自动转换 ----------------
+    // ---------------- 自动转换 ---------------- (---------------- automatic conversion ----------------)
     function rawJson(parts) { return JSON.stringify({ rawtext: parts }); }
     function parseRawJson(s) {
         if (typeof s !== 'string' || !/^\s*\{\s*"rawtext"/.test(s)) return null;
@@ -134,26 +134,26 @@
         return x && y && z ? `${x.v}_${y.v}_${z.v}` : 'unknown';
     }
 
-    /** 处理一条记录里的一个根复合标签 */
-    /** 处理位于 base 路径的一个方块实体（kind='block'）或实体（kind='actor'） */
+    /* * 处理一条记录里的一个根复合标签 (* Handle one root compound inside a record) */
+    /* * 处理位于 base 路径的一个方块实体（kind='block'）或实体（kind='actor'） (* Handle one block entity (kind='block') or entity (kind='actor') at the base path) */
     function convertCompound(ctx, rec, base, kind) {
         const c = nodeAt(rec, base).v;
         let changed = false;
         const P = (...segs) => [...base, ...segs];
         const setS = (path, s) => { nodeAt(rec, path).set(new NBT.NbtString(s, null)); changed = true; };
         const report = (path, where, text, reason) => {
-            // 格式码标记（§u§a§p）、技术 ID、数字、已是翻译键的名字不需要人工翻译
+            // 格式码标记（§u§a§p）、技术 ID、数字、已是翻译键的名字不需要人工翻译 (Format-code markers (§u§a§p), technical IDs, numbers and names that are already keys need no manual translation)
             if (typeof text !== 'string' || ctx.isKey(text)) return;
-            // 作者写成了翻译键（{"rawtext":[{"translate":…}]}）：游戏内实测物品描述 / 名称不认，显示键名或消失 → 照常列出并说明
+            // 作者写成了翻译键（{"rawtext":[{"translate":…}]}）：游戏内实测物品描述 / 名称不认，显示键名或消失 → 照常列出并说明 (The author wrote a translation key ({"rawtext":[{"translate":...}]}): verified in game that item lore / names do not accept it and show the key or vanish -> list it as usual with a note)
             if (/^\s*\{[\s\S]*"(rawtext|translate)"[\s\S]*\}\s*$/.test(text)) {
-                try { const j = JSON.parse(text); if (j && (Array.isArray(j.rawtext) || typeof j.translate === 'string')) reason = '作者写成了翻译键，但这里游戏不支持（会显示键名 / 拿进背包后消失），需要改成纯文字'; } catch (e) { /* 不是 JSON */ }
+                try { const j = JSON.parse(text); if (j && (Array.isArray(j.rawtext) || typeof j.translate === 'string')) reason = '作者写成了翻译键，但这里游戏不支持（会显示键名 / 拿进背包后消失），需要改成纯文字'; } catch (e) { /* not JSON */ }
             }
             const plain = NS.stripFormatting(text).trim();
             if (!(NS.hasLetters(plain) || NS.isPunctText(plain)) || (/^[\w.:-]+$/.test(plain) && /[_:]/.test(plain))) return;
             ctx.untranslatable.push({ file: label, where, text, reason, ref: `${rec.id}|${JSON.stringify(path)}` });
         };
         const label = unitLabel(rec, c, kind);
-        // 键名前缀：存档用 world，结构用 structure.<名字>（不同结构的内部坐标都从 0 开始）
+        // 键名前缀：存档用 world，结构用 structure.<名字>（不同结构的内部坐标都从 0 开始） (Key prefix: world for saves, structure.<name> for structures (internal coordinates of each structure start at 0))
         const kp = rec.kind === 'structure' ? `structure.${NS.sanitizeKeyPart(rec.name || 'unnamed')}` : 'world';
         const meta = { file: label, kind: 'world', scope: 'world', mode: 'display' };
         const cmd = (path, baseKey, sender) => {
@@ -162,14 +162,14 @@
             const before = ctx.untranslatable.length;
             const r = NS.translateCommand(s, ctx, baseKey, label, { sender });
             if (r.changed) setS(path, r.cmd);
-            // say / tell 等报告补上位置
+            // say / tell 等报告补上位置 (say / tell reports get the position added)
             for (let i = before; i < ctx.untranslatable.length; i++) ctx.untranslatable[i].ref = `${rec.id}|${JSON.stringify(path)}`;
         };
-        // 成书正文 → 翻译键（游戏内实测有效）。存储的 JSON 受每页 256 字符限制，超长时退回为单个键
+        // 成书正文 → 翻译键（游戏内实测有效）。存储的 JSON 受每页 256 字符限制，超长时退回为单个键 (Book bodies -> translation keys (verified in game). The stored JSON is limited to 256 characters per page, so over-long text falls back to a single key)
         const bookPage = (path, text, keyBase, where) => {
             if (!text) return;
             if (parseRawJson(text)) { const ex = parseRawJson(text); if (ctx.processRawMessage(ex, keyBase, meta)) setS(path, JSON.stringify(ex)); return; }
-            // 先估算按行拆分后的 JSON 长度，超出就直接整页一个键（避免分配用不到的键）
+            // 先估算按行拆分后的 JSON 长度，超出就直接整页一个键（避免分配用不到的键） (Estimate the split-by-line JSON length first; if it overflows use one key for the page (avoids allocating unused keys))
             const nLines = text.split('\n').length;
             const est = 16 + nLines * (keyBase.length + 26) + (nLines - 1) * 14;
             const parts = ctx.rawParts(text, keyBase, est > BOOK_PAGE_MAX - 10 ? { ...meta, noSplit: true } : meta);
@@ -177,7 +177,7 @@
             let raw = rawJson(parts);
             if (est > BOOK_PAGE_MAX - 10 && nLines > 1) ctx.warn(`${label}: ${where} 行数较多，整页使用一个翻译键（换行写作 \\n）`);
             if (raw.length > BOOK_PAGE_MAX) {
-                // 行数太多导致 JSON 过长：整页用一个键（换行在 lang 中写作 \n）
+                // 行数太多导致 JSON 过长：整页用一个键（换行在 lang 中写作 \n） (Too many lines make the JSON too long: one key for the whole page (newlines written as \n in lang))
                 const one = ctx.rawParts(text, keyBase, { ...meta, noSplit: true });
                 raw = one ? rawJson(one) : raw;
                 if (raw.length > BOOK_PAGE_MAX) { report(path, where, text, '成书页面过长，无法改为翻译键'); return; }
@@ -193,7 +193,7 @@
                 oneItem(it, [...path, i], `${keyBase}.s${slot ? slot.v : i}`);
             });
         };
-        // 单个物品：展示框 / 荧光展示框的 Item、掉落物实体的 Item、营火 Item1~4、饰纹陶罐 item 等
+        // 单个物品：展示框 / 荧光展示框的 Item、掉落物实体的 Item、营火 Item1~4、饰纹陶罐 item 等 (A single item: the Item of an item / glow item frame, the Item of a dropped-item entity, campfire Item1-4, decorated pot item, ...)
         const singleItems = (keyBase) => {
             for (const f of ['Item', 'item', 'Item1', 'Item2', 'Item3', 'Item4']) {
                 const nd = child(c, f);
@@ -222,12 +222,12 @@
                         const t = getStr(pg, 'text');
                         if (!t) return;
                         const pp = [...path, i, 'tag', 'pages', j, 'text'];
-                        // 书与笔（未签名）玩家还能编辑，改成翻译键会在编辑界面显示代码 → 只记录
+                        // 书与笔（未签名）玩家还能编辑，改成翻译键会在编辑界面显示代码 → 只记录 (Book and quill (unsigned) is still editable by players and a key would show code in the editor -> record only)
                         if (written) bookPage(pp, t, `${kb}.p${j + 1}`, `成书第 ${j + 1} 页`);
                         else report(pp, `书与笔第 ${j + 1} 页`, t, '书与笔（未签名）玩家还可编辑，不改为翻译键');
                     });
                 }
-                items([...path, i, 'tag', 'Items'], kb);   // 潜影盒等嵌套容器
+                items([...path, i, 'tag', 'Items'], kb);   // 潜影盒等嵌套容器 (Nested containers such as shulker boxes)
             }
         };
 
@@ -243,11 +243,11 @@
                     const raw = textToRaw(ctx, text, `${kp}.sign.${pos}.${side === 'FrontText' ? 'front' : 'back'}`, meta);
                     if (raw) setS(P(side, 'Text'), raw);
                 }
-                const old = getStr(c, 'Text');   // 1.20 之前的旧格式
+                const old = getStr(c, 'Text');   // 1.20 之前的旧格式 (The old pre-1.20 format)
                 if (old) { const raw = textToRaw(ctx, old, `${kp}.sign.${pos}`, meta); if (raw) setS(P('Text'), raw); }
             }
-            // 命令方块执行 say 时，发送者名是它自己的名字（没起名时为 @）
-            // 发送者名：say / me 转成 tellraw 后它在 rawtext 里，可以用翻译键（同名的命令方块共用一个键）
+            // 命令方块执行 say 时，发送者名是它自己的名字（没起名时为 @） (When a command block runs say, the sender name is its own name (@ when unnamed))
+            // 发送者名：say / me 转成 tellraw 后它在 rawtext 里，可以用翻译键（同名的命令方块共用一个键） (Sender name: once say / me becomes tellraw it lives in rawtext and can use a translation key (command blocks of the same name share one key))
             if (id === 'CommandBlock') cmd(P('Command'), `${kp}.command.${pos}`, () => {
                 const nm = getStr(c, 'CustomName') || '@';
                 return nm !== '@' && NS.hasLetters(NS.stripFormatting(nm)) ? { translate: ctx.alloc(`${kp}.sender`, nm, meta) } : { text: nm };
@@ -258,7 +258,7 @@
             items(P('Items'), `${kp}.book.${pos}`);
             singleItems(`${kp}.book.${pos}`);
             if (child(c, 'book')) {
-                // 讲台上的书：book 是单个物品
+                // 讲台上的书：book 是单个物品 (A book on a lectern: book is a single item)
                 const bk = child(c, 'book');
                 const pages = bk.t === T.COMPOUND && child(bk.v, 'tag') && child(child(bk.v, 'tag').v, 'pages');
                 const btitle = bk.t === T.COMPOUND && child(bk.v, 'tag') && getStr(child(bk.v, 'tag').v, 'title');
@@ -277,7 +277,7 @@
             const ident = getStr(c, 'identifier') || '';
             const uid = child(c, 'UniqueID');
             const idPart = uid ? String(uid.v).replace('-', 'n') : 'x';
-            // 自定义 NPC（如 low:npc，runtime_identifier 为 minecraft:npc）：按是否带 NPC 数据判断，不只看 ID
+            // 自定义 NPC（如 low:npc，runtime_identifier 为 minecraft:npc）：按是否带 NPC 数据判断，不只看 ID (Custom NPCs (e.g. low:npc with runtime_identifier minecraft:npc): decided by whether NPC data is present, not by ID alone)
             const isNpc = ident === 'minecraft:npc' || ['InterativeText', 'RawtextName', 'Actions'].some(k => getStr(c, k) != null);
             if (isNpc) {
                 const base = `${kp}.npc.${idPart}`;
@@ -312,17 +312,17 @@
                     if (ach) setS(P('Actions'), JSON.stringify(actions, null, 3).replace(/": /g, '" : ') + '\n');
                 }
             }
-            if (getStr(c, 'Command')) cmd(P('Command'), `${kp}.command.${idPart}`);   // 命令方块矿车
+            if (getStr(c, 'Command')) cmd(P('Command'), `${kp}.command.${idPart}`);   // 命令方块矿车 (Command-block minecarts)
             const cn = getStr(c, 'CustomName');
             if (cn && !isNpc && (ident !== 'minecraft:command_block_minecart' || ctx.listCommandBlockNames)) report(P('CustomName'), ident === 'minecraft:command_block_minecart' ? '命令方块名称' : '实体名字标签', cn, '实体名称只能是纯文本，不支持翻译键');
             const who = rec.kind === 'player' ? 'player' : idPart;
             for (const f of ['Armor', 'Mainhand', 'Offhand', 'ChestItems', 'Items', 'Inventory', 'EnderChestInventory', 'PlayerUIItems']) items(P(f), `${kp}.book.${who}.${f.toLowerCase()}`);
-            singleItems(`${kp}.book.${who}`);   // 掉落物（minecraft:item）等
+            singleItems(`${kp}.book.${who}`);   // 掉落物（minecraft:item）等 (Dropped items (minecraft:item) and similar)
         }
         return changed;
     }
 
-    /** 方块实体 / 实体的显示名称 */
+    /* * 方块实体 / 实体的显示名称 (* Display names of block entities / entities) */
     function unitLabel(rec, c, kind) {
         if (rec && rec.kind === 'player') return `玩家：${rec.name}`;
         const prefix = rec && rec.kind === 'structure' ? `[${rec.name}] ` : '';
@@ -340,9 +340,9 @@
     }
 
     /**
-     * 一条记录里需要处理的单元：[{ base: 路径, kind }]
-     *  - 方块实体 / 实体记录：每个根标签一个（一个区块的方块实体存在同一条记录里）
-     *  - 结构（.mcstructure 或存档里保存的结构）：structure.entities[i]、palette.default.block_position_data.<n>.block_entity_data
+     * Units to process in a record: [{ base: path, kind }]
+     * - Block entity / entity records: one per root tag (all block entities of a chunk live in one record)
+     * - Structures (.mcstructure or structures saved in a world): structure.entities[i], palette.default.block_position_data.<n>.block_entity_data
      */
     function unitsOf(rec) {
         if (rec.kind === 'level') return [];
@@ -367,7 +367,7 @@
         return units;
     }
 
-    /** 某个路径所属单元的名称（搜索结果、浏览用） */
+    /* * 某个路径所属单元的名称（搜索结果、浏览用） (* The unit name a path belongs to (for search results and browsing)) */
     function labelForPath(rec, path) {
         if (rec.kind === 'level') return 'level.dat（世界设置）';
         let best = null;
@@ -399,13 +399,13 @@
         log(`扫描方块实体 ${nBE} 个、实体 ${nActor} 个${nStruct ? `（含结构 ${nStruct} 个）` : ''}；自动转换 ${auto} 条记录，提取文本 ${ctx.entries.size} 条，需人工处理 ${ctx.untranslatable.length} 处`);
     }
 
-    /** 编辑会话（存档与结构文件共用）：定位、修改、搜索、导入翻译表、翻译表 */
+    /* * 编辑会话（存档与结构文件共用）：定位、修改、搜索、导入翻译表、翻译表 (* Editing session (shared by saves and structure files): locate, modify, search, import the translation table, export the table) */
     function makeSession(records, ctx, opt, extra) {
         const byId = (id) => records[id];
         return {
             records, ctx, opt, ...extra,
             edits: 0,
-            /** 解析引用 "记录号|[路径]" */
+            /* * 解析引用 "记录号|[路径]" (* Parse a reference "recordNumber|[path]") */
             resolve(ref) {
                 const i = ref.indexOf('|');
                 const rec = byId(Number(ref.slice(0, i)));
@@ -415,7 +415,7 @@
                 return node ? { rec, path, node } : null;
             },
             getText(ref) { const r = this.resolve(ref); return r ? displayValue(r.node.t, r.node.v) : null; },
-            /** 修改一个值；返回新值显示文本。类型不对抛错 */
+            /* * 修改一个值；返回新值显示文本。类型不对抛错 (* Modify one value; returns the display text of the new value. Throws on a type mismatch) */
             setValue(ref, text) {
                 const r = this.resolve(ref);
                 if (!r) throw new Error('找不到该位置');
@@ -426,7 +426,7 @@
                 this.notice = '';
                 if (field === 'title' && text.length > BOOK_TITLE_MAX) this.notice = `书名超过 ${BOOK_TITLE_MAX} 个字符，游戏里可能显示不全`;
                 if (field === 'page' && (text.length > BOOK_PAGE_MAX || text.split('\n').length > BOOK_PAGE_LINES)) {
-                    // 超长：自动分页，在当前页之后插入新页
+                    // 超长：自动分页，在当前页之后插入新页 (Too long: paginate automatically and insert a new page after the current one)
                     const pagesPath = r.path.slice(0, -2);
                     const idx = r.path[r.path.length - 2];
                     const list = nodeAt(r.rec, pagesPath).v;
@@ -436,14 +436,14 @@
                     const extra = chunks.slice(1).map(c => template.map(e => e.n === 'text' ? { ...e, v: new NBT.NbtString(c, null) } : e));
                     list.items.splice(idx + 1, 0, ...extra);
                     nodeAt(r.rec, r.path).set(new NBT.NbtString(chunks[0], null));
-                    // 后面各页的位置都后移了：更新所有引用
+                    // 后面各页的位置都后移了：更新所有引用 (Every later page shifts: update all references)
                     const prefix = `${r.rec.id}|${JSON.stringify(pagesPath).slice(0, -1)},`;
                     for (const u of this.ctx.untranslatable) {
                         if (!u.ref || !u.ref.startsWith(prefix)) continue;
                         const p = JSON.parse(u.ref.slice(u.ref.indexOf('|') + 1));
                         if (p[pagesPath.length] > idx) { p[pagesPath.length] += extra.length; u.ref = `${r.rec.id}|${JSON.stringify(p)}`; }
                     }
-                    // 新页也列入需人工翻译，方便继续修改
+                    // 新页也列入需人工翻译，方便继续修改 (The new page is also listed as needing human translation so editing can continue)
                     const at = this.ctx.untranslatable.findIndex(u => u.ref === ref);
                     const base = at >= 0 ? this.ctx.untranslatable[at] : { file: r.rec.label, where: '成书', reason: '成书内容不支持翻译键' };
                     const added = extra.map((_, k) => {
@@ -457,8 +457,8 @@
                     this.edits++;
                     return chunks[0];
                 }
-                // 实体改名：记下旧名 → 新名，生成时同步命令里的 @e[name=旧名]
-                // 物品自定义名称（tag.display.Name）也算：掉在地上的物品实体就叫这个名字，地图常用 @e[type=item,name=…] 检测
+                // 实体改名：记下旧名 → 新名，生成时同步命令里的 @e[name=旧名] (Entity rename: remember old -> new and sync @e[name=old] in commands on output)
+                // 物品自定义名称（tag.display.Name）也算：掉在地上的物品实体就叫这个名字，地图常用 @e[type=item,name=…] 检测 (Item custom names (tag.display.Name) count too: a dropped item entity is named that way and maps often test with @e[type=item,name=...])
                 const isItemName = r.path.length >= 2 && r.path[r.path.length - 1] === 'Name' && r.path[r.path.length - 2] === 'display';
                 if ((r.path[r.path.length - 1] === 'CustomName' || isItemName) && r.node.t === T.STRING) {
                     const owner = nodeAt(r.rec, r.path.slice(0, -1));
@@ -469,7 +469,7 @@
                         if (!this.originalNames.has(ref)) this.originalNames.set(ref, old);
                         if (text === old) this.renames.delete(old);
                         else {
-                            // 同一个旧名在不同地方改成了不同的新名：命令只能跟其中一个，提醒一下
+                            // 同一个旧名在不同地方改成了不同的新名：命令只能跟其中一个，提醒一下 (The same old name changed to different new names in different places: commands can only follow one, so warn)
                             const prev = this.renames.get(old);
                             if (prev != null && prev !== text) {
                                 if (!this.renameConflicts) this.renameConflicts = new Map();
@@ -484,13 +484,13 @@
                 this.edits++;
                 return displayValue(r.node.t, nodeAt(r.rec, r.path).v);
             },
-            /** 该位置的长度限制（编辑器显示计数用） */
+            /* * 该位置的长度限制（编辑器显示计数用） (* The length limit at that position (shown as a counter in the editor)) */
             limitOf(ref) {
                 const i = ref.indexOf('|');
                 const f = bookField(JSON.parse(ref.slice(i + 1)));
                 return f === 'page' ? { max: BOOK_PAGE_MAX, lines: BOOK_PAGE_LINES, auto: true } : f === 'title' ? { max: BOOK_TITLE_MAX } : null;
             },
-            /** 搜索键名或内容（字符串/数字），返回 [{ ref, rec, pathText, type, value }] */
+            /* * 搜索键名或内容（字符串/数字），返回 [{ ref, rec, pathText, type, value }] (* Search key names or content (string/number), returns [{ ref, rec, pathText, type, value }]) */
             search(query, limit = 300) {
                 const q = String(query || '').trim().toLowerCase();
                 const out = [];
@@ -511,7 +511,7 @@
                 }
                 return out;
             },
-            /** 导入翻译表（untranslatable.csv 填好 translation 列）；返回 { applied, skipped } */
+            /* * 导入翻译表（untranslatable.csv 填好 translation 列）；返回 { applied, skipped } (* Import a translation table (untranslatable.csv with the translation column filled); returns { applied, skipped }) */
             importCsv(text) {
                 const rows = parseCsv(text.replace(/^﻿/, ''));
                 const head = rows.shift() || [];
@@ -521,7 +521,7 @@
                 for (const r of rows) {
                     const tr = r[iTr];
                     if (!r[iRef] || tr == null || tr === '') { skipped++; continue; }
-                    // 合并过的行：多个位置用 ; 连接，一起写回
+                    // 合并过的行：多个位置用 ; 连接，一起写回 (Merged rows: several positions joined with ; are written back together)
                     for (const ref of String(r[iRef]).split(';').map(x => x.trim()).filter(Boolean)) {
                         const cur = this.getText(ref);
                         if (cur == null) { skipped++; continue; }
@@ -531,12 +531,12 @@
                 }
                 return { applied, skipped };
             },
-            hiddenCats: new Set(NS.DEFAULT_HIDDEN_CATS),   // 编辑器里取消勾选的类别：不显示、不导出
+            hiddenCats: new Set(NS.DEFAULT_HIDDEN_CATS),   // 编辑器里取消勾选的类别：不显示、不导出 (Categories unchecked in the editor are hidden and not exported)
             workbook() { return makeWorkbook(this); },
         };
     }
 
-    // ---------------- 清理存档里的附加包 ----------------
+    // ---------------- 清理存档里的附加包 ---------------- (---------------- cleaning add-on packs out of a save ----------------)
     const EDITOR_TOOL_RE = /world\s*edit|worldedit|\bw\s*edit\b|axiom|structure\s*(tool|wand|builder)|builder'?s?\s*wand|terrain\s*(editor|tool)|map\s*(editor|maker)\s*tool|editor\s*tools?|creative\s*tools?|build\s*tools?/i;
     const verOf = (v) => Array.isArray(v) ? v.map(Number) : (typeof v === 'string' ? v.split(/[.-]/).slice(0, 3).map(Number) : [0, 0, 0]);
     const cmp = (a, b) => { for (let i = 0; i < 3; i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
@@ -549,17 +549,17 @@
                 if (!f.startsWith(rootDir + type + '/')) continue;
                 const rest = f.slice(rootDir.length + type.length + 1);
                 if (rest.includes('/')) dirs.add(rest.split('/')[0]);
-                else dirs.add('\u0000' + rest);     // 直接放在 behavior_packs/ 下的零散文件
+                else dirs.add('\u0000' + rest);     // 直接放在 behavior_packs/ 下的零散文件 (Loose files dropped directly under behavior_packs/)
             }
             const regPath = rootDir + (type === 'behavior_packs' ? 'world_behavior_packs.json' : 'world_resource_packs.json');
-            let reg = null;   // null：没有登记文件（或读不了）→ 不判断启用与否
-            if (all.includes(regPath)) { try { const d = NS.parseJsonLenient(await fs.readText(regPath)); if (Array.isArray(d)) reg = d; } catch (e) { /* 坏的登记文件：不判断 */ } }
+            let reg = null;   // null：没有登记文件（或读不了）→ 不判断启用与否 (null: no registration file (or unreadable) -> enabled state unknown)
+            if (all.includes(regPath)) { try { const d = NS.parseJsonLenient(await fs.readText(regPath)); if (Array.isArray(d)) reg = d; } catch (e) { /*坏的登记文件：不判断 (broken registration file: no decision) */ } }
             for (const d of dirs) {
                 const loose = d.startsWith('\u0000');
                 const dir = rootDir + type + '/' + (loose ? '' : d + '/');
                 const files = loose ? [rootDir + type + '/' + d.slice(1)] : all.filter(f => f.startsWith(dir));
                 const p = { type, dir, folder: loose ? d.slice(1) : d, files, uuid: null, version: [0, 0, 0], name: loose ? d.slice(1) : d, desc: '', deps: [], depList: [], status: null, ours: !loose && dir === packDir };
-                const mf = loose ? null : (files.find(f => f === dir + 'manifest.json') || files.filter(f => /\/manifest\.json$/.test(f)).sort((a, b) => a.length - b.length)[0]);   // 多套一层文件夹的也认
+                const mf = loose ? null : (files.find(f => f === dir + 'manifest.json') || files.filter(f => /\/manifest\.json$/.test(f)).sort((a, b) => a.length - b.length)[0]);   // 多套一层文件夹的也认 (Packs nested one folder deeper are recognised too)
                 if (!mf) p.status = 'invalid';
                 else {
                     let man = null;
@@ -577,23 +577,23 @@
                 p.noReg = reg == null;
                 p.regEntries = p.uuid && reg ? reg.filter(r => r && String(r.pack_id || '').toLowerCase() === p.uuid) : [];
                 p.regIndex = p.uuid && reg ? reg.findIndex(r => r && String(r.pack_id || '').toLowerCase() === p.uuid) : -1;
-                // 名字 / 描述是 pack.name 这类键时从包里的 lang 取
+                // 名字 / 描述是 pack.name 这类键时从包里的 lang 取 (When name / description are keys such as pack.name, read them from the pack's lang)
                 if (/^pack\.(name|description)$/.test(p.name) || /^pack\.description$/.test(p.desc)) {
                     const lf = files.find(f => /\/texts\/en_US\.lang$/.test(f)) || files.find(f => /\/texts\/[a-z]{2}_[A-Z]{2}\.lang$/.test(f));
-                    if (lf) { try { const L = NS.parseLang(await fs.readText(lf)); if (L.get(p.name)) p.name = NS.stripFormatting(L.get(p.name)); if (L.get(p.desc)) p.desc = NS.stripFormatting(L.get(p.desc)); } catch (e) { /* 忽略 */ } }
+                    if (lf) { try { const L = NS.parseLang(await fs.readText(lf)); if (L.get(p.name)) p.name = NS.stripFormatting(L.get(p.name)); if (L.get(p.desc)) p.desc = NS.stripFormatting(L.get(p.desc)); } catch (e) { /*忽略 (ignore) */ } }
                 }
-                // 本工具上次为行为包新建的翻译资源包（Foo_texts，名字是 pack.name 键或没有 manifest）：不当作无用包
+                // 本工具上次为行为包新建的翻译资源包（Foo_texts，名字是 pack.name 键或没有 manifest）：不当作无用包 (The translation resource pack this tool created last time for a behaviour pack (Foo_texts, name is a pack.name key or there is no manifest): not treated as useless)
                 if (type === 'resource_packs' && !loose && /_texts$/.test(p.folder) && (!mf || /^pack\.name$|- Texts$/.test(p.name))) p.ours = true;
                 p.tool = !p.ours && EDITOR_TOOL_RE.test(p.name + ' ' + p.desc + ' ' + p.folder);
                 packs.push(p);
             }
         }
-        // 已启用：登记了 uuid。同一 uuid 只能加载一份：
-        // 行为包保留登记列表里排在最前面的版本（游戏里优先级最高）；资源包优先保留已保留的行为包依赖的那个版本
+        // 已启用：登记了 uuid。同一 uuid 只能加载一份： (Enabled: uuid is registered. Only one copy of a uuid can load:)
+        // 行为包保留登记列表里排在最前面的版本（游戏里优先级最高）；资源包优先保留已保留的行为包依赖的那个版本 (Keep the behaviour pack that comes first in the registration list (highest priority in game); prefer the resource pack that the kept behaviour pack depends on)
         const byUuid = new Map();
         for (const p of packs) if (p.uuid) { const k = p.type + '|' + p.uuid; if (!byUuid.has(k)) byUuid.set(k, []); byUuid.get(k).push(p); }
         const kept = new Set();
-        const depWant = new Map();   // uuid → [依赖要求的版本]
+        const depWant = new Map();   // uuid → [依赖要求的版本] (uuid -> [versions required by dependencies])
         const groups = [...byUuid.values()].sort((a, b) => (a[0].type === 'behavior_packs' ? 0 : 1) - (b[0].type === 'behavior_packs' ? 0 : 1));
         for (const list of groups) {
             const valid = list.filter(p => !p.status);
@@ -601,7 +601,7 @@
             const pickOne = (cands) => cands.slice().sort((a, b) => (/\(\d+\)$/.test(a.folder) ? 1 : 0) - (/\(\d+\)$/.test(b.folder) ? 1 : 0))[0];
             let keep = null;
             if (valid[0].noReg) {
-                // 没有登记文件：不判断启用与否，同一 uuid 保留版本最高的
+                // 没有登记文件：不判断启用与否，同一 uuid 保留版本最高的 (No registration file: enabled state unknown, keep the highest version of the uuid)
                 const top = valid.slice().sort((a, b) => cmp(b.version, a.version))[0];
                 keep = pickOne(valid.filter(p => cmp(p.version, top.version) === 0));
             } else {
@@ -618,13 +618,13 @@
                 } else p.status = 'duplicate';
             }
         }
-        // 已启用的包依赖的包（依赖不一定登记）：保留
+        // 已启用的包依赖的包（依赖不一定登记）：保留 (Packs required by enabled packs (dependencies are not always registered): keep)
         const need = [...kept].flatMap(p => p.deps);
         for (let i = 0; i < need.length; i++) {
             for (const p of packs) if (p.uuid === need[i] && p.status === 'unused') { p.status = 'enabled'; p.dependency = true; need.push(...p.deps); }
         }
-        // 疑似同一个附加包的不同版本（uuid 不同、都启用，但定义了大部分相同的实体 / 物品 / 方块）：
-        // 游戏会同时加载，脚本重复运行；保留登记列表里排最前的（优先级最高）
+        // 疑似同一个附加包的不同版本（uuid 不同、都启用，但定义了大部分相同的实体 / 物品 / 方块）： (Suspected multiple versions of one add-on (different uuids, both enabled, but defining mostly the same entities / items / blocks):)
+        // 游戏会同时加载，脚本重复运行；保留登记列表里排最前的（优先级最高） (the game loads both and scripts run twice; keep the one first in the registration list (highest priority))
         {
             const bps = packs.filter(p => p.type === 'behavior_packs' && p.status === 'enabled' && !p.ours && !p.tool && p.regIndex >= 0);
             for (const p of bps) {
@@ -652,7 +652,7 @@
                 const keep = g.slice().sort((a, b) => a.regIndex - b.regIndex)[0];
                 for (const p of g) if (p !== keep) { p.status = 'same'; p.sameAs = keep; }
             }
-            // 被替下来的行为包依赖的资源包：没有别的保留行为包依赖时一起算
+            // 被替下来的行为包依赖的资源包：没有别的保留行为包依赖时一起算 (The resource pack depended on by a demoted behaviour pack: counted when no other kept behaviour pack depends on it)
             const keptDeps = new Set(packs.filter(p => p.status === 'enabled').flatMap(p => p.deps));
             for (const bp of packs.filter(p => p.status === 'same' && p.type === 'behavior_packs')) {
                 for (const d of bp.deps) for (const rp of packs) if (rp.type === 'resource_packs' && rp.uuid === d && rp.status === 'enabled' && !keptDeps.has(d)) { rp.status = 'same'; rp.sameAs = bp.sameAs; }
@@ -662,10 +662,10 @@
     }
     async function prunePacks(fs, rootDir, packDir, opt, log) {
         const packs = await scanWorldPacks(fs, rootDir, packDir);
-        // 游戏不会加载的包（留在存档里时）：不提取文本
+        // 游戏不会加载的包（留在存档里时）：不提取文本 (Packs the game will not load (while kept in the save): text not extracted)
         const skip = () => packs.filter(p => !p.ours && /^(unused|duplicate|invalid)$/.test(p.status) && fs.list().some(f => f.startsWith(p.dir))).map(p => p.dir);
         if (!fs.remove || !packs.length) return skip();
-        const size = async (p) => { let n = 0; for (const f of p.files) { try { n += fs.sizeOf ? fs.sizeOf(f) : (await fs.readBytes(f)).length; } catch (e) { /* 忽略 */ } } return n; };
+        const size = async (p) => { let n = 0; for (const f of p.files) { try { n += fs.sizeOf ? fs.sizeOf(f) : (await fs.readBytes(f)).length; } catch (e) { /* 忽略 (ignore) */ } } return n; };
         const mb = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
         const why = { unused: '没有启用', duplicate: '同一个包的另一份版本', invalid: '没有有效的 manifest.json' };
         const drop = packs.filter(p => !p.ours && (why[p.status] || (p.tool && opt.removeEditorTools) || (p.status === 'same' && opt.removeSameAddon)));
@@ -684,7 +684,7 @@
                 for (const f of p.files) fs.remove(f);
                 if (p.uuid && (p.status === 'enabled' || p.status === 'same')) { if (!unreg.has(p.type)) unreg.set(p.type, new Set()); unreg.get(p.type).add(p.uuid); }
             }
-            // 删掉的重复版本：登记文件里只留下保留的那个版本
+            // 删掉的重复版本：登记文件里只留下保留的那个版本 (Removed duplicate versions: only the kept version stays in the registration file)
             for (const p of del) if (p.status === 'duplicate' && p.uuid) {
                 if (!unregVer.has(p.type)) unregVer.set(p.type, new Map());
                 const keepV = packs.find(q => q.type === p.type && q.uuid === p.uuid && q.status === 'enabled');
@@ -705,15 +705,15 @@
                     });
                     for (const [id, v] of m) if (!seen.has(id)) out.push({ pack_id: d.find(r => r && String(r.pack_id || '').toLowerCase() === id)?.pack_id || id, version: v });
                     if (out.length !== d.length) fs.writeText(regPath, JSON.stringify(out, null, 2));
-                } catch (e) { /* 没有登记文件 */ }
+                } catch (e) { /*没有登记文件 (no registration file) */ }
             }
-            // 删掉的已启用包（编辑工具）从 world_*_packs.json 里去掉登记
+            // 删掉的已启用包（编辑工具）从 world_*_packs.json 里去掉登记 (Removed enabled packs (map-editing tools) are dropped from world_*_packs.json)
             for (const [type, set] of unreg) {
                 const regPath = rootDir + (type === 'behavior_packs' ? 'world_behavior_packs.json' : 'world_resource_packs.json');
                 try {
                     const d = NS.parseJsonLenient(await fs.readText(regPath));
                     if (Array.isArray(d)) fs.writeText(regPath, JSON.stringify(d.filter(r => !(r && set.has(String(r.pack_id || '').toLowerCase()))), null, 2));
-                } catch (e) { /* 没有登记文件 */ }
+                } catch (e) { /*没有登记文件 (no registration file) */ }
             }
             log(`[存档] 已删除 ${del.length} 个包，省下 ${mb(total)}：\n${lines.join('\n')}`, 'warn');
         }
@@ -731,15 +731,15 @@
         return skip();
     }
 
-    // ---------------- 打开存档 ----------------
+    // ---------------- 打开存档 ---------------- (---------------- opening a save ----------------)
     async function openWorld(fs, userOptions = {}, log = () => {}) {
         const opt = { sourceLang: 'auto', targetLangs: ['en_US', 'zh_CN'], splitNewlines: false, sayMode: 'tellraw', listCommandBlockNames: false, baseName: 'world', prunePacks: false, removeEditorTools: false, removeSameAddon: false, ...userOptions };
         let all = fs.list();
         const levelDat = all.filter(p => /(^|\/)level\.dat$/.test(p)).sort((a, b) => a.length - b.length)[0];
         if (!levelDat) throw new Error('没有找到 level.dat，这不是世界存档');
         const rootDir = levelDat.replace(/level\.dat$/, '');
-        // 包文件夹 / 登记文件名大小写不标准（Resource_packs、Behavior_Packs…）：Windows 上游戏照样认，
-        // 手机等区分大小写的系统上认不到；统一改成标准写法，否则也会被当成没有资源包而另建一个
+        // 包文件夹 / 登记文件名大小写不标准（Resource_packs、Behavior_Packs…）：Windows 上游戏照样认， (Pack folders / registration files in non-standard case (Resource_packs, Behavior_Packs...): the game still accepts them on Windows)
+        // 手机等区分大小写的系统上认不到；统一改成标准写法，否则也会被当成没有资源包而另建一个 (but not on case-sensitive systems such as phones; normalise the casing, otherwise the save looks pack-less and a new pack gets created)
         {
             const CANON = ['behavior_packs', 'resource_packs', 'world_behavior_packs.json', 'world_resource_packs.json'];
             const renamed = new Set();
@@ -750,7 +750,7 @@
                 const c = CANON.find(x => x.toLowerCase() === head.toLowerCase());
                 if (!c || c === head) continue;
                 const to = rootDir + c + rest.slice(head.length);
-                if (c.endsWith('.json') && all.includes(to)) continue;   // 标准名的登记文件已经有了，保留它
+                if (c.endsWith('.json') && all.includes(to)) continue;   // 标准名的登记文件已经有了，保留它 (A registration file with the standard name already exists: keep it)
                 fs.move(f, to);
                 renamed.add(`${head} → ${c}`);
             }
@@ -769,7 +769,7 @@
         log(`[数据库] 有效数据表 ${db.info.tables} 个，当前日志 ${db.info.currentLog || '无'}，最新序列号 ${db.info.lastSeq}`);
 
         const records = [];
-        // level.dat：8 字节头（版本、长度）+ NBT
+        // level.dat：8 字节头（版本、长度）+ NBT (level.dat: an 8-byte header (version, length) + NBT)
         const ldBytes = await fs.readBytes(levelDat);
         try {
             const tags = NBT.readAll(ldBytes.subarray(8));
@@ -790,10 +790,10 @@
             records.push(rec);
         }
 
-        // 之前转换生成的翻译资源包：保留其中的键和译文，新键接在后面，不覆盖
+        // 之前转换生成的翻译资源包：保留其中的键和译文，新键接在后面，不覆盖 (The translation resource pack from an earlier conversion: keep its keys and translations, append new keys without overwriting)
         const packFolder = /^[\x20-\x7e]+$/.test(levelName) ? `${NS.sanitizeKeyPart(levelName)}_texts` : 'world_texts';
         let packDir = `${rootDir}resource_packs/${packFolder}/`;
-        // 改过世界名再转换：按名字找不到上次的翻译包时，找含 world.* 键的 *_texts 资源包沿用
+        // 改过世界名再转换：按名字找不到上次的翻译包时，找含 world.* 键的 *_texts 资源包沿用 (After renaming the world and converting again: when the previous pack cannot be found by name, reuse a *_texts pack containing world.* keys)
         if (!all.some(f => f.startsWith(packDir))) {
             let best = null, bestN = 0;
             const dirs = new Set(all.filter(f => f.startsWith(rootDir + 'resource_packs/')).map(f => f.slice(rootDir.length + 15).split('/')[0]).filter(d => /_texts$/.test(d)));
@@ -801,17 +801,17 @@
                 let n = 0;
                 for (const f of all) {
                     if (!f.startsWith(`${rootDir}resource_packs/${d}/texts/`) || !/\.lang$/.test(f)) continue;
-                    try { n += (String(await fs.readText(f)).match(/^world\.[^=\n]+=/mg) || []).length; } catch (e) { /* 忽略 */ }
+                    try { n += (String(await fs.readText(f)).match(/^world\.[^=\n]+=/mg) || []).length; } catch (e) { /*忽略 (ignore) */ }
                 }
                 if (n > bestN) { best = d; bestN = n; }
             }
             if (best) { packDir = `${rootDir}resource_packs/${best}/`; log(`[资源包] 没有找到 ${packFolder}/，沿用之前生成的 ${best}/（世界名可能改过）`); }
         }
-        // ---- 清理存档里的包：没启用的、同一个包的多份旧版本、无效的（没有 manifest）、地图编辑工具 ----
-        // 游戏只加载 world_behavior_packs.json / world_resource_packs.json 里登记的包，其余只占空间
+        // ---- 清理存档里的包：没启用的、同一个包的多份旧版本、无效的（没有 manifest）、地图编辑工具 ---- (---- cleaning packs out of a save: disabled ones, old copies of the same pack, invalid ones (no manifest), map-editing tools ----)
+        // 游戏只加载 world_behavior_packs.json / world_resource_packs.json 里登记的包，其余只占空间 (The game only loads packs registered in world_behavior_packs.json / world_resource_packs.json; the rest only take space)
         const skipDirs = (await prunePacks(fs, rootDir, packDir, opt, log)) || [];
         all = fs.list();
-        // 包文件夹里又套着的包（Foo/Bar_behavior_pack/manifest.json）：游戏不加载，不提取
+        // 包文件夹里又套着的包（Foo/Bar_behavior_pack/manifest.json）：游戏不加载，不提取 (Packs nested inside a pack folder (Foo/Bar_behavior_pack/manifest.json): not loaded by the game, not extracted)
         for (const f of all) {
             if (!f.startsWith(rootDir)) continue;
             const m = /^((?:behavior_packs|resource_packs)\/[^/]+\/.+\/)manifest\.json$/.exec(f.slice(rootDir.length));
@@ -820,7 +820,7 @@
         const skipped = (f) => skipDirs.some(d => f.startsWith(d));
         if (skipDirs.length) log(`[存档] ${skipDirs.length} 个游戏不会加载的包不提取文本`);
         let existingPack = null;
-        // 只放回了翻译好的 texts/*.lang（没有 manifest）也算：沿用译文，生成时补上 manifest
+        // 只放回了翻译好的 texts/*.lang（没有 manifest）也算：沿用译文，生成时补上 manifest (Packs restored with only translated texts/*.lang (no manifest) count too: reuse the translations and add a manifest on output)
         if (all.includes(packDir + 'manifest.json') || all.some(f => f.startsWith(packDir + 'texts/') && /\.lang$/.test(f))) {
             let man = null;
             if (all.includes(packDir + 'manifest.json')) { try { man = NS.parseJsonLenient(await fs.readText(packDir + 'manifest.json')); } catch (e) { man = null; } }
@@ -833,7 +833,7 @@
             log(`[资源包] 发现之前生成的 ${packDir}（${langs.size} 种语言），新提取的键会追加进去，已有译文保留`);
         }
         const knownKeys = new Set(), existingValues = new Map();
-        // 存档自带资源包 / 行为包里已有的翻译键：文字本身就是这些键时不再提取
+        // 存档自带资源包 / 行为包里已有的翻译键：文字本身就是这些键时不再提取 (Translation keys already present in the save's own resource / behaviour packs: text that is already one of those keys is not extracted again)
         for (const f of all) {
             if (!f.startsWith(rootDir) || f.startsWith(packDir) || !/^(resource_packs|behavior_packs)\/[^/]+\/texts\/[^/]+\.lang$/.test(f.slice(rootDir.length))) continue;
             for (const k of NS.parseLang(await fs.readText(f)).keys()) knownKeys.add(k);
@@ -844,7 +844,7 @@
             existingValues.get(k).add(v);
         }
 
-        // 之前生成的翻译资源包里的键都是本工具生成的：用原始存档再次转换时按顺序认领，已有译文保留
+        // 之前生成的翻译资源包里的键都是本工具生成的：用原始存档再次转换时按顺序认领，已有译文保留 (Every key in a previously generated translation pack was created by this tool: claimed in order when the original save is converted again, existing translations kept)
         const keyLangs = new Map(), prevKeys = new Set();
         if (existingPack) for (const [lang, e] of existingPack.langs) for (const k of e.map.keys()) {
             prevKeys.add(k);
@@ -856,7 +856,7 @@
         ctx.listCommandBlockNames = !!opt.listCommandBlockNames;
         convertRecords(ctx, records, log);
 
-        // ---- 存档自带的行为包 / 资源包（地图常把对话、函数、脚本放在这里）：按附加包流程处理 ----
+        // ---- 存档自带的行为包 / 资源包（地图常把对话、函数、脚本放在这里）：按附加包流程处理 ---- (---- behaviour / resource packs bundled in the save (maps often keep dialogue, functions and scripts there): processed like add-ons ----)
         let embedded = null;
         const embeddedManifests = all.filter(f => f.startsWith(rootDir) && /^(behavior_packs|resource_packs)\/[^/]+\/manifest\.json$/.test(f.slice(rootDir.length)) && !f.startsWith(packDir) && !skipped(f));
         if (embeddedManifests.length && NS.runPipeline) {
@@ -877,11 +877,11 @@
             } catch (e) { log(`[存档] 自带包处理失败：${e.message}`, 'warn'); }
         }
 
-        // 原始 world_resource_packs.json（多次生成时都基于原文件，避免重复登记）
+        // 原始 world_resource_packs.json（多次生成时都基于原文件，避免重复登记） (The original world_resource_packs.json (every regeneration starts from the original file to avoid double registration))
         const wrpPath = rootDir + 'world_resource_packs.json';
         let wrpOriginal = [];
         if (all.includes(wrpPath)) { const d = NS.parseJsonLenient(await fs.readText(wrpPath)); if (Array.isArray(d)) wrpOriginal = d; }
-        // 自带行为包没有资源包时新建的翻译资源包：登记到 world_resource_packs.json
+        // 自带行为包没有资源包时新建的翻译资源包：登记到 world_resource_packs.json (A translation resource pack created because a bundled behaviour pack had none: registered in world_resource_packs.json)
         if (embedded && embedded.summary.createdRPs) for (const c of embedded.summary.createdRPs) {
             if (!wrpOriginal.some(p => p && p.pack_id === c.uuid)) wrpOriginal.push({ pack_id: c.uuid, version: [1, 0, 0] });
         }
@@ -890,14 +890,14 @@
             ctx.warnings.push(...embedded.ctx.warnings);
             log(`[存档] 自带包：新增翻译键 ${embedded.summary.newKeys} 条，无法本地化 ${embedded.ctx.untranslatable.length} 处（见翻译表 packs_untranslatable.csv）`);
         }
-        // 世界名称（世界列表里显示的名字）：游戏不支持翻译键，放在需人工处理的最前面，可直接改名
+        // 世界名称（世界列表里显示的名字）：游戏不支持翻译键，放在需人工处理的最前面，可直接改名 (World name (shown in the world list): the game does not accept keys, so it comes first under needs-manual-work and can be renamed directly)
         {
             const lr = records.find(r => r.kind === 'level');
             const ln = lr && lr.tags[0] && getStr(lr.tags[0].v, 'LevelName');
             if (ln != null) ctx.untranslatable.unshift({ file: lr.label, where: '世界名称（世界列表里显示的名字）', text: ln, reason: '世界名不支持翻译键，可在这里直接改名', ref: `${lr.id}|${JSON.stringify([0, 'LevelName'])}` });
         }
         const session = makeSession(records, ctx, opt, { levelName, rootDir, levelDatPath: levelDat, wrpOriginal, existingPack, packDir, embedded });
-        // 最低可用版本：level.dat 的 MinimumCompatibleClientVersion；存档自带包要求更高时一并说明
+        // 最低可用版本：level.dat 的 MinimumCompatibleClientVersion；存档自带包要求更高时一并说明 (Minimum supported version: MinimumCompatibleClientVersion from level.dat; noted when a bundled pack requires more)
         if (NS.MinVersion) {
             const lr = records.find(r => r.kind === 'level');
             const root = lr && lr.tags && lr.tags[0] && lr.tags[0].v;
@@ -925,8 +925,8 @@
             else if (ch === ',') { row.push(cell); cell = ''; }
             else if (ch === '\n' || ch === '\r') {
                 const nl = ch === '\r' && text[i + 1] === '\n' ? 2 : 1;
-                // 别的软件 / 翻译工具填写最后一列（translation）时，多行译文常常没加引号：
-                // 正在最后一列、下一行又不像新的一条（不以 “编号|” 开头）时，当成同一格里的换行
+                // 别的软件 / 翻译工具填写最后一列（translation）时，多行译文常常没加引号： (When other software / translation tools fill the last column (translation), multi-line text often lacks quotes:)
+                // 正在最后一列、下一行又不像新的一条（不以 “编号|” 开头）时，当成同一格里的换行 (a line sitting in the last column whose next line does not start a new entry (no "number|" prefix) is treated as a wrapped line in the same cell)
                 const head = rows[0];
                 if (head && row.length === head.length - 1) {
                     const rest = text.slice(i + nl);
@@ -950,9 +950,9 @@
         return session.opt.sourceLang === 'auto' ? NS.detectSourceLang(values) : session.opt.sourceLang;
     }
 
-    /** 待翻译条目的类别（编辑器筛选与导出共用） */
+    /* * 待翻译条目的类别（编辑器筛选与导出共用） (* Categories of entries needing translation (shared by editor filtering and export)) */
     const categoryOf = (u) => /scoreboard|addObjective|计分板/i.test(u.where + ' ' + (u.reason || '')) ? '计分板' : u.where.startsWith('/') ? '命令' : /成书|讲台书/.test(u.where) ? '成书' : u.where.replace(/（.*$/, '');
-    // 默认不显示、不导出的类别（计分板名一般不改）：编辑器里勾上即可显示
+    // 默认不显示、不导出的类别（计分板名一般不改）：编辑器里勾上即可显示 (Categories hidden and not exported by default (scoreboard names are usually left alone): check them in the editor to show)
     NS.DEFAULT_HIDDEN_CATS = ['计分板'];
 
     function makeWorkbook(session) {
@@ -961,8 +961,8 @@
         const sourceLang = detectLang(session);
         return {
             'strings.csv': csvText([['key', 'source_text', 'location', 'type'], ...[...ctx.entries].map(([k, e]) => [k, e.value, e.file, e.kind])]),
-            // 填写 translation 列后可在网页里“导入翻译表”批量写回
-            // 原文、原因、类别都相同的合并成一行（ref 用 ; 连接，导入时一起写回）；成书页面各自一行
+            // 填写 translation 列后可在网页里“导入翻译表”批量写回 (After filling the translation column, use "import translation table" on the page to write it all back)
+            // 原文、原因、类别都相同的合并成一行（ref 用 ; 连接，导入时一起写回）；成书页面各自一行 (Identical source, reason and category merge into one row (refs joined with ; and written back together on import); book pages stay one row each)
             'untranslatable.csv': csvText([['ref', 'location', 'where', 'text', 'reason', 'count', 'translation'], ...(() => {
                 const groups = new Map(), out = [];
                 for (const u of ctx.untranslatable) {
@@ -974,7 +974,7 @@
                     if (u.ref) g.refs.push(u.ref);
                     if (!g.files.includes(u.file)) g.files.push(u.file);
                 }
-                // rows already edited on the page get the current translation filled into the translation column
+                // 已经在网页里改过的，把现在的译文填进 translation 列 (rows already edited on the page get the current translation filled into the translation column)
                 const curOf = (g) => {
                     if (!g.refs.length) return '';
                     const vals = new Set(g.refs.map(r => { try { return session.getText(r); } catch (e) { return null; } }));
@@ -982,12 +982,12 @@
                     const v = [...vals][0];
                     return v == null || v === g.u.text ? '' : v;
                 };
-                // 编辑器勾了“只看未修改”：所有位置都已改过的不导出
+                // 编辑器勾了“只看未修改”：所有位置都已改过的不导出 (With "only unmodified" checked in the editor, positions that are all modified are not exported)
                 const todo = (g) => !session.exportOnlyTodo || !g.refs.length || g.refs.some(r => { try { return session.getText(r) === g.u.text; } catch (e) { return true; } });
                 return out.filter(todo).map(g => [g.refs.join(';'), g.files.length > 1 ? `${g.files[0]} 等 ${g.files.length} 处` : g.files[0], g.u.where, g.u.text, g.u.reason, g.refs.length || 1, curOf(g)]);
             })()]),
             [`source_${sourceLang}.lang`]: [...ctx.entries].map(([k, e]) => `${k}=${NS.toLangValue(e.value)}`).join('\n') + '\n',
-            // 存档自带的行为包 / 资源包
+            // 存档自带的行为包 / 资源包 (Behaviour / resource packs bundled in the save)
             ...(session.embedded ? Object.fromEntries(Object.entries(session.embedded.workbook).map(([n, c]) => [`packs_${n}`, c])) : {}),
         };
     }
@@ -996,7 +996,7 @@
         const { ctx, records, rootDir, levelName, opt } = session;
         const dbDir = rootDir + 'db/';
 
-        // ---- 实体改了名：命令里 @e[name=旧名] 同步改成新名（命令方块、NPC 按钮、自带包的函数 / 动画控制器 / 脚本） ----
+        // ---- 实体改了名：命令里 @e[name=旧名] 同步改成新名（命令方块、NPC 按钮、自带包的函数 / 动画控制器 / 脚本） ---- (---- entity renamed: @e[name=old] in commands becomes the new name (command blocks, NPC buttons, bundled pack functions / animation controllers / scripts) ----)
         if (session.renames && session.renames.size) {
             let n = 0;
             const walkStr = (rec, t, v, setter) => {
@@ -1008,7 +1008,7 @@
             for (const f of fs.list()) {
                 if (!f.startsWith(rootDir + 'behavior_packs/') || !/\.(mcfunction|json|js)$/i.test(f)) continue;
                 let t; try { t = await fs.readText(f); } catch (e) { continue; }
-                // 脚本：按名字判断实体的地方（nameTag === "旧名"、getEntities({ name })……）和字符串里的命令一起改
+                // 脚本：按名字判断实体的地方（nameTag === "旧名"、getEntities({ name })……）和字符串里的命令一起改 (Scripts: places that identify entities by name (nameTag === "old", getEntities({ name })...) change together with commands in strings)
                 const r = /\.js$/i.test(f) && NS.renameNameRefsInScript ? NS.renameNameRefsInScript(t, session.renames) : /\.json$/i.test(f) ? NS.renameNamesInJsonText(t, session.renames) : NS.renameSelectorNames(t, session.renames);
                 if (r.n) { fs.writeText(f, r.text); n += r.n; }
             }
@@ -1016,7 +1016,7 @@
             if (session.renameConflicts) for (const [o, set] of session.renameConflicts) log(`[实体名] “${o}”在不同地方改成了不同的名字（${[...set].join(' / ')}），命令里统一按最后一次改的“${session.renames.get(o)}”找，建议改成一致`, 'warn');
         }
 
-        // ---- 数据库 ----
+        // ---- 数据库 ---- (---- database ----)
         const puts = records.filter(r => r.dirty && r.kind !== 'level').map(r => ({ key: r.key, value: NBT.writeAll(r.tags) }));
         if (puts.length) {
             const r = LevelDB.appendPuts(dbFiles, db, puts);
@@ -1038,24 +1038,24 @@
             dv.setInt32(4, body.length, true);
             out.set(body, 8);
             fs.writeBytes(session.levelDatPath, out);
-            // 世界列表显示的名字来自 levelname.txt
+            // 世界列表显示的名字来自 levelname.txt (The name shown in the world list comes from levelname.txt)
             const ln = getStr(lv.tags[0].v, 'LevelName');
             if (ln != null) fs.writeText(rootDir + 'levelname.txt', ln);
             log('[写回] level.dat 已更新');
         }
 
-        // ---- 资源包 ----
+        // ---- 资源包 ---- (---- resource pack ----)
         const sourceLang = detectLang(session);
         let packDir = null;
         const ex = session.existingPack;
         if (ctx.entries.size && ex) {
-            // 追加到之前生成的资源包：已有内容（含译文）原样保留
+            // 追加到之前生成的资源包：已有内容（含译文）原样保留 (Appended to a previously generated pack: existing content (including translations) is preserved)
             packDir = ex.dir;
             const langs = [...new Set([...ex.langs.keys(), ...opt.targetLangs, sourceLang, 'en_US'])];
             let added = 0;
             for (const l of langs) {
                 const e = ex.langs.get(l);
-                // 这个语言文件里已有的键（含译文）不再追加，避免后写的原文覆盖译文
+                // 这个语言文件里已有的键（含译文）不再追加，避免后写的原文覆盖译文 (Keys already present in that language file (with translations) are not appended again, so later source text cannot overwrite a translation)
                 const rows = [...ctx.entries].filter(([k]) => !(e && e.map.has(k))).map(([k, en]) => `${k}=${NS.toLangValue(en.value)}`);
                 added = Math.max(added, rows.length);
                 const head = e ? e.raw.replace(/\s*$/, '\n') : `pack.name=${levelName} - Texts\npack.description=Translations for ${levelName}\n`;
@@ -1092,11 +1092,11 @@
     }
 
 
-    // ---------------- 结构文件 .mcstructure ----------------
-    // 格式：小端 NBT（无文件头），structure.entities 为实体，
-    //       structure.palette.default.block_position_data.<序号>.block_entity_data 为方块实体
+    // ---------------- 结构文件 .mcstructure ---------------- (---------------- structure files .mcstructure ----------------)
+    // 格式：小端 NBT（无文件头），structure.entities 为实体， (Format: little-endian NBT (no file header), structure.entities holds entities,)
+    // structure.palette.default.block_position_data.<序号>.block_entity_data 为方块实体 (structure.palette.default.block_position_data.<index>.block_entity_data holds block entities)
 
-    /** 生成存放翻译的资源包文件：返回 Map(相对路径 → 文本) 和 uuid */
+    /* * 生成存放翻译的资源包文件：返回 Map(相对路径 → 文本) 和 uuid (* Generate the resource-pack files that store translations: returns Map(relative path -> text) and uuid) */
     function textsPackFiles(ctx, opt, title, sourceLang) {
         const uuid = () => (root.crypto && root.crypto.randomUUID) ? root.crypto.randomUUID()
             : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16); });
@@ -1124,7 +1124,7 @@
         return rec;
     }
 
-    /** 单独的结构文件：打开为可编辑会话 */
+    /* * 单独的结构文件：打开为可编辑会话 (* A standalone structure file: opened as an editable session) */
     async function openStructure(fileName, bytes, userOptions = {}, log = () => {}) {
         const opt = { sourceLang: 'auto', targetLangs: ['en_US', 'zh_CN'], splitNewlines: false, sayMode: 'tellraw', listCommandBlockNames: false, ...userOptions };
         const name = fileName.replace(/^.*\//, '').replace(/\.mcstructure$/i, '');
@@ -1137,7 +1137,7 @@
         ctx.listCommandBlockNames = !!opt.listCommandBlockNames;
         convertRecords(ctx, records, log);
         const session = makeSession(records, ctx, opt, { structureName: name, levelName: name });
-        /** 返回 { structure: Uint8Array, pack: Map(路径→文本) | null, workbook, summary } */
+        /* * 返回 { structure: Uint8Array, pack: Map(路径→文本) | null, workbook, summary } (* Returns { structure: Uint8Array, pack: Map(path->text) | null, workbook, summary }) */
         session.build = async function () {
             const sourceLang = detectLang(this);
             const pack = ctx.entries.size ? textsPackFiles(ctx, opt, name, sourceLang).files : null;
@@ -1151,12 +1151,12 @@
     }
 
     /**
-     * 附加包里的结构文件：用附加包的上下文提取（翻译写进附加包的资源包）
+     * Structure files inside an add-on: extracted with the add-on's context (translations go into the add-on's resource pack)
      * @returns { bytes, changed }
      */
     function convertStructureBytes(bytes, file, ctx) {
         const rec = structureRecord(file.replace(/^.*\//, '').replace(/\.mcstructure$/i, ''), bytes);
-        // 记下来，转换完后可在编辑器里手动修改 / 用翻译表导入（ref = 记录号|路径）
+        // 记下来，转换完后可在编辑器里手动修改 / 用翻译表导入（ref = 记录号|路径） (Recorded so they can be edited by hand after conversion or imported from a table (ref = recordNumber|path))
         if (!ctx.structureRecords) ctx.structureRecords = [];
         rec.id = ctx.structureRecords.length;
         rec.file = file;
@@ -1164,13 +1164,13 @@
         rec.units = unitsOf(rec);
         let changed = false;
         for (const u of rec.units) if (convertCompound(ctx, rec, u.base, u.kind)) changed = true;
-        rec.dirty = false;   // 自动转换已由流水线写出；之后的手动修改才算 dirty
+        rec.dirty = false;   // 自动转换已由流水线写出；之后的手动修改才算 dirty (Automatic conversion has already been written by the pipeline; only later manual edits count as dirty)
         return { bytes: changed ? NBT.writeAll(rec.tags) : bytes, changed, units: rec.units.length };
     }
 
     /**
-     * 附加包里的结构文件：转换后的编辑会话（需人工翻译只含结构里的条目）
-     * session.applyTo(fs) 把手动修改过的结构写回附加包
+     * Structure files inside an add-on: the edited session after conversion (needs-human-translation covers only structure entries)
+     * session.applyTo(fs) writes hand-edited structures back into the add-on
      */
     function makeAddonStructureSession(ctx, opt = {}) {
         const records = ctx.structureRecords || [];
@@ -1187,7 +1187,7 @@
         return session;
     }
 
-    /** 一步完成（测试与非交互使用） */
+    /* * 一步完成（测试与非交互使用） (* One-shot helper (for tests and non-interactive use)) */
     async function runWorldPipeline(fs, userOptions = {}, log = () => {}) {
         const session = await openWorld(fs, userOptions, log);
         const r = await session.build(fs, log);

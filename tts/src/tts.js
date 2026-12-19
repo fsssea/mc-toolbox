@@ -1,5 +1,5 @@
-/* MC工具箱 · 语音合成门面：音色档案、韵律、播放、缓存
- * 对外只有几个方法：ensureVoice / speak / synthesize / wavBlob / stop
+/* MC工具箱 · 语音合成门面：音色档案、韵律、播放、缓存 (MC Toolbox · speech synthesis facade: voice profiles, prosody, playback, caching)
+ * The public surface is a few methods: ensureVoice / speak / synthesize / wavBlob / stop
  */
 (function (global) {
   'use strict';
@@ -15,7 +15,7 @@
     onState: null, timer: 0
   };
 
-  /* ---------- 音色档案：第一次生成后长期保存 ---------- */
+  /* ---------- 音色档案：第一次生成后长期保存 ---------- (---------- voice profile: generated once and kept ----------) */
   function storeGet() {
     try { var s = localStorage.getItem(VKEY); return s ? JSON.parse(s) : null; } catch (e) { return null; }
   }
@@ -31,7 +31,7 @@
       T.voice.born = st.born || '';
       return T.voice;
     }
-    // 首次：用「安装标识 + 固定盐」派生，同一台设备重装前不会变
+    // 首次：用「安装标识 + 固定盐」派生，同一台设备重装前不会变 (First time: derived from "install id + fixed salt", so it stays put until a reinstall on the same device)
     var salt = 'kan-mctoolbox-voice-2026';
     var dev = '';
     try {
@@ -45,7 +45,7 @@
     return v;
   };
 
-  /* 声音编号 → 种子（可跨设备、跨版本复现同一副嗓子） */
+  /* 声音编号 → 种子（可跨设备、跨版本复现同一副嗓子） (Voice number -> seed (reproduces the same voice across devices and versions)) */
   T.fromId = function (id) {
     var m = String(id || '').toUpperCase().match(/MK-([A-Z0-9]{4})-([A-Z0-9]{4})/);
     if (!m) return null;
@@ -72,10 +72,10 @@
     return v;
   };
 
-  /* ---------- 韵律 ---------- */
+  /* ---------- 韵律 ---------- (---------- prosody ----------) */
   var RATE = { ja_JP: 0.80, zh_CN: 1.00, zh_TW: 1.00, ko_KR: 0.96, vi_VN: 0.94, th_TH: 1.00, ar_SA: 1.00, he_IL: 1.02, hi_IN: 1.00 };
-  /* 语速：数值越大越慢（音素时长按倍数放大）。默认 1.28，比原速慢两成多。
-     界面上的「语速」下拉会调这里，并写进 localStorage，下次启动沿用。 */
+  /* 语速：数值越大越慢（音素时长按倍数放大）。默认 1.28，比原速慢两成多。 (Speed: larger is slower (phoneme durations scaled). Default 1.28, a fifth slower than natural.)
+     The UI speed dropdown drives this and writes it to localStorage for the next start. */
   var SPEED = 1.28;
   try { var sp0 = parseFloat(localStorage.getItem('mct_tts_speed')); if (sp0 >= 0.7 && sp0 <= 2.2) SPEED = sp0; } catch (e) { }
   T.speed = function () { return SPEED; };
@@ -92,7 +92,7 @@
     var rate = (RATE[code] || 1.0) * v.rate * SPEED;
     var out = [], i = 0;
     while (i < tokens.length) {
-      // 收集一个短语
+      // 收集一个短语 (Collect one phrase)
       var phrase = [], pauses = [];
       while (i < tokens.length) {
         var t = tokens[i];
@@ -106,7 +106,7 @@
       var q = pauses.length && /^[?？]/.test('') ? 0 : 0;
       var DIA = global.MCTTS_DIA;
       var diaOn = !!(DIA && DIA.isActive && DIA.isActive() && /^zh/.test(code));
-      // 方言模式压平句调：音高空间要留给字调，否则句尾下倾会吃掉粤语 21/13 的对比
+      // 方言模式压平句调：音高空间要留给字调，否则句尾下倾会吃掉粤语 21/13 的对比 (Dialect mode flattens sentence intonation: pitch space must stay for lexical tones, otherwise the falling tail swallows the Cantonese 21/13 contrast)
       var f0s = v.f0 * (diaOn ? 1.04 : 1.10), f0e = v.f0 * (diaOn ? 0.95 : 0.86);
       for (var k2 = 0; k2 < phrase.length; k2++) {
         var tk = phrase[k2];
@@ -121,7 +121,7 @@
         if (type === 'v') {
           ms = BASE_V * (tk.s ? 1.45 : 1) * rate;
           if (tk.tone === 0 || tk.tone === undefined) ms *= 1.0;
-          if (code === 'ja_JP') ms *= 2.0; // 日语：一个假名一个短元音，塞音短
+          if (code === 'ja_JP') ms *= 2.0; // 日语：一个假名一个短元音，塞音短 (Japanese: one mora per short vowel, short stops)
         } else if (type === 'glide') ms = 62 * rate;
         else if (type === 'liq') ms = BASE_C.liq * rate;
         else if (type === 'nas') ms = BASE_C.nas * rate;
@@ -129,11 +129,11 @@
         else if (type === 'fric') ms = BASE_C.fric * rate;
         else if (type === 'aff') ms = BASE_C.aff * rate;
 
-        if (tk.dur) ms *= tk.dur;   // 入声：整字缩短
+        if (tk.dur) ms *= tk.dur;   // 入声：整字缩短 (Entering tones: the whole syllable shortened)
 
         var f0a = base, f0b = base;
         if (type === 'v' && tk.pt && tk.pt.length >= 2) {
-          // 方言调值直接给基频端点（2 点＝平/升/降，3 点＝降升，如 213）
+          // 方言调值直接给基频端点（2 点＝平/升/降，3 点＝降升，如 213） (Dialect tone values drive F0 endpoints directly (2 points = level/rise/fall, 3 points = fall-rise, e.g. 213))
           if (tk.pt.length >= 3) {
             var h1 = ms * 0.48, h2 = ms - h1;
             out.push({ p: tk.p, ms: Math.max(18, h1), f0a: base * tk.pt[0], f0b: base * tk.pt[1], gain: tk.s ? 1.08 : 1 });
@@ -149,7 +149,7 @@
           else if (tone === 4) { f0a = base * 1.24; f0b = base * 0.78; }
           else if (tone === 5) { f0a = base * 1.06; f0b = base * 0.72; }
         }
-        // 句末降调 + 拉长
+        // 句末降调 + 拉长 (Falling, lengthened sentence end)
         if (k2 === phrase.length - 1 && type === 'v') { ms *= 1.28; f0b *= 0.92; }
         out.push({ p: tk.p, ms: Math.max(18, ms), f0a: f0a, f0b: f0b, gain: tk.s ? 1.08 : 1 });
       }
@@ -158,14 +158,14 @@
     return out;
   }
 
-  /* ---------- 合成 ---------- */
+  /* ---------- 合成 ---------- (---------- synthesis ----------) */
   function render(text, code) {
     var v = T.ensureVoice();
     var t0 = (global.performance && performance.now) ? performance.now() : Date.now();
     var synth = new CORE.Synth(v, { breathy: /^(zh|ja|ko|vi|th|hi)/.test(code) });
     var voiced = 0, nPhon = 0;
-    /* 长文本按句切分逐句合成，句间插静音：
-       以前整段连读，句子之间没有停顿，听感是一口气不断的怪声。 */
+    /* 长文本按句切分逐句合成，句间插静音： (Long text is split into sentences and synthesised one at a time with silence in between:)
+       The old build read everything in one run with no pauses between sentences, sounding like one unbroken strange noise. */
     var parts = [], cur = '', txtAll = String(text || '');
     for (var ci = 0; ci < txtAll.length; ci++) {
       var ch = txtAll.charAt(ci);
@@ -183,7 +183,7 @@
         var ph = CORE.PH[s.p];
         if (!ph) continue;
         if (ph.t === 'v' && s.f0a && s.f0b && s.f0b !== s.f0a && s.ms > 90) {
-          // 声调/升降调分两段渲染，保留相位连续
+          // 声调/升降调分两段渲染，保留相位连续 (Tone and pitch contour are rendered in two segments to keep phase continuity)
           synth.render(ph, s.ms / 2, { f0a: s.f0a, f0b: s.f0a, gain: s.gain, nextF1: ph.f[0] });
           synth.render(ph, s.ms / 2, { f0a: s.f0a, f0b: s.f0b, gain: s.gain, nextF1: ph.f[0] });
         } else {
@@ -191,7 +191,7 @@
         }
         if (ph.t === 'v') {
           voiced++;
-          /* 字与字之间留一点缝：连成一片是「听不出字」的另一半原因 */
+          /* 字与字之间留一点缝：连成一片是「听不出字」的另一半原因 (Leave a small gap between characters: running them together is the other half of "cannot make out the words") */
           if (i < segs.length - 1) synth.silence(26);
         }
       }
@@ -212,7 +212,7 @@
   }
 
   function cacheKey(text, code) {
-    // 方言进缓存键：切换方言后必须重新合成，否则会放出上一段的音频
+    // 方言进缓存键：切换方言后必须重新合成，否则会放出上一段的音频 (The dialect goes into the cache key: switching dialects must resynthesise, otherwise the previous audio is played)
     return (T.voice ? T.voice.id : '?') + '|' + code + '|' + diaId() + '|' + text.length + '|' + CORE.hashStr(text);
   }
 
@@ -224,7 +224,7 @@
     var k = cacheKey(text, code);
     if (T.cache[k]) return T.cache[k];
     var r = render(text, code);
-    // 只留最近 6 条，别把内存撑爆
+    // 只留最近 6 条，别把内存撑爆 (Keep only the last 6 entries so memory does not blow up)
     var keys = Object.keys(T.cache);
     if (keys.length > 6) delete T.cache[keys[0]];
     T.cache[k] = r;
@@ -237,7 +237,7 @@
     return new Blob([CORE.encodeWav(r.samples, r.sr)], { type: 'audio/wav' });
   };
 
-  /* ---------- 播放 ---------- */
+  /* ---------- 播放 ---------- (---------- playback ----------) */
   function notify(state, extra) { if (typeof T.onState === 'function') try { T.onState(state, extra || {}); } catch (e) { } }
 
   T.stop = function () {
@@ -258,10 +258,10 @@
     if (!r || !r.samples.length) { notify('error', { message: '没有可读的文字' }); return null; }
     T.dur = r.seconds;
 
-    /* 线性重采样：把 22.05 kHz 的合成结果搬到设备实际采样率，
-       避免某些 Android WebView 忽略 createBuffer 的 sampleRate、按 44.1/48 kHz
-       直接播 22.05 kHz 的采样点 —— 那会把语音整整加快一倍多，听上去就是
-       「一串怪声」，这是安卓端「全是噪声」的另一半原因。 */
+    /* 线性重采样：把 22.05 kHz 的合成结果搬到设备实际采样率， (Linear resampling: move the 22.05 kHz synthesis output to the device's actual sample rate,)
+       some Android WebViews ignore createBuffer's sampleRate and run at 44.1/48 kHz,
+       playing 22.05 kHz samples directly -- which speeds speech up by more than double and sounds like
+       a stream of strange noise, the other half of Android's "all noise" complaint. */
     var resample = function (samples, from, to) {
       if (!to || Math.abs(to - from) < 1) return samples;
       var n = Math.floor(samples.length * to / from);
@@ -318,8 +318,8 @@
       }, 200);
     };
 
-    /* 首选 <audio> + WAV：由系统解码器按 WAV 头里的 22050 Hz 播放，
-       任何 WebView 都不会变速变调；只有它不可用时才用 WebAudio。 */
+    /* 首选 <audio> + WAV：由系统解码器按 WAV 头里的 22050 Hz 播放， (Prefer <audio> with WAV: the system decoder plays it at the 22050 Hz in the WAV header,)
+       no WebView changes speed or pitch that way, and WebAudio is used only when it is unavailable. */
     var wavUrl = null;
     try {
       wavUrl = URL.createObjectURL(new Blob([CORE.encodeWav(r.samples, r.sr)], { type: 'audio/wav' }));

@@ -1,12 +1,12 @@
 /* ===================================================================
- * dev-kernel.js —— 扩展运行时（主界面加载）
+ * dev-kernel.js -- extension runtime (loaded by the main UI)
  * -------------------------------------------------------------------
- * 干三件事：
- *   1. 存扩展：localStorage 'mct.dev.plugins.v1'，一条扩展 = 一张工具卡片 + 一段行为
- *   2. 挂卡片：工具中心每次渲染完，把启用的扩展追加到 .toolgrid 末尾
- *   3. 跑代码：点卡片 → new Function('ctx', code) 沙箱执行，出错只算这张卡，
- *      连续失败 3 次自动停用，不会把主界面带走
- * 另有重启入口（安卓走原生桥，没有就 location.reload）与安全模式（?devsafe=1）
+ * Does three things:
+ * 1. Store extensions: localStorage 'mct.dev.plugins.v1', one extension = one tool card plus one behaviour
+ * 2. Attach cards: after every tool-centre render, append enabled extensions to the end of .toolgrid
+ * 3. Run code: clicking a card executes new Function('ctx', code) in a sandbox; a failure only affects that card,
+ * and after three consecutive failures it is disabled automatically so the main UI stays up
+ * There is also a restart entry (native bridge on Android, location.reload otherwise) and a safe mode (?devsafe=1)
  * =================================================================== */
 (function () {
   'use strict';
@@ -21,7 +21,7 @@
   var FAIL_LIMIT = 5;
   var VERKEY = 'mct.dev.ver';
 
-  /* ---------------- 存取 ---------------- */
+  /* ---------------- 存取 ---------------- (---------------- storage ----------------) */
   function readAll() {
     try {
       var raw = localStorage.getItem(KEY);
@@ -40,8 +40,8 @@
     return null;
   }
 
-  /* 当前 App 版本：优先原生桥，其次 version.json 写进页面的全局，最后 'web'。
-     用途只有一个 —— 判断「这次启动是不是刚升过版本」。 */
+  /* 当前 App 版本：优先原生桥，其次 version.json 写进页面的全局，最后 'web'。 (Current app version: native bridge first, then the version.json global written into the page, then 'web'.)
+     Its only purpose is deciding whether this start follows a version upgrade. */
   function appVer() {
     try {
       if (window.McDesktop && window.McDesktop.appVersion) return String(window.McDesktop.appVersion);
@@ -53,8 +53,8 @@
     return 'web';
   }
 
-  /* 升级后把「上次因为报错被自动停用」的扩展重新打开。
-     老版本只要升级一次，之前自动关掉的扩展就永久关着，用户以为功能丢了 —— 这里补回来。 */
+  /* 升级后把「上次因为报错被自动停用」的扩展重新打开。 (After an upgrade, re-enable extensions that were auto-disabled because of an error.)
+     In older builds one upgrade left auto-disabled extensions off for good and users thought features were lost, so they are restored here. */
   function reviveAfterUpgrade() {
     var cur = appVer(), prev = '';
     try { prev = localStorage.getItem(VERKEY) || ''; } catch (e) { prev = ''; }
@@ -81,7 +81,7 @@
     }
   }
 
-  /* ---------------- 运行日志（给开发者选项看） ---------------- */
+  /* ---------------- 运行日志（给开发者选项看） ---------------- (---------------- run log (for the developer options) ----------------) */
   function pushLog(level, msg) {
     try {
       var arr = [];
@@ -98,7 +98,7 @@
     try { localStorage.removeItem(LOGKEY); } catch (e) { }
   }
 
-  /* ---------------- 轻提示 ---------------- */
+  /* ---------------- 轻提示 ---------------- (---------------- toasts ----------------) */
   var toastEl = null, toastTimer = 0;
   function toast(msg) {
     try {
@@ -118,7 +118,7 @@
     } catch (e) { }
   }
 
-  /* ---------------- 弹窗面板 ---------------- */
+  /* ---------------- 弹窗面板 ---------------- (---------------- modal panel ----------------) */
   function panel(title, html) {
     var el = document.getElementById('mctDevPanel');
     if (!el) {
@@ -142,7 +142,7 @@
     return el;
   }
 
-  /* ---------------- 剪贴板 ---------------- */
+  /* ---------------- 剪贴板 ---------------- (---------------- clipboard ----------------) */
   function copy(text) {
     try {
       if (window.McExt && typeof window.McExt.setClipboard === 'function') {
@@ -162,7 +162,7 @@
     } catch (e) { return false; }
   }
 
-  /* ---------------- 内置工具跳转 ---------------- */
+  /* ---------------- 内置工具跳转 ---------------- (---------------- built-in tool jumps ----------------) */
   function openTool(id) {
     var map = {
       hub: function () { var b = document.getElementById('btnToolHub'); if (b) b.click(); },
@@ -181,9 +181,9 @@
     return false;
   }
 
-  /* ---------------- 视觉块 → 代码 ---------------- */
-  /* 一个块 = 一条语句，最后拼成函数体。可视化存的也是这段代码，
-     所以「可视化」和「纯代码」跑的是同一条路，行为不会有差别。 */
+  /* ---------------- 视觉块 → 代码 ---------------- (---------------- visual blocks -> code ----------------) */
+  /* 一个块 = 一条语句，最后拼成函数体。可视化存的也是这段代码， (One block = one statement, finally assembled into a function body. The visual layout stores the same code,)
+     so the visual mode and code-only mode run the same path and never behave differently. */
   function blocksToCode(blocks) {
     var out = [];
     (blocks || []).forEach(function (b) {
@@ -217,7 +217,7 @@
     return out.join('\n');
   }
 
-  /* ---------------- 执行上下文 ---------------- */
+  /* ---------------- 执行上下文 ---------------- (---------------- execution context ----------------) */
   function makeCtx(p) {
     return {
       plugin: { id: p.id, name: p.name },
@@ -256,7 +256,7 @@
     };
   }
 
-  /* ---------------- 执行一条扩展 ---------------- */
+  /* ---------------- 执行一条扩展 ---------------- (---------------- run one extension ----------------) */
   function run(p) {
     if (!p || !p.enabled) return { ok: false, msg: '扩展已停用' };
     var body;
@@ -290,12 +290,12 @@
       }
       writeAll(list);
       toast('「' + p.name + '」出错：' + msg.slice(0, 60));
-      if (panel) { /* 不自动弹，避免打断 */ }
+      if (panel) { /*不自动弹，避免打断 (no automatic popup, to avoid interrupting) */ }
       return { ok: false, msg: msg };
     }
   }
 
-  /* ---------------- 工具中心挂卡片 ---------------- */
+  /* ---------------- 工具中心挂卡片 ---------------- (---------------- attach cards to the tool centre ----------------) */
   var STYLE_ID = 'mctDevCardStyle';
   function ensureStyle() {
     if (document.getElementById(STYLE_ID)) return;
@@ -331,7 +331,7 @@
 
   var injecting = false;
   function injectCards() {
-    /* 关键：自己改 DOM 会再次触发 MutationObserver，不掐掉就是死循环（主线程卡死） */
+    /* 关键：自己改 DOM 会再次触发 MutationObserver，不掐掉就是死循环（主线程卡死） (Critical: changing the DOM ourselves re-triggers the MutationObserver; not disconnecting it means an infinite loop (main thread freeze)) */
     if (injecting) return;
     injecting = true;
     if (mo) { try { mo.disconnect(); } catch (e) { } }
@@ -339,7 +339,7 @@
       ensureStyle();
       var grid = document.querySelector('#modalBody .toolgrid');
       if (!grid) return;
-      /* 先清掉上一轮注入的，避免重复（工具中心每次重绘 innerHTML，这里也能兜住） */
+      /* 先清掉上一轮注入的，避免重复（工具中心每次重绘 innerHTML，这里也能兜住） (Clear the previous round's injections first to avoid duplicates (the tool centre re-renders innerHTML, and this also covers that)) */
       Array.prototype.forEach.call(grid.querySelectorAll('.devc'), function (el) {
         if (el.parentNode) el.parentNode.removeChild(el);
       });
@@ -363,7 +363,7 @@
         });
         grid.appendChild(b);
       });
-      /* 标题那句「N 个离线工具」跟着变，别显得名不副实 */
+      /* 标题那句「N 个离线工具」跟着变，别显得名不副实 (The "N offline tools" line in the title follows, so it never looks wrong) */
       var base = grid.querySelectorAll('.toolcard:not(.devc)').length;
       var desc = document.querySelector('#modalBody p.muted');
       if (desc && base) {
@@ -380,7 +380,7 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  /* ---------------- 重启（用户说的「闪退再打开」） ---------------- */
+  /* ---------------- 重启（用户说的「闪退再打开」） ---------------- (---------------- restart (what users call "close the crash and open it again") ----------------) */
   function splash(msg) {
     try {
       var el = document.createElement('div');
@@ -409,7 +409,7 @@
     return 'reload';
   }
 
-  /* ---------------- 对外 ---------------- */
+  /* ---------------- 对外 ---------------- (---------------- public API ----------------) */
   var api = {
     __inited: true,
     KEY: KEY,
@@ -453,7 +453,7 @@
   };
   window.MCTDev = api;
 
-  /* ---------------- 启动 ---------------- */
+  /* ---------------- 启动 ---------------- (---------------- startup ----------------) */
   function boot() {
     try { reviveAfterUpgrade(); } catch (e) { }
     if (SAFE) {

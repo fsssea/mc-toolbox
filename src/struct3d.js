@@ -1,4 +1,4 @@
-// 结构文件 3D 等距预览
+// 结构文件 3D 等距预览 (3D isometric preview of structure files)
 import { colorOf } from './mapview.js';
 
 export function renderStructure3D(canvas, st, rot = 0) {
@@ -9,7 +9,7 @@ export function renderStructure3D(canvas, st, rot = 0) {
   const cellW = 5, cellH = 3;
   const pts = blocks.map(b => {
     const px = b.pos[0], py = b.pos[1], pz = b.pos[2];
-    // 绕 Y 轴旋转（整数 90°）
+    // 绕 Y 轴旋转（整数 90°） (Rotate about the Y axis (integer 90° steps))
     const rx = Math.round(px * cosA + pz * sinA);
     const rz = Math.round(-px * sinA + pz * cosA);
     return { x: rx, y: py, z: rz, id: b.state };
@@ -23,7 +23,7 @@ export function renderStructure3D(canvas, st, rot = 0) {
   const g = canvas.getContext('2d');
   g.fillStyle = '#0b0f15'; g.fillRect(0, 0, canvas.width, canvas.height);
   const ox = 14 + (maxRx - minRx + 1) * cellW, oy = 20 + sy * cellH;
-  // 按深度排序：远的先画
+  // 按深度排序：远的先画 (Sort by depth: draw far ones first)
   pts.sort((a, b) => (a.x + a.z + a.y * 0.01) - (b.x + b.z + b.y * 0.01));
   for (const p of pts) {
     const dx = (p.x - minRx + (p.z - minRz)) * cellW / 2 + (maxRx - minRx + 1) * 0;
