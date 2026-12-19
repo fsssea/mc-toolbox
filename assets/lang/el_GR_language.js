@@ -1,18 +1,18 @@
 /*!
- * MC工具箱 语言包 · Ελληνικά（el_GR）（* MC Toolbox language pack · Ελληνικά (el_GR)）
- * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译（* Version 1.2.9.1 · every entry written by hand, no machine translation involved）
+ * MC工具箱 语言包 · Ελληνικά（el_GR）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
  *
- * 文件格式标准（lang/<locale>_language.js）：（* File format standard (lang/<locale>_language.js):）
+ * 文件格式标准（lang/<locale>_language.js）：
  *   window.MCBE_LANG["<locale>"] = {
- *     "<简体中文原文键>": "<该语言译文>",（* "<Simplified Chinese source key>": "<translation in this language>",）
+ *     "<简体中文原文键>": "<该语言译文>",
  *     ...
  *   };
  *
- * 规则：（* Rules:）
- *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；（* 1. keys always use the Simplified Chinese source, identical to lang/zh_CN_language.js and in the same order;）
- *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；（* 2. to add an entry, add the key in zh_CN_language.js first, then fill in the remaining languages under lang/;）
- *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；（* 3. plain text only, no HTML tags; strings with placeholders keep the variable names verbatim;）
- *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。（* 4. packs are loaded synchronously by lang/loader.js in languages.json order from index.html.）
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
  */
 
 (function () {
@@ -410,5 +410,27 @@
     "导出 .nbt": "Εξαγωγή .nbt",
     "导出 JSON": "Εξαγωγή JSON",
     "删": "Διαγραφή",
+    "下载": "Λήψη",
+    "更新": "Ενημερώσεις",
+    "网页版": "Έκδοση web",
+    "反馈": "Σχόλια",
+    "开源": "Ανοιχτός κώδικας",
+    "仓库": "Αποθετήριο",
+    "文档": "Τεκμηρίωση",
+    "教程": "Οδηγοί",
+    "市场": "Αγορά",
+    "全部": "Όλα",
+    "展开": "Ανάπτυξη",
+    "收起": "Σύμπτυξη",
+    "返回": "Πίσω",
+    "打开": "Άνοιγμα",
+    "清除": "Καθαρισμός",
+    "区块编辑器": "Επεξεργαστής chunks",
+    "原版知识讲解专区": "Γνώσεις vanilla",
+    "种子地图": "Χάρτης seeds",
+    "世界文本": "Κείμενο κόσμου",
+    "开发工坊": "Στούντιο ανάπτυξης",
+    "扩展文档": "Τεκμηρίωση επεκτάσεων",
+    "朗读试听": "Επίδειξη φωνής",
   };
 })();

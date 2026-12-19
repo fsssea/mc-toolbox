@@ -1,18 +1,18 @@
 /*!
- * MC工具箱 语言包 · Tiếng Việt（vi_VN）（* MC Toolbox language pack · Tiếng Việt (vi_VN)）
- * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译（* Version 1.2.9.1 · every entry written by hand, no machine translation involved）
+ * MC工具箱 语言包 · Tiếng Việt（vi_VN）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
  *
- * 文件格式标准（lang/<locale>_language.js）：（* File format standard (lang/<locale>_language.js):）
+ * 文件格式标准（lang/<locale>_language.js）：
  *   window.MCBE_LANG["<locale>"] = {
- *     "<简体中文原文键>": "<该语言译文>",（* "<Simplified Chinese source key>": "<translation in this language>",）
+ *     "<简体中文原文键>": "<该语言译文>",
  *     ...
  *   };
  *
- * 规则：（* Rules:）
- *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；（* 1. keys always use the Simplified Chinese source, identical to lang/zh_CN_language.js and in the same order;）
- *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；（* 2. to add an entry, add the key in zh_CN_language.js first, then fill in the remaining languages under lang/;）
- *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；（* 3. plain text only, no HTML tags; strings with placeholders keep the variable names verbatim;）
- *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。（* 4. packs are loaded synchronously by lang/loader.js in languages.json order from index.html.）
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
  */
 
 (function () {
@@ -410,5 +410,27 @@
     "导出 .nbt": "Xuất .nbt",
     "导出 JSON": "Xuất JSON",
     "删": "Xóa",
+    "下载": "Tải xuống",
+    "更新": "Cập nhật",
+    "网页版": "Bản web",
+    "反馈": "Phản hồi",
+    "开源": "Mã nguồn mở",
+    "仓库": "Kho lưu trữ",
+    "文档": "Tài liệu",
+    "教程": "Hướng dẫn",
+    "市场": "Chợ",
+    "全部": "Tất cả",
+    "展开": "Mở rộng",
+    "收起": "Thu gọn",
+    "返回": "Quay lại",
+    "打开": "Mở",
+    "清除": "Xóa",
+    "区块编辑器": "Trình sửa chunk",
+    "原版知识讲解专区": "Kiến thức vanilla",
+    "种子地图": "Bản đồ seed",
+    "世界文本": "Văn bản thế giới",
+    "开发工坊": "Xưởng phát triển",
+    "扩展文档": "Tài liệu tiện ích",
+    "朗读试听": "Bản demo giọng nói",
   };
 })();

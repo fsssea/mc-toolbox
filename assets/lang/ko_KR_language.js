@@ -1,18 +1,18 @@
 /*!
- * MC工具箱 语言包 · 한국어（ko_KR）（* MC Toolbox language pack · 한국어 (ko_KR)）
- * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译（* Version 1.2.9.1 · every entry written by hand, no machine translation involved）
+ * MC工具箱 语言包 · 한국어（ko_KR）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
  *
- * 文件格式标准（lang/<locale>_language.js）：（* File format standard (lang/<locale>_language.js):）
+ * 文件格式标准（lang/<locale>_language.js）：
  *   window.MCBE_LANG["<locale>"] = {
- *     "<简体中文原文键>": "<该语言译文>",（* "<Simplified Chinese source key>": "<translation in this language>",）
+ *     "<简体中文原文键>": "<该语言译文>",
  *     ...
  *   };
  *
- * 规则：（* Rules:）
- *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；（* 1. keys always use the Simplified Chinese source, identical to lang/zh_CN_language.js and in the same order;）
- *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；（* 2. to add an entry, add the key in zh_CN_language.js first, then fill in the remaining languages under lang/;）
- *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；（* 3. plain text only, no HTML tags; strings with placeholders keep the variable names verbatim;）
- *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。（* 4. packs are loaded synchronously by lang/loader.js in languages.json order from index.html.）
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
  */
 
 (function () {
@@ -413,6 +413,28 @@
     "长任务": "긴 작업",
     "面数": "면 수",
     "面板": "패널",
-    "页面": "페이지"
+    "页面": "페이지",
+    "下载": "다운로드",
+    "更新": "업데이트",
+    "网页版": "웹 버전",
+    "反馈": "피드백",
+    "开源": "오픈 소스",
+    "仓库": "저장소",
+    "文档": "문서",
+    "教程": "튜토리얼",
+    "市场": "마켓",
+    "全部": "전체",
+    "展开": "펼치기",
+    "收起": "접기",
+    "返回": "뒤로",
+    "打开": "열기",
+    "清除": "지우기",
+    "区块编辑器": "청크 편집기",
+    "原版知识讲解专区": "바닐라 지식",
+    "种子地图": "시드 맵",
+    "世界文本": "월드 텍스트",
+    "开发工坊": "개발 스튜디오",
+    "扩展文档": "확장 문서",
+    "朗读试听": "읽기 시연",
 };
 })();

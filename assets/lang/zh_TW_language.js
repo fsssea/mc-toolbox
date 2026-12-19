@@ -1,18 +1,18 @@
 /*!
- * MC工具箱 语言包 · 繁體中文（zh_TW）（* MC Toolbox language pack: Traditional Chinese (zh_TW)）
- * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译（* Version 1.2.9.1 · every entry written by hand, no machine translation involved）
+ * MC工具箱 语言包 · 繁體中文（zh_TW）
+ * 版本 1.2.9.1 · 全部词条人工手写，不经过任何在线翻译
  *
- * 文件格式标准（lang/<locale>_language.js）：（* File format standard (lang/<locale>_language.js):）
+ * 文件格式标准（lang/<locale>_language.js）：
  *   window.MCBE_LANG["<locale>"] = {
- *     "<简体中文原文键>": "<该语言译文>",（* "<Simplified Chinese source key>": "<translation in this language>",）
+ *     "<简体中文原文键>": "<该语言译文>",
  *     ...
  *   };
  *
- * 规则：（* Rules:）
- *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；（* 1. keys always use the Simplified Chinese source, identical to lang/zh_CN_language.js and in the same order;）
- *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；（* 2. to add an entry, add the key in zh_CN_language.js first, then fill in the remaining languages under lang/;）
- *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；（* 3. plain text only, no HTML tags; strings with placeholders keep the variable names verbatim;）
- *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。（* 4. packs are loaded synchronously by lang/loader.js in languages.json order from index.html.）
+ * 规则：
+ *   1. 键名固定使用简体中文原文，与 lang/zh_CN_language.js 完全一致、顺序一致；
+ *   2. 新增词条时先在 zh_CN_language.js 加键，再补齐 lang/ 下其余语言；
+ *   3. 只写纯文本，不要写 HTML 标签；含变量占位符的串原样保留变量名；
+ *   4. 语言包在 index.html 中由 lang/loader.js 按 languages.json 顺序同步加载。
  */
 
 (function () {
@@ -413,6 +413,28 @@
     "长任务": "長任務",
     "面数": "面數",
     "面板": "面板",
-    "页面": "頁面"
+    "页面": "頁面",
+    "下载": "下載",
+    "更新": "更新",
+    "网页版": "網頁版",
+    "反馈": "回饋",
+    "开源": "開源",
+    "仓库": "倉庫",
+    "文档": "文件",
+    "教程": "教學",
+    "市场": "市集",
+    "全部": "全部",
+    "展开": "展開",
+    "收起": "收合",
+    "返回": "返回",
+    "打开": "開啟",
+    "清除": "清除",
+    "区块编辑器": "區塊編輯器",
+    "原版知识讲解专区": "原版知識講解專區",
+    "种子地图": "種子地圖",
+    "世界文本": "世界文字",
+    "开发工坊": "開發工坊",
+    "扩展文档": "擴充文件",
+    "朗读试听": "朗讀試聽",
 };
 })();
