@@ -1,7 +1,7 @@
 /* MC工具箱嵌入适配：并发取回上游脚本（失败重试），再按上游 index.html 的顺序执行。 (MC Toolbox embedding: fetch the upstream scripts in parallel (with retries), then execute them in the order of the upstream index.html.)
-   GitHub Pages edge nodes occasionally return 503 for a single static file, and one failed <script src> in order blanks the whole page,
-   so this fetches the text first and injects in order only once everything succeeded; any failure is reported clearly instead of half-loading.
-   When upstream adds or removes a src file, keep the FILES list below in sync. */
+   GitHub Pages 边缘节点偶尔对单个静态文件返回 503；顺序 <script src> 一旦失败整页就白，（GitHub Pages edge nodes occasionally return 503 for a single static file, and one failed <script src> in order blanks the whole page,）
+   这里改成先取文本、全部成功后再按顺序注入，任一文件失败会明确提示而不是半加载。（so this fetches the text first and injects in order only once everything succeeded; any failure is reported clearly instead of half-loading.）
+   上游新增/删除 src 文件时，同步维护下面的 FILES 列表。（When upstream adds or removes a src file, keep the FILES list below in sync.） */
 (function () {
   'use strict';
   var V = '2026.12.03-116';

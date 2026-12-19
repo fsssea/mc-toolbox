@@ -1,11 +1,11 @@
 /* 真·3D 方块预览。 (Real 3D block preview.)
  *
- * Design trade-off: no PNG at all; textures are generated in memory from block names (a 256x256 atlas,
- * 256 KB in total), so even a huge save cannot blow up memory with textures; the voxels themselves store only a
- * material id per cell (Uint8), so a 64x64x384 volume is only 1.5 MB.
+ * 设计取舍：不用任何 PNG，纹理全部在内存里按方块名字程序生成（256×256 图集，（* Design trade-off: no PNG at all; textures are generated in memory from block names (a 256x256 atlas,）
+ * 共 256 KB），所以存档再大也不会因为贴图把内存顶爆；体素本身只存每格的（* 256 KB in total), so even a huge save cannot blow up memory with textures; the voxels themselves store only a）
+ * 材质编号（Uint8），64×64×384 的体积也只有 1.5 MB。（* material id per cell (Uint8), so a 64x64x384 volume is only 1.5 MB.）
  *
- * Only visible faces are drawn (face culling), one draw call finishes the scene; lighting follows face direction,
- * and underground areas are brightened separately, so cutting into the ground reveals caves instead of a black mass.
+ * 只画露在外面的面（面剔除），一个 draw call 画完；光照按面的朝向算，（* Only visible faces are drawn (face culling), one draw call finishes the scene; lighting follows face direction,）
+ * 地下会被单独提亮，所以剖开地面能看清矿洞里的东西，而不是黑成一片。（* and underground areas are brightened separately, so cutting into the ground reveals caves instead of a black mass.）
  */
 (function (root) {
   'use strict';
@@ -25,9 +25,9 @@
   ];
 
   /* ---------- 没有材质包时的灰度模型 ---------- (---------- grey model without a resource pack ----------)
-   * Deliberately does not guess "what colour this block should be" -- names have no causal link to colour and guesses are only wrong.
-   * Without a resource pack everything is neutral grey, and terrain, caves and layers show through top/side/bottom lighting and height differences alone;
-   * with a resource pack real textures are used. The HUD states which mode is active. */
+   * 这里故意不去猜「这个方块应该是什么颜色」——名字和颜色没有因果关系，猜出来只会不准。（* Deliberately does not guess "what colour this block should be" -- names have no causal link to colour and guesses are only wrong.）
+   * 没载入材质包时统一画中性灰，只靠顶/侧/底的光照和高度差把地形、洞穴、层次显出来；（* Without a resource pack everything is neutral grey, and terrain, caves and layers show through top/side/bottom lighting and height differences alone;）
+   * 载入材质包后走真实贴图。HUD 上会写明当前是哪一种。（* with a resource pack real textures are used. The HUD states which mode is active.） */
   function hash(text) {
     let h = 2166136261;
     for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -101,7 +101,7 @@
   /* ---------- 渲染器 ---------- (---------- renderer ----------) */
   function create(canvas) {
     /* 低端机三连：不开抗锯齿（本来就是像素风）、不保留绘制缓冲（少一次整屏拷贝）、 (Low-end trio: no antialiasing (it is pixel art anyway), no preserved drawing buffer (saves a full-screen copy),)
-       Prefer the high-performance GPU. On machines like the Helio G25 those three save a sizable amount. */
+       优先高性能 GPU。这三项在 Helio G25 那种机器上能省下相当一截。（Prefer the high-performance GPU. On machines like the Helio G25 those three save a sizable amount.） */
     const opts = {
       antialias: false, alpha: false, preserveDrawingBuffer: false, stencil: true,
       depth: true, powerPreference: 'high-performance',
@@ -112,7 +112,7 @@
     if (!gl) throw new Error('这台设备的浏览器不支持 WebGL');
 
     /* 阴影资源放在 create 这一层，别塞进下面的对象字面量里 —— (shadow resources are created at the create() level, never stuffed into the object literal below --)
-       In strict mode a function declared inside a block is invisible outside it (which is what broke before) */
+       严格模式下块内的 function 声明外面看不见（之前就是栽在这上面）（In strict mode a function declared inside a block is invisible outside it (which is what broke before)） */
     let shadowSig = null, shadowSize = 1024;
     let shadowTex = null, shadowDepth = null, shadowFbo = null;
     let buildShadow = null;
@@ -176,9 +176,9 @@
 
 
     /* ================= 灵迹 LumenTrail 渲染引擎 ================= (================= LumenTrail render engine =================)
-     * Its own forward pipeline: sun/moon following the time of day, sky gradient, directional shadow maps,
-     * sky occlusion, water ripples with Fresnel reflection, emissive blocks, distance fog, ACES tone mapping.
-     * The whole scene uses one atlas texture plus one shadow map and one procedural sky, which Android can handle. */
+     * 自己的前向渲染管线：太阳/月亮随时刻走、天空梯度、方向光阴影贴图、（* Its own forward pipeline: sun/moon following the time of day, sky gradient, directional shadow maps,）
+     * 天空光遮蔽、水面波纹与菲涅尔反射、自发光方块、距离雾、ACES 色调映射。（* sky occlusion, water ripples with Fresnel reflection, emissive blocks, distance fog, ACES tone mapping.）
+     * 全景只用图集一张贴图，阴影图和程序化天空各一套资源，安卓上也吃得消。（* The whole scene uses one atlas texture plus one shadow map and one procedural sky, which Android can handle.） */
     const FX_PRESETS = {
       off: { label: '原版（关闭）', on: false },
       vv: {
@@ -625,7 +625,7 @@
 
       /* 一天里的天色：白天 / 日出日落 / 夜 (Time of day: day / sunrise and sunset / night) */
       /* 安卓端：三个 dex 里的 classes3.dex 装着 LumenEngine（Java 写的光照计算）， (Android: classes3.dex among the three dex files holds LumenEngine (lighting computed in Java),)
-       * reached through the native bridge McExt.lumenLight for one frame's result. When unavailable it returns null and the JS implementation below is used. */
+       * 通过原生桥 McExt.lumenLight 拿一帧结果。拿不到就返回 null，走下面 JS 那份同规则实现。（* reached through the native bridge McExt.lumenLight for one frame's result. When unavailable it returns null and the JS implementation below is used.） */
       let javaCache = { key: '', val: null };
       /* 桌面端：主进程拿 lumen.jar 起个小进程算光，异步回来，先到先用 (Desktop: the main process starts a small lumen.jar process to compute lighting, asynchronously, first come first served) */
       let deskLight = { key: '', val: null };
@@ -673,7 +673,7 @@
         const jv = javaSun(p);
         if (jv) {
           /* Java 算的方向/光色/强度/天色直接拿来用； (The direction / light colour / intensity / sky colour computed in Java are used directly;)
-           * "taste" parameters imported from shaders (exposure, fog, water reflectance) stay local */
+           * 导入光影改过的曝光、雾、水面反射率这些「口味参数」还是本地的（* "taste" parameters imported from shaders (exposure, fog, water reflectance) stay local） */
           const presets = { vv: 0.95, rt: 1.18 };
           const base = presets[p.preset] || 0.95;
           const k = (p.sunPower != null ? p.sunPower : base) / base;
@@ -709,7 +709,7 @@
         const sunDay = [1.0, 0.97, 0.90], sunDusk = [1.0, 0.52, 0.22];
         const sunCol = mix3([0, 0, 0], sunDusk, sunDay, dayK);
         /* 黄昏时太阳已经落到地平线下，但地面不该直接黑掉： (At dusk the sun is below the horizon, but the ground should not go black immediately:)
-         * keep the light at a horizon-grazing angle so the warm long-shadow look appears */
+         * 把光抬到贴地平线的角度继续照，才有那种长影子的暖光（* keep the light at a horizon-grazing angle so the warm long-shadow look appears） */
         const twilight = nightK < 0.6;
         const gx = dir[0], gz = dir[2], gl = Math.hypot(gx, gz) || 1;
         const graze = [gx / gl * 0.998, 0.075, gz / gl * 0.998];
@@ -784,7 +784,7 @@
           const lightVP = multiply(lightProj, lightView);
 
           /* 阴影贴图只跟「太阳方向 + 体积范围」有关，跟镜头转不转没关系。 (The shadow map depends only on the sun direction and volume extent, not on whether the camera turns.)
-             Compute a signature and reuse the previous map when unchanged -- the biggest saving on low-end devices. */
+             算一个签名，没变就直接复用上一张 —— 低端机上这是最省的一刀。（Compute a signature and reuse the previous map when unchanged -- the biggest saving on low-end devices.） */
           let sig = '';
           for (let i = 0; i < 16; i++) sig += (Math.round(lightVP[i] * 1000) / 1000) + ',';
           sig += '|' + st.count + '|' + (st.yMin || 0) + '|' + (st.yMax || 0);
@@ -798,7 +798,7 @@
           gl.enable(gl.DEPTH_TEST);
           gl.useProgram(shadowProg);
           /* 阴影图要把所有朝向的面都画进去：之前只画背面，太阳照到的那一面被剔掉， (The shadow map must include faces of every orientation: it used to draw back faces only, culling the sunlit side,)
-             with a lower face everywhere in that depth map the whole ground counted as lit and cast no shadow at all */
+             深度全是更低的面，结果整块地判成“有光”，一点影子都没有（with a lower face everywhere in that depth map the whole ground counted as lit and cast no shadow at all） */
           gl.disable(gl.CULL_FACE);
           gl.enable(gl.POLYGON_OFFSET_FILL);
           gl.polygonOffset(1.6, 3.0);
@@ -1019,7 +1019,7 @@
     const bufCorner = gl.createBuffer();
     const bufFlag = gl.createBuffer();      /* 灵迹引擎用：0 普通 / 1 水面 / 2 自发光 (Used by the LumenTrail engine: 0 normal / 1 water / 2 emissive) */
     /* 单独一份「水面顶面」几何：倒影的模板遮罩只画这一小撮， (A separate "water top face" geometry: the reflection stencil mask draws only this small set,)
-       avoids pushing tens of thousands of faces through the vertex pipeline again */
+       不用把几万个面再走一遍顶点管线（avoids pushing tens of thousands of faces through the vertex pipeline again） */
     const bufWPos = gl.createBuffer();
     const bufWMeta = gl.createBuffer();
     const bufWCorner = gl.createBuffer();
@@ -1076,7 +1076,7 @@
       const bright = state.brightness;
 
       /* 名字编号 → 每个面各自的贴图编号 (Name id -> per-face texture id)
-       * With a resource pack use its real textures; fall back to procedural patterns only without one */
+       * 有材质包时用包里的真实贴图；没有才退回程序化花纹（* With a resource pack use its real textures; fall back to procedural patterns only without one） */
       const names = v.names || [''];
       const ext = state.external;
       const tileByFace = new Uint16Array(names.length * 6);
@@ -1192,8 +1192,8 @@
       const perf = state.perf || {};
       const dpr = Math.min(perf.prCap || 2, root.devicePixelRatio || 1);
       /* 分辨率缩放：画小图再让浏览器拉大，跟游戏里的“分辨率 / 放大方式”是一回事。 (Resolution scaling: draw small and let the browser stretch it, the same idea as in-game "resolution / upscaling".)
-         With lighting on the engine's own resolution is used (the frame monitor adjusts it); with lighting off, the tier's resolution --
-         so adaptive quality works with lighting off too, instead of managing the frame rate only when lighting is on. */
+         开光影时用引擎自己的 res（帧率监测会调它），没开光影用档位给的 res ——（With lighting on the engine's own resolution is used (the frame monitor adjusts it); with lighting off, the tier's resolution --）
+         这样关掉光影也能自适应，不再只有开着光影才管帧率。（so adaptive quality works with lighting off too, instead of managing the frame rate only when lighting is on.） */
       const eng = state.engine;
       const rs = Math.max(0.34, Math.min(1,
         (eng && eng.on && eng.res != null) ? eng.res : (perf.res != null ? perf.res : 1)));

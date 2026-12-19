@@ -1,11 +1,11 @@
 /* ================================================================
- * pipeline.js -- main flow (DOM- and zip-free, testable in Node)
+ *  pipeline.js —— 主流程（与 DOM / zip 无关，可在 Node 中测试）（* pipeline.js -- main flow (DOM- and zip-free, testable in Node)）
  *
- * fs interface:
- * list()                -> every file path (directories excluded)
+ *  fs 接口：（* fs interface:）
+ *    list()                → 所有文件路径（不含目录）（* list()                -> every file path (directories excluded)）
  *    readText(path)        → Promise<string>
  *    writeText(path, text)
- * move(from, to)        (only used when the pack at the root has to be moved into a subfolder)
+ *    move(from, to)        （仅在需要把根目录的包挪进子文件夹时使用）（* move(from, to)        (only used when the pack at the root has to be moved into a subfolder)）
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -1904,8 +1904,8 @@
 
 
     /**
-     * The add-on "needs human translation" editing session: structure entries go to the structure session, in-file entries (F|index)
-     * are written back on download per file type: JSON by value replacement, scripts by string literal, other text by substring
+     * 附加包的“需人工翻译”编辑会话：结构条目交给结构会话；文件里的条目（F|序号）（* The add-on "needs human translation" editing session: structure entries go to the structure session, in-file entries (F|index)）
+     * 在下载时按文件类型写回：JSON 按值替换、脚本按字符串字面量替换、其他文本按子串替换。（* are written back on download per file type: JSON by value replacement, scripts by string literal, other text by substring）
      */
     function makeAddonManualSession(list, structureSession) {
         const fileItems = list.filter(u => u.refs[0] && u.refs[0].startsWith('F|'));

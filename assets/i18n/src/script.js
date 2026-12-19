@@ -1,14 +1,14 @@
 /* ================================================================
- * script.js -- AST-based (acorn) text extraction from scripts
+ *  script.js —— 基于 AST（acorn）的脚本文本提取（* script.js -- AST-based (acorn) text extraction from scripts）
  *
- * Two-tier strategy:
- * 1) Static rewrite: arguments of display APIs (form.title/button/..., sendMessage,
- * setActionBar, setTitle, runCommand, ...) that are literals / template strings /
- * string concatenations / ternaries are rewritten into RawMessage (with the with argument).
- * 2) Runtime mapping: when the argument is a variable, object property, function result or anything not statically known,
- * wrap it with the injected runtime __i18n.M(x). Every "player-looking" string in the file
- * (including template / concatenated sentences) is registered in the mapping table, so the runtime can look up the key by source
- * and convert it into a RawMessage. The underlying data stays a string, so comparisons and concatenation keep working.
+ *  两层策略：（* Two-tier strategy:）
+ *  1) 静态改写：显示类 API 的参数（form.title/button/…、sendMessage、（* 1) Static rewrite: arguments of display APIs (form.title/button/..., sendMessage,）
+ *     setActionBar、setTitle、runCommand…）如果是字面量 / 模板字符串 /（* setActionBar, setTitle, runCommand, ...) that are literals / template strings /）
+ *     字符串拼接 / 三元表达式，直接改写成 RawMessage（带 with 参数）。（* string concatenations / ternaries are rewritten into RawMessage (with the with argument).）
+ *  2) 运行时映射：参数是变量、对象属性、函数返回值等无法静态确定的值时，（* 2) Runtime mapping: when the argument is a variable, object property, function result or anything not statically known,）
+ *     用注入的小运行时 __i18n.M(x) 包一层。文件中所有“像玩家文本”的字符串（* wrap it with the injected runtime __i18n.M(x). Every "player-looking" string in the file）
+ *     （包括模板/拼接形成的句式）都登记到映射表里，运行时按原文查到键，（* (including template / concatenated sentences) is registered in the mapping table, so the runtime can look up the key by source）
+ *     再转换成 RawMessage。原数据仍是字符串，比较/拼接逻辑不受影响。（* and convert it into a RawMessage. The underlying data stays a string, so comparisons and concatenation keep working.）
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -179,8 +179,8 @@
     }
 
     /**
-     * Split a template literal / string concatenation into [{lit} | {expr}] pieces.
-     * Leading consecutive non-string operands of a concatenation chain (possibly numeric addition) are treated as one expression.
+     * 把模板字符串 / 字符串拼接拆成 [{lit} | {expr}] 片段。（* Split a template literal / string concatenation into [{lit} | {expr}] pieces.）
+     * 拼接链左侧连续的非字符串操作数（可能是数值加法）作为一个整体表达式。（* Leading consecutive non-string operands of a concatenation chain (possibly numeric addition) are treated as one expression.）
      */
     function flattenConcat(node) {
         if (node.type === 'TemplateLiteral') {
@@ -222,9 +222,9 @@
     }
 
     /**
-     * `${n}%`: the percent sign sits right after the interpolation. Written into a parameterised lang it would become %%, but custom forms render both percent signs.
-     * Keep this single % inside the argument (it lands in the placeholder for runtime matching, and is appended after the expression for static rewrites) so the translation no longer contains %%.
-     * Entries the author already wrote as %% (escaped up front) are left alone.
+     * `${n}%`：百分号紧挨着插值。写进带参数的 lang 后要变成 %%，自定义表单却会把两个百分号都画出来。（* `${n}%`: the percent sign sits right after the interpolation. Written into a parameterised lang it would become %%, but custom forms render both percent signs.）
+     * 把这一个 % 留在参数里（运行时匹配时它落在占位符里，静态改写时拼到表达式后面），译文里不再出现 %%。（* Keep this single % inside the argument (it lands in the placeholder for runtime matching, and is appended after the expression for static rewrites) so the translation no longer contains %%.）
+     * 作者已经写成 %% 的（本来就转义过）不动。（* Entries the author already wrote as %% (escaped up front) are left alone.）
      */
     function absorbLiteralPercent(parts) {
         const out = [];
@@ -261,7 +261,7 @@
 
     /* * 片段 → lang 值（动态部分为 %1$s …） (* Pieces -> lang value (dynamic parts become %1$s ...)) */
     /**
-     * Vanilla ID (or legacy spelling) -> the game's built-in translation key; English must match the given text (renamed entries are not replaced)
+     * 原版 ID（或旧式写法）→ 游戏自带翻译键；英文必须和给定文字一致（作者改过名的不替换）（* Vanilla ID (or legacy spelling) -> the game's built-in translation key; English must match the given text (renamed entries are not replaced)）
      * @param {'item'|'block'|'entity'} kind
      */
     let vanillaByValue = null;
@@ -416,8 +416,8 @@
     }
 
     /**
-     * Turn a simple pattern regex back into a sentence: /^(.+) is my only one\.$/ -> { parts: [{g:1}, {lit:" is my only one."}] }
-     * Accept only: plain text, escaped punctuation, non-nested capture groups; any other syntax (optional groups, alternation, character classes, ...) returns null
+     * 把简单的句式正则还原成句子：/^(.+) is my only one\.$/ → { parts: [{g:1}, {lit:" is my only one."}] }（* Turn a simple pattern regex back into a sentence: /^(.+) is my only one\.$/ -> { parts: [{g:1}, {lit:" is my only one."}] }）
+     * 只接受：普通文字、转义的标点、不嵌套的捕获组；其它语法（可选、分支、字符类…）返回 null（* Accept only: plain text, escaped punctuation, non-nested capture groups; any other syntax (optional groups, alternation, character classes, ...) returns null）
      */
     function regexToSentence(pattern) {
         let p = pattern;
@@ -492,9 +492,9 @@
     }
 
     /**
-     * Find the language tables inside the script.
-     * @param fieldMode { mode: 'auto'|'off'|'manual', map: Map(field name -> language) }
-     * @returns { groups: [Map(language -> string node)], notes: [string] }
+     * 找出脚本里的多语言表。（* Find the language tables inside the script.）
+     * @param fieldMode { mode: 'auto'|'off'|'manual', map: Map(字段名 → 语言) }（* @param fieldMode { mode: 'auto'|'off'|'manual', map: Map(field name -> language) }）
+     * @returns { groups: [Map(语言 → 字符串节点)], notes: [string] }（* @returns { groups: [Map(language -> string node)], notes: [string] }）
      */
     function collectTranslationGroups(ast, fieldMode) {
         const groups = [];
@@ -895,8 +895,8 @@
     }
 
     /**
-     * Conservative test that "the receiver is definitely a native ActionFormData": the constructor's local name comes from @minecraft/server-ui and the whole file has only this one binding;
-     * every binding of the receiver variable is a plain declaration and every initialiser/assignment is new ActionFormData(...) (chained calls allowed). No scope reasoning; anything uncertain returns false.
+     * 保守判定 "接收者确定是原生 ActionFormData"：构造器本地名来自 @minecraft/server-ui 且全文件只有这一个绑定；（* Conservative test that "the receiver is definitely a native ActionFormData": the constructor's local name comes from @minecraft/server-ui and the whole file has only this one binding;）
+     * 接收者变量的每个绑定都是普通声明、每个初值/赋值都是 new ActionFormData(...)（链式亦可）。不做作用域推理，任何不确定都返回 false。（* every binding of the receiver variable is a plain declaration and every initialiser/assignment is new ActionFormData(...) (chained calls allowed). No scope reasoning; anything uncertain returns false.）
      */
     function actionFormChecker(ast) {
   let actionInfo = null;
@@ -958,12 +958,12 @@
     }
 
     /**
-     * Cross-file pre-scan: how often the whole routing-marker title ("ACHV§l Progress") appears in all scripts as "the first argument of title()" and as "anywhere else".
-     * Splitting the marker is allowed only when every script uses it exclusively as a title() argument; otherwise the whole text shares one key and splitting would change the display elsewhere.
-     * The whole text is computed with the extractor's concatenation semantics (flattenConcat): "ACHV§l " + "Progress" also counts as another use of that text.
-     * Also record, per file basename, every static text appearing in .title(...) arguments: if the visible text after the marker (Progress) is also used by an ordinary title,
-     * the old key in that title series cannot be attributed by text alone.
-     * Returns { uses: Map(whole text -> { title, other }), titleTexts: Map(file basename -> Set(text)) }.
+     * 跨文件预扫描：路由标记标题（"ACHV§l Progress"）的整段文字在所有脚本里分别以"title() 的第一个参数"和"其他位置"出现几次。（* Cross-file pre-scan: how often the whole routing-marker title ("ACHV§l Progress") appears in all scripts as "the first argument of title()" and as "anywhere else".）
+     * 只有它在所有脚本里都只出现在 title() 参数位置时才允许拆分标记；否则整段文字会和别处共用同一个键，拆分会改掉别处的显示。（* Splitting the marker is allowed only when every script uses it exclusively as a title() argument; otherwise the whole text shares one key and splitting would change the display elsewhere.）
+     * 整段文字按提取器同样的拼接语义（flattenConcat）计算："ACHV§l " + "Progress" 也是这段文字的一次"其他用法"。（* The whole text is computed with the extractor's concatenation semantics (flattenConcat): "ACHV§l " + "Progress" also counts as another use of that text.）
+     * 另外按文件基名记下所有 .title(…) 参数里出现的静态文字：标记后面的可见文字（Progress）如果也被普通标题使用，（* Also record, per file basename, every static text appearing in .title(...) arguments: if the visible text after the marker (Progress) is also used by an ordinary title,）
+     * 同一个 title 系列里的旧键就无法凭文字判断归属。（* the old key in that title series cannot be attributed by text alone.）
+     * 返回 { uses: Map(整段文字 → { title, other }), titleTexts: Map(文件基名 → Set(文字)) }。（* Returns { uses: Map(whole text -> { title, other }), titleTexts: Map(file basename -> Set(text)) }.）
      */
     function collectAchvTitles(infos) {
         const uses = new Map();
@@ -2393,20 +2393,20 @@
      * @param {object} opts { info, formSinksEnabled, collidingMethods:Set, runtimeKey, injectRuntime }
      */
     /**
-     * Cross-file pre-scan: when a function parameter is concatenated into displayed text (template literal),
-     * its default value and the string literals passed at every call site are player-visible text too,
-     * e.g. 'item' / 'block' in cancelEvent(source, player, e, sourceName = 'item').
-     * Returns Map(defining file -> [text...]); those are registered into the runtime mapping in that file.
+     * 跨文件预扫描：函数参数被拼进显示文本（模板字符串）时，（* Cross-file pre-scan: when a function parameter is concatenated into displayed text (template literal),）
+     * 它的默认值和各处调用传入的字符串字面量也是玩家可见的文字，（* its default value and the string literals passed at every call site are player-visible text too,）
+     * 如 cancelEvent(source, player, e, sourceName = 'item') 里的 'item' / 'block'。（* e.g. 'item' / 'block' in cancelEvent(source, player, e, sourceName = 'item').）
+     * 返回 Map(定义所在文件 → [文字…])，在该文件里登记到运行时映射。（* Returns Map(defining file -> [text...]); those are registered into the runtime mapping in that file.）
      */
     /**
-     * Fixed-width ASCII packet HUDs (PalCraft and friends): the script packs fields into a pure-ASCII string
-     * and resource-pack UIs slice it by character position. Non-ASCII characters get replaced and lengths truncated, and translation keys (rawtext) cannot be inserted,
-     * so text flowing into these fields cannot be localised.
-     * Detection:
-     * (1) functions that strip non-ASCII (a /[^\x20-\x7e]/ regex in the body) -> text in the arguments of calls to them;
-     * (2) a field-width table in the same file [['name', 20], ['hint', 28], ...] -> text in object property values keyed by those field names across all files
-     * (including text returned by functions of the same file called in the value).
-     * Returns Map(text -> Set(file))
+     * 固定长度 ASCII 数据包式 HUD（PalCraft 等）：脚本把各字段拼成一串纯 ASCII 字符，（* Fixed-width ASCII packet HUDs (PalCraft and friends): the script packs fields into a pure-ASCII string）
+     * 资源包界面按字符位置截取显示。非 ASCII 字符会被替换、长度被截断，翻译键（rawtext）也塞不进去，（* and resource-pack UIs slice it by character position. Non-ASCII characters get replaced and lengths truncated, and translation keys (rawtext) cannot be inserted,）
+     * 所以流进这些字段的文字无法本地化。（* so text flowing into these fields cannot be localised.）
+     * 识别：（* Detection:）
+     *   ① 去掉非 ASCII 的函数（函数体里有 /[^\x20-\x7e]/ 这类正则）→ 调用它时参数里的文字；（* (1) functions that strip non-ASCII (a /[^\x20-\x7e]/ regex in the body) -> text in the arguments of calls to them;）
+     *   ② 和这类函数在同一文件的字段宽度表 [['name', 20], ['hint', 28], …] → 所有文件里以这些字段名为键的对象属性值里的文字（* (2) a field-width table in the same file [['name', 20], ['hint', 28], ...] -> text in object property values keyed by those field names across all files）
+     *      （值里调用了同文件函数的，连同那个函数 return 的文字）。（* (including text returned by functions of the same file called in the value).）
+     * 返回 Map(文字 → Set(文件))（* Returns Map(text -> Set(file))）
      */
     function collectAsciiPacketTexts(infos) {
         const out = new Map();
@@ -2533,10 +2533,10 @@
     }
 
     /**
-     * Cross-file language dictionaries: scripts named after languages in one directory (en.js / es.js / ru.js / uk.js / zh_cn.js...),
-     * each exporting one large object (same key paths, different languages). Every language of a path shares one translation key:
-     * the source goes into the source-language lang in English, other languages into their own lang; at runtime any language maps to this key.
-     * Returns Map(file -> { exact, patterns, nodes }), registered by processScript.
+     * 跨文件的语言字典：同一目录下按语言命名的脚本（en.js / es.js / ru.js / uk.js / zh_cn.js…），（* Cross-file language dictionaries: scripts named after languages in one directory (en.js / es.js / ru.js / uk.js / zh_cn.js...),）
+     * 各自导出一个大对象（同样的键路径，不同语言的文字）。同一路径的各语言版本共用一个翻译键：（* each exporting one large object (same key paths, different languages). Every language of a path shares one translation key:）
+     * 原文用英文写进源语言 lang，其他语言写进对应 lang；运行时任何一种语言的文字都对应到这个键。（* the source goes into the source-language lang in English, other languages into their own lang; at runtime any language maps to this key.）
+     * 返回 Map(文件 → { exact, patterns, nodes })，由 processScript 登记。（* Returns Map(file -> { exact, patterns, nodes }), registered by processScript.）
      */
     function collectCrossFileDicts(infos, ctx) {
         const out = new Map();
@@ -3354,8 +3354,8 @@
             return /[@%][A-Za-z_][\w:-]*\.[\w:-]/.test(t) && !/[A-Za-z]{2,}/.test(rest);
         };
         /**
-         * A variable interpolated into the display whose value comes from a same-named property of a set of objects ({ slot: 'head' }, { slot: 'ring' } ... -> `Slot: ${slot}`):
-         * these IDs are shown to players verbatim, so register them as translatable words (looked up only at display sites, so code that compares IDs is unaffected)
+         * 显示时插进去的变量，取值是文件里一组对象的同名属性（{ slot: 'head' }, { slot: 'ring' } … → `Slot: ${slot}`）：（* A variable interpolated into the display whose value comes from a same-named property of a set of objects ({ slot: 'head' }, { slot: 'ring' } ... -> `Slot: ${slot}`):）
+         * 这些 ID 会原样显示给玩家，登记成可翻译的词（只在显示处查表，不影响拿 ID 做判断的代码）（* these IDs are shown to players verbatim, so register them as translatable words (looked up only at display sites, so code that compares IDs is unaffected)）
          */
         let propVals = null;
         const ID_PROP_SKIP = /^(id|ids|type|typeid|identifier|tag|tags|key|keys|icon|texture|sound|event|item|block|entity|path|file|namespace|component|permutation|state|states)$/i;
@@ -3450,9 +3450,9 @@
         }
 
         /**
-         * Data sent to custom UIs ("Hp:${hp}HpImage:${img}..."): the UI decides by prefix and slices by character position,
-         * so translating or converting to rawtext makes it read the wrong values -> keep as-is
-         * Test: the title / action-bar UI slices text, or the start is a prefix the UI keys on; and the literal parts are "label:" style with no complete sentences
+         * 发给自定义界面的数据（"Hp:${hp}HpImage:${img}…"）：界面按前缀判断、按字符位置截取，（* Data sent to custom UIs ("Hp:${hp}HpImage:${img}..."): the UI decides by prefix and slices by character position,）
+         * 翻译或换成 rawtext 都会让界面读错 → 原样保留（* so translating or converting to rawtext makes it read the wrong values -> keep as-is）
+         * 判断：标题 / 动作栏的界面会截取文字，或开头是界面用来判断的前缀；并且字面部分都是“标签:”这类，没有成句的文字（* Test: the title / action-bar UI slices text, or the start is a prefix the UI keys on; and the literal parts are "label:" style with no complete sentences）
          */
         function isUiData(parts, hint) {
             const lits = parts.filter(p => 'lit' in p).map(p => NS.stripFormatting(p.lit));
@@ -3466,8 +3466,8 @@
         }
 
         /**
-         * ACHV§l Progress (the resource-pack UI routes to the advancement form by ACHV in the title): ACHV and the following format codes stay as untranslatable {"text"} nodes
-         * and only the visible text goes to a language key. Returns false whenever a condition fails, so the caller takes the legacy path.
+         * ACHV§l Progress（资源包界面靠标题里的 ACHV 路由到成就表单）：ACHV 和后面的格式码留成不可译的 {"text"} 节点，（* ACHV§l Progress (the resource-pack UI routes to the advancement form by ACHV in the title): ACHV and the following format codes stay as untranslatable {"text"} nodes）
+         * 只把可见文字交给语言键。条件不满足一律返回 false，由调用方按旧路径处理。（* and only the visible text goes to a language key. Returns false whenever a condition fails, so the caller takes the legacy path.）
          */
         function achvSplit(e) {
             if (!isStr(e) || !opts.achvTitles) return false;
@@ -5097,8 +5097,8 @@ const ${RT}_wantedUp = (p, level, reason) => {
     }
 
     /**
-     * Already converted script: swap the injected runtime for the current version (fixing old runtime bugs) and leave registered text and rewritten code alone.
-     * Returns the new content; null when the script was never converted or is already current.
+     * 已转换脚本：把注入的运行时换成当前版本（修复旧运行时的问题），登记的文字和改写过的代码不动。（* Already converted script: swap the injected runtime for the current version (fixing old runtime bugs) and leave registered text and rewritten code alone.）
+     * 返回新内容；不是转换过的脚本或已是最新时返回 null。（* Returns the new content; null when the script was never converted or is already current.）
      */
     function upgradeRuntime(txt) {
         const START = '// ---- i18n runtime (auto-generated) ----\n';
@@ -5692,11 +5692,11 @@ ${btaReadLocale}
     NS.langHintFromFile = langHintFromFile;
     NS.collectTranslationGroups = collectTranslationGroups;
     /**
-     * After an entity rename, places in the script that identify entities by name follow the new name:
-     * e.nameTag === "old" / switch (e.nameTag) { case "old": } / e.nameTag.includes("old")
-     * getEntities({ name: "old", excludeNames: ["old"] })
-     * and @e[name=old] inside commands in strings
-     * Same-content strings elsewhere (tooltips and so on) are left alone.
+     * 实体改名后，脚本里按名字判断实体的地方同步改成新名：（* After an entity rename, places in the script that identify entities by name follow the new name:）
+     *   e.nameTag === "旧名" / switch (e.nameTag) { case "旧名": } / e.nameTag.includes("旧名")（* e.nameTag === "old" / switch (e.nameTag) { case "old": } / e.nameTag.includes("old")）
+     *   getEntities({ name: "旧名", excludeNames: ["旧名"] })（* getEntities({ name: "old", excludeNames: ["old"] })）
+     *   以及字符串里命令的 @e[name=旧名]（* and @e[name=old] inside commands in strings）
+     * 别处同样内容的字符串（提示文字等）不动。（* Same-content strings elsewhere (tooltips and so on) are left alone.）
      * @returns {{ text: string, n: number }}
      */
     function renameNameRefsInScript(src, renames) {
@@ -5757,10 +5757,10 @@ ${btaReadLocale}
     NS.renameNameRefsInScript = renameNameRefsInScript;
     NS.processScript = processScript;
     /**
-     * The author's own "return plain text in the player's language" helper: things like localizeText(player, text).
-     * The body reads player.clientSystemInfo (or calls such a function), takes at least two arguments and returns a value.
-     * It only knows the languages the author added; wrap call sites in BL(player, ...) so other languages use the translations written at conversion time.
-     * @returns {Set<string>} function names
+     * 包作者自己的“按玩家语言返回纯文字”函数：localizeText(player, text) 这类。（* The author's own "return plain text in the player's language" helper: things like localizeText(player, text).）
+     * 函数体里读 player.clientSystemInfo（或调用了这样的函数）、至少两个参数、有返回值。（* The body reads player.clientSystemInfo (or calls such a function), takes at least two arguments and returns a value.）
+     * 它只认作者加过的几种语言；调用处外面再套 BL(player, …)，其他语言按转换时写入的译文换掉。（* It only knows the languages the author added; wrap call sites in BL(player, ...) so other languages use the translations written at conversion time.）
+     * @returns {Set<string>} 函数名（* @returns {Set<string>} function names）
      */
     function collectLocalizers(infos) {
         const fns = [];   // { name, node, aware, calls:Set }

@@ -1,19 +1,19 @@
 /* 官方示例资源包（在线补图） (Official sample resource pack (online gap filling))
  *
- * Why this exists:
- * On real devices, install packages after 1.26 seal textures in .brarchive and pack structures differ by channel,
- * so unpacking locally sometimes yields only tens of scattered images -- names do not match and the 3D preview is left with substitute colours.
- * Users should not have to fight with unpacking: Mojang publishes an official sample resource pack
- * (bedrock-samples / resource_pack) containing block textures, terrain_texture.json and blocks.json,
- * so the right image can be fetched by name.
+ * 为什么要有这个：（* Why this exists:）
+ *   真机上的安装包 1.26 之后把贴图封进 .brarchive，各家渠道的包结构还不一样，（* On real devices, install packages after 1.26 seal textures in .brarchive and pack structures differ by channel,）
+ *   本机拆包偶尔只能捞到几十张零碎图 —— 方块名对不上，3D 预览就只剩替代色。（* so unpacking locally sometimes yields only tens of scattered images -- names do not match and the 3D preview is left with substitute colours.）
+ *   这时候不该让用户去折腾解包：Mojang 自己在公开仓库里放了一份官方示例资源包（* Users should not have to fight with unpacking: Mojang publishes an official sample resource pack）
+ *   （bedrock-samples / resource_pack），方块贴图、terrain_texture.json、blocks.json（* (bedrock-samples / resource_pack) containing block textures, terrain_texture.json and blocks.json,）
+ *   全都在，可以直接按名字取那一张。（* so the right image can be fetched by name.）
  *
- * Approach:
- * 1. fetch the three manifests first (terrain / blocks / flipbook), a few tens of KB, once;
- * 2. register every texture mentioned in them as a lazy "download on demand" entry;
- * 3. fetch a 16x16 image only when the 3D preview actually uses that block, and store it for next time.
- * -- one image per block, usually a few hundred bytes; dozens of blocks is a few tens of KB, no real data use.
+ * 做法：（* Approach:）
+ *   1. 先取三分清单（terrain / blocks / flipbook），几十 KB，一次就够；（* 1. fetch the three manifests first (terrain / blocks / flipbook), a few tens of KB, once;）
+ *   2. 把清单里出现的每张贴图登记成「按需下载」的懒加载项；（* 2. register every texture mentioned in them as a lazy "download on demand" entry;）
+ *   3. 只有 3D 预览真的用到某个方块时，才去下那一张 16×16 的小图，存起来下次直接用。（* 3. fetch a 16x16 image only when the 3D preview actually uses that block, and store it for next time.）
+ *   —— 一个方块一张图，通常几百字节，几十个方块也就几十 KB，不碰用户流量。（* -- one image per block, usually a few hundred bytes; dozens of blocks is a few tens of KB, no real data use.）
  *
- * Offline or unreachable: return null quietly and let the caller keep using local packs, with no error and no frozen UI.
+ * 取不到网（离线）就安静地返回 null，让上层继续用本地包，不报错、不卡界面。（* Offline or unreachable: return null quietly and let the caller keep using local packs, with no error and no frozen UI.）
  */
 (function (root, factory) {
   const api = factory(root);
@@ -24,7 +24,7 @@
 
   /* 三个都能出图，谁快用谁；前面的被墙/超时就自动换下一个 (Any of the three can serve an image; the fastest wins, and a blocked or timed-out one is skipped automatically) */
   /* 国内能通的放前面：jsDelivr 的国内节点 → 加速代理 → 原始地址 → 其它 CDN。 (Reachable ones in China go first: jsDelivr's China node -> an acceleration proxy -> the original address -> other CDNs.)
-     Android adds a native HTTP layer (free of WebView CORS limits) and gives up only when both fail. */
+     安卓端再叠一层原生 HTTP（不受 WebView 跨域限制），两边都不通才认输。（Android adds a native HTTP layer (free of WebView CORS limits) and gives up only when both fail.） */
   const R = 'Mojang/bedrock-samples';
   const RAW = 'https://raw.githubusercontent.com/' + R + '/main/';
   const BASES = [
@@ -81,8 +81,8 @@
   }
 
   /* 一个相对路径，按 BASE 顺序试。 (A relative path, tried in BASE order.)
-     A 404 means the file really is absent -- stop at once instead of trying three sources and waiting ten-odd seconds;
-     only network or certificate errors move on to the next source. */
+     404 说明这个文件确实没有 —— 立刻停，别把三个源都试一遍白等十几秒；（A 404 means the file really is absent -- stop at once instead of trying three sources and waiting ten-odd seconds;）
+     只有网络/证书这类错误才换下一个源。（only network or certificate errors move on to the next source.） */
   /* 安卓原生桥的 HTTP：WebView 里 fetch 被跨域/系统策略掐掉时走这条 (HTTP through the Android native bridge: for when fetch is blocked by CORS or system policy in the WebView) */
   async function nativeGet(url, ms) {
     const ex = root.McExt;

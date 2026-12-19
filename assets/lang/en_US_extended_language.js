@@ -1,9 +1,9 @@
 /*!
- * MC Toolbox language pack · English deep-UI fallback (en_US_extended)
- * Version 1.2.9.1 · hand-written entries
+ * MC工具箱 语言包 · 英文深层界面兜底（en_US_extended）（* MC Toolbox language pack · English deep-UI fallback (en_US_extended)）
+ * 版本 1.2.9.1 · 手写词条（* Version 1.2.9.1 · hand-written entries）
  *
- * Purpose: form fields in older panels such as the maker and creative studio only have an English fallback today.
- * Same structure as *_language.js, with Simplified Chinese source keys.
+ * 用途：制作器、创作工坊等旧面板的表单字段目前只有英文兜底。（* Purpose: form fields in older panels such as the maker and creative studio only have an English fallback today.）
+ * 结构与 *_language.js 相同，键名为简体中文原文。（* Same structure as *_language.js, with Simplified Chinese source keys.）
  *   window.MCBE_LANG_EXTENDED["en_US"] = { ... };
  */
 (function () {

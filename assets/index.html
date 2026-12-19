@@ -11,9 +11,9 @@
 <!-- 功能开关防丢：必须最先加载，其它脚本读到的就是恢复后的值 (Feature-switch persistence: must load first so every other script reads the restored values)-->
 <script src="js/prefs.js?v=1.2.9.7b43"></script>
 <script>
-/*老系统兜底：安卓 8 那批机器如果 WebView 从没更新过（Chrome 70 以前）， (Legacy-system fallback: on Android 8 devices whose WebView was never updated (before Chrome 70),)
-   the ?? and ?. in the UI code make the whole page script fail to parse, leaving a white screen.
-   Probe in the crudest way first; if that fails, show one sentence explaining what to do. */
+/* 老系统兜底：安卓 8 那批机器如果 WebView 从没更新过（Chrome 70 以前），（legacy-system fallback: on Android 8 devices whose WebView was never updated, i.e. before Chrome 70）
+   界面代码里的 ?? 和 ?. 会让整页脚本直接语法报错、剩个白屏。（the ?? and ?. in the UI code make the whole page script fail to parse, leaving a white screen.）
+   这里用最老土的方式先探一下，探不到就显示一句话说清楚该怎么办。 */
 (function () {
   var ok = true;
   try { new Function('var a=null;return a ?? 1'); } catch (e) { ok = false; }

@@ -63,7 +63,7 @@
     function setStatus(text) { status.textContent = text; }
 
     /* Official names come from the vanilla tables in assets/lang/vanilla,
-       the same files the vanilla item table page lists. */
+       the same files the 原版物品表 page lists.（the same files the vanilla item table page lists.） */
     const Names = MCBE.BlockNames;
     function uiLocale() {
         try {

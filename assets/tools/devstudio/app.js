@@ -1,10 +1,10 @@
 /* ===================================================================
- * Extension studio (devstudio) -- build software inside the software
- * Two ways to work:
- * Visual: a column of action blocks executed top to bottom
- * Code only: write the function body directly, parameter ctx
- * Save -> click "load and restart" -> the app reopens with a new card in the tool centre
- * Data lives in localStorage: mct.dev.plugins.v1 (the same store as js/dev-kernel.js)
+ * 扩展工坊（devstudio）—— 在软件里造软件（* Extension studio (devstudio) -- build software inside the software）
+ * 两种玩法：（* Two ways to work:）
+ *   可视化：一列动作块，从上往下执行（* Visual: a column of action blocks executed top to bottom）
+ *   纯代码：直接写函数体，参数 ctx（* Code only: write the function body directly, parameter ctx）
+ * 保存 → 点「加载并重启」→ 整个 app 重开，工具中心里多出一张卡片（* Save -> click "load and restart" -> the app reopens with a new card in the tool centre）
+ * 数据存 localStorage：mct.dev.plugins.v1（和 js/dev-kernel.js 同一份）（* Data lives in localStorage: mct.dev.plugins.v1 (the same store as js/dev-kernel.js)）
  * =================================================================== */
 (function () {
   'use strict';

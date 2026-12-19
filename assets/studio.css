@@ -143,8 +143,8 @@
 }
 
 /*手机竖屏：节点面板改成顶部横向条，画布独占剩下的高度。 (Phone portrait: the node panel becomes a horizontal strip on top and the canvas takes the remaining height.)
-   A 128px panel plus a 1600px canvas used to push the canvas off-screen, leaving nodes out of sight,
-   which looked like the button did nothing. */
+   以前面板 128px + 画布 1600px 会把画布撑到屏幕外，节点落在看不见的地方，（A 128px panel plus a 1600px canvas used to push the canvas off-screen, leaving nodes out of sight,）
+   看起来就像“点按钮没反应”。（which looked like the button did nothing.） */
 @media (max-width: 560px) {
   .ms-visual-main { flex-direction: column; }
   .ms-vis-col { min-height: 0; }

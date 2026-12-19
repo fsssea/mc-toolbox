@@ -1,18 +1,18 @@
 /* 方块外表的「语法推导」引擎 (The "syntax inference" engine for block appearance)
  *
- * Goal: maintain no block list at all and write no per-block code.
+ * 目标：不维护任何一种「方块清单」，也不为某个方块单独写代码。（* Goal: maintain no block list at all and write no per-block code.）
  *
- * Four steps:
- * 1. split minecraft:xxx_yyy_zzz into tokens at _.
- * 2. look each token up in the lexicon: material words (stone / copper / wool ...) give the base colour and texture family,
- * modifiers (polished / cracked / waxed ...) change brightness and finish, colour words (red / light_blue ...)
- * change hue, and shape words (slab / stairs / fence ...) do not affect appearance and are ignored.
- * 3. combine "base colour + texture family + parameters" and hand it to the generic painter to draw 16x16 pixel by pixel.
- * 4. a name matching nothing falls back to a fixed hue derived from a hash of the name -- guaranteeing every block has
- * its own colour and never a black square or empty cell.
+ * 做法分四步：（* Four steps:）
+ *   1. 把 minecraft:xxx_yyy_zzz 按 _ 拆成词素（token）。（* 1. split minecraft:xxx_yyy_zzz into tokens at _.）
+ *   2. 每类词素在词库里查一次：材质词（stone / copper / wool …）给基色和纹理族，（* 2. look each token up in the lexicon: material words (stone / copper / wool ...) give the base colour and texture family,）
+ *      修饰词（polished / cracked / waxed …）改亮度和质感，颜色词（red / light_blue …）（* modifiers (polished / cracked / waxed ...) change brightness and finish, colour words (red / light_blue ...)）
+ *      改色相，形状词（slab / stairs / fence …）不影响外表，直接忽略。（* change hue, and shape words (slab / stairs / fence ...) do not affect appearance and are ignored.）
+ *   3. 组合出「基色 + 纹理族 + 若干参数」，交给通用绘制器逐像素画 16×16。（* 3. combine "base colour + texture family + parameters" and hand it to the generic painter to draw 16x16 pixel by pixel.）
+ *   4. 一个词都没命中的名字，用名字哈希算出一个固定的色相兜底 —— 保证任何方块都有（* 4. a name matching nothing falls back to a fixed hue derived from a hash of the name -- guaranteeing every block has）
+ *      自己的颜色，永远不会出现黑块或空白格。（* its own colour and never a black square or empty cell.）
  *
- * So when an update adds blocks: most new names are built from old tokens (waxed_oxidized_cut_copper_grate),
- * matching automatically; a genuinely new token just takes the fallback and still gets colour and pattern, never "fails to render".
+ * 所以版本更新加新方块时：新名字大多由老词素拼成（waxed_oxidized_cut_copper_grate），（* So when an update adds blocks: most new names are built from old tokens (waxed_oxidized_cut_copper_grate),）
+ * 自动命中；真出现全新词素也只是走兜底，照样有颜色有花纹，不会「渲染不出来」。（* matching automatically; a genuinely new token just takes the fallback and still gets colour and pattern, never "fails to render".）
  */
 (function (root, factory) {
   const api = factory();
@@ -26,7 +26,7 @@
   /* ---------------- 词库 ---------------- (---------------- lexicon ----------------) */
 
   /* 材质词：基色 + 纹理族。这是「材质词汇表」，不是方块清单 —— (Material words: base colour plus texture family. This is a material vocabulary, not a block list --)
-   * any block name assembled from these words can be computed, including unreleased ones. */
+   * 任何由这些词拼出来的方块名都能算出来，包括还没发布的。（* any block name assembled from these words can be computed, including unreleased ones.） */
   const MATERIAL = {
     /* 岩石类 (Rock) */
     stone: [[128, 128, 132], 'grain'], cobblestone: [[120, 120, 124], 'grain'],

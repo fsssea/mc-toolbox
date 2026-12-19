@@ -1,8 +1,8 @@
 /* 武器与装备 · Java 版数据 (Weapons and equipment · Java data)
- * Fields: n name / en English / c category / dmg attack damage / spd attack speed / dur durability /
- * prot protection (armour points, with the total for all four pieces in brackets) / rep repair material / ench common enchantments /
- * src how to obtain / m notes
- * Values for Java 1.21; the four-piece durability order is always helmet/chestplate/leggings/boots.
+ * 字段：n 名称 / en 英文 / c 分类 / dmg 攻击伤害 / spd 攻击速度 / dur 耐久 /（* Fields: n name / en English / c category / dmg attack damage / spd attack speed / dur durability /）
+ *      prot 防护（盔甲值，括号里是四件合计）/ rep 修复材料 / ench 常用附魔 /（* prot protection (armour points, with the total for all four pieces in brackets) / rep repair material / ench common enchantments /）
+ *      src 怎么拿到 / m 讲解（* src how to obtain / m notes）
+ * 数值按 Java 版 1.21，四件套耐久顺序统一为 头盔/胸甲/护腿/靴子。（* Values for Java 1.21; the four-piece durability order is always helmet/chestplate/leggings/boots.）
  */
 window.MCT_GEAR_JAVA = [
 

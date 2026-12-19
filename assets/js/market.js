@@ -1,10 +1,10 @@
 /* MC工具箱 · 市场 (MC Toolbox · Market)
-   Online feature: pulls the current catalogue from catalog.json; every version shares one catalogue.
-   - entries below minApp are hidden; when maxApp is set, entries above it are hidden too
-   - failures fall into seven classes and the message names the real cause (offline / timeout / DNS / HTTP / parse / empty catalogue / nothing compatible)
-   - all free and downloaded directly; covers and screenshots are PNG, never drawn in code
-   - five-point score: editorial score plus local rating; higher scores rank earlier under Recommended
-   - UI copy in 33 languages, falling back to English (en_US) where missing */
+   联网功能：从 catalog.json 拉当前上架内容，所有版本共用同一份目录。（Online feature: pulls the current catalogue from catalog.json; every version shares one catalogue.）
+   - 低于 minApp 的条目不显示；maxApp 有值时高于它的也不显示（- entries below minApp are hidden; when maxApp is set, entries above it are hidden too）
+   - 失败分七类，文案按真实原因给出（无网络 / 超时 / DNS / HTTP / 解析 / 空目录 / 无兼容项）（- failures fall into seven classes and the message names the real cause (offline / timeout / DNS / HTTP / parse / empty catalogue / nothing compatible)）
+   - 全部免费，直接下载；封面与截图用 PNG，不用代码画（- all free and downloaded directly; covers and screenshots are PNG, never drawn in code）
+   - 五分制评分：编辑推荐分 + 本机评分，评分越高在「推荐」里越靠前（- five-point score: editorial score plus local rating; higher scores rank earlier under Recommended）
+   - 界面文案 33 种语言，缺哪种就退回英文（en_US）（- UI copy in 33 languages, falling back to English (en_US) where missing） */
 (function () {
   'use strict';
 

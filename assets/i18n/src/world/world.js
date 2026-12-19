@@ -1,19 +1,19 @@
 /* ================================================================
- * world/world.js -- world saves (.mcworld / .mctemplate) text extraction and editing
+ *  world/world.js —— 世界存档（.mcworld / .mctemplate）文本提取与编辑（* world/world.js -- world saves (.mcworld / .mctemplate) text extraction and editing）
  *
- * Translatable (converted to keys):
- * Signs / hanging signs, both sides   Text -> {"rawtext":[{"translate":...}]}
- * Command blocks / command-block minecarts      title / titleraw / tellraw
- * NPC                         name RawtextName, body InterativeText, button names, button commands
- * Record only (the game shows plain text; editable by hand in the NBT editor):
- * say / tell commands, container names, item names, item lore, written books, entity name tags
+ *  可翻译（改成翻译键）：（* Translatable (converted to keys):）
+ *    告示牌 / 悬挂告示牌 正反面   Text → {"rawtext":[{"translate":…}]}（* Signs / hanging signs, both sides   Text -> {"rawtext":[{"translate":...}]}）
+ *    命令方块 / 命令方块矿车      title / titleraw / tellraw（* Command blocks / command-block minecarts      title / titleraw / tellraw）
+ *    NPC                         名字 RawtextName、正文 InterativeText、按钮名、按钮命令（* NPC                         name RawtextName, body InterativeText, button names, button commands）
+ *  只能记录（游戏按纯文本显示，可在 NBT 编辑器里手动改）：（* Record only (the game shows plain text; editable by hand in the NBT editor):）
+ *    say / tell 命令、容器名、物品名、物品描述、成书、实体名字标签（* say / tell commands, container names, item names, item lore, written books, entity name tags）
  *
- * The flow has two steps:
- * openWorld()   read the save -> convert automatically (memory only) -> return a session for further manual edits
- * session.build() write everything back: one record appended to the live db journal + level.dat + a new resource pack
+ *  流程分两步：（* The flow has two steps:）
+ *    openWorld()   读取存档 → 自动转换（只改内存）→ 返回会话，可继续手动编辑（* openWorld()   read the save -> convert automatically (memory only) -> return a session for further manual edits）
+ *    session.build() 把所有改动写回：db 当前日志末尾追加一条记录 + level.dat + 新资源包（* session.build() write everything back: one record appended to the live db journal + level.dat + a new resource pack）
  *
- * Each record rec = { id, kind: 'block'|'actor'|'level', key, label, tags, dirty }
- * NBT path = [root tag index, child name | list index, ...], reference ref = `${rec.id}|${JSON.stringify(path)}`
+ *  每条记录 rec = { id, kind: 'block'|'actor'|'level', key, label, tags, dirty }（* Each record rec = { id, kind: 'block'|'actor'|'level', key, label, tags, dirty }）
+ *  NBT 位置 path = [根标签序号, 子名字 | 列表下标, …]，引用 ref = `${rec.id}|${JSON.stringify(path)}`（* NBT path = [root tag index, child name | list index, ...], reference ref = `${rec.id}|${JSON.stringify(path)}`）
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -340,9 +340,9 @@
     }
 
     /**
-     * Units to process in a record: [{ base: path, kind }]
-     * - Block entity / entity records: one per root tag (all block entities of a chunk live in one record)
-     * - Structures (.mcstructure or structures saved in a world): structure.entities[i], palette.default.block_position_data.<n>.block_entity_data
+     * 一条记录里需要处理的单元：[{ base: 路径, kind }]（* Units to process in a record: [{ base: path, kind }]）
+     *  - 方块实体 / 实体记录：每个根标签一个（一个区块的方块实体存在同一条记录里）（* - Block entity / entity records: one per root tag (all block entities of a chunk live in one record)）
+     *  - 结构（.mcstructure 或存档里保存的结构）：structure.entities[i]、palette.default.block_position_data.<n>.block_entity_data（* - Structures (.mcstructure or structures saved in a world): structure.entities[i], palette.default.block_position_data.<n>.block_entity_data）
      */
     function unitsOf(rec) {
         if (rec.kind === 'level') return [];
@@ -1151,7 +1151,7 @@
     }
 
     /**
-     * Structure files inside an add-on: extracted with the add-on's context (translations go into the add-on's resource pack)
+     * 附加包里的结构文件：用附加包的上下文提取（翻译写进附加包的资源包）（* Structure files inside an add-on: extracted with the add-on's context (translations go into the add-on's resource pack)）
      * @returns { bytes, changed }
      */
     function convertStructureBytes(bytes, file, ctx) {
@@ -1169,8 +1169,8 @@
     }
 
     /**
-     * Structure files inside an add-on: the edited session after conversion (needs-human-translation covers only structure entries)
-     * session.applyTo(fs) writes hand-edited structures back into the add-on
+     * 附加包里的结构文件：转换后的编辑会话（需人工翻译只含结构里的条目）（* Structure files inside an add-on: the edited session after conversion (needs-human-translation covers only structure entries)）
+     * session.applyTo(fs) 把手动修改过的结构写回附加包（* session.applyTo(fs) writes hand-edited structures back into the add-on）
      */
     function makeAddonStructureSession(ctx, opt = {}) {
         const records = ctx.structureRecords || [];

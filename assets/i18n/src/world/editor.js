@@ -1,8 +1,8 @@
 /* ================================================================
- * world/editor.js -- save-file NBT editor (UI)
- * Needs human translation: text the game cannot key, edited in place; the translation table can be exported / imported for bulk work
- * Search: find by key name or content, results editable in place
- * Browse: the full tree of block entities / entities / level.dat, rendered lazily on expand
+ *  world/editor.js —— 存档 NBT 编辑器（界面）（* world/editor.js -- save-file NBT editor (UI)）
+ *    需人工翻译：游戏不支持翻译键的文本，逐条原位修改；导出 / 导入翻译表批量处理（* Needs human translation: text the game cannot key, edited in place; the translation table can be exported / imported for bulk work）
+ *    搜索：按键名或内容查找，结果可直接编辑（* Search: find by key name or content, results editable in place）
+ *    浏览：方块实体 / 实体 / level.dat 的完整树，展开时才渲染（* Browse: the full tree of block entities / entities / level.dat, rendered lazily on expand）
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -29,7 +29,7 @@
     }
 
     /**
-     * Editable values: strings in a multi-line box, numbers in an input; committed on blur or Enter
+     * 可编辑的值：字符串用多行文本框，数字用输入框；失焦或回车提交（* Editable values: strings in a multi-line box, numbers in an input; committed on blur or Enter）
      */
     function valueEditor(session, ref, t, value, onChange, orig) {
         const isStr = t === T.STRING;

@@ -1,29 +1,29 @@
 /* 读 Bedrock 的 .brarchive 封装包（Mojang 从 1.21.x 起用来把资源包里的文件裹进一个二进制容器； (Read Bedrock's .brarchive containers (Mojang has wrapped resource-pack files in a binary container since 1.21.x;)
- * after 1.26.40 the vanilla resource pack shipped with the game largely switched to this format, textures included)
+ * 1.26.40 正式版之后游戏自带的原版资源包大量改用这个格式，贴图也在里面）（* after 1.26.40 the vanilla resource pack shipped with the game largely switched to this format, textures included)）
  *
- * Format:
- * 0        8   magic 7D 27 25 B1 A0 52 70 26
- * 8        4   entry count (little-endian)
- * 12       4   version (little-endian)
- * 16       SxN entry table, one record each:
- * 1 byte   name length
- * name (UTF-8, zero padding)
- * 4 bytes  data offset (relative to the data block start, little-endian)
- * 4 bytes  data length (little-endian)
- * 16+SxN   ...  data block, entry contents back to back
+ * 格式：（* Format:）
+ *   0        8   魔数 7D 27 25 B1 A0 52 70 26（* 0        8   magic 7D 27 25 B1 A0 52 70 26）
+ *   8        4   条目数（小端）（* 8        4   entry count (little-endian)）
+ *   12       4   版本（小端）（* 12       4   version (little-endian)）
+ *   16       S×N 条目表，每项一条：（* 16       SxN entry table, one record each:）
+ *                 1 字节  名称长度（* 1 byte   name length）
+ *                 名称（UTF-8，不足补 0）（* name (UTF-8, zero padding)）
+ *                 4 字节  数据偏移（相对数据块起点，小端）（* 4 bytes  data offset (relative to the data block start, little-endian)）
+ *                 4 字节  数据长度（小端）（* 4 bytes  data length (little-endian)）
+ *   16+S×N   ...  数据块，各条目内容首尾相接（* 16+SxN   ...  data block, entry contents back to back）
  *
- * This implementation adds several hardening measures instead of decoding against one assumption:
- * 1. the record size is not hard-coded -- 256 is common, but versions may use 128/192/320/512,
- * so candidate sizes are tried against hard conditions (names fit, offsets in range, data block large enough) and the first that passes wins;
- * 2. names are decoded as UTF-8, so Chinese or Russian pack names are not garbled;
- * 3. one broken offset/length only skips that entry, never invalidating the whole pack;
- * 4. entries with length 0 are inferred from the next offset (the file end for the last one);
- * 5. entry contents that are themselves containers (nested) are expanded again, up to three levels;
- * 6. parseIndex() is exposed separately: only the header and entry table, so a multi-hundred-MB pack can be listed without loading it all.
+ * 这里的实现做了几处加固，不再是"照着一个假设硬解"：（* This implementation adds several hardening measures instead of decoding against one assumption:）
+ *   1. 每项多少字节不写死 —— 256 是常见值，但版本不同可能是 128/192/320/512，（* 1. the record size is not hard-coded -- 256 is common, but versions may use 128/192/320/512,）
+ *      用"表内名字长度合法 + 偏移不越界 + 数据区装得下"几条硬条件去试，能过哪套用哪套；（* so candidate sizes are tried against hard conditions (names fit, offsets in range, data block large enough) and the first that passes wins;）
+ *   2. 名字按 UTF-8 解，中文/俄文包名不会变乱码；（* 2. names are decoded as UTF-8, so Chinese or Russian pack names are not garbled;）
+ *   3. 某个条目的偏移/长度坏掉只跳过它自己，不会让整个包作废；（* 3. one broken offset/length only skips that entry, never invalidating the whole pack;）
+ *   4. 长度字段写 0 的，用"下一条的偏移"（最后一条用文件末尾）反推；（* 4. entries with length 0 are inferred from the next offset (the file end for the last one);）
+ *   5. 条目内容本身就是封装包的（嵌套），会再展开一层，最多三层；（* 5. entry contents that are themselves containers (nested) are expanded again, up to three levels;）
+ *   6. 单独开放 parseIndex()：只要头和条目表，几百 MB 的包不必整个读进内存也能列清单。（* 6. parseIndex() is exposed separately: only the header and entry table, so a multi-hundred-MB pack can be listed without loading it all.）
  *
- * A wrapped resource pack usually looks like this:
- * __brarchive/textures.brarchive       -> unpacks to files under textures/...
- * __brarchive/__root__.brarchive       -> unpacks to files in the pack root
+ * 一个资源包被封装后通常长这样：（* A wrapped resource pack usually looks like this:）
+ *   __brarchive/textures.brarchive       → 解出来是 textures/... 下的文件（* __brarchive/textures.brarchive       -> unpacks to files under textures/...）
+ *   __brarchive/__root__.brarchive       → 解出来是包根目录的文件（* __brarchive/__root__.brarchive       -> unpacks to files in the pack root）
  */
 (function (root, factory) {
   const api = factory(root);
@@ -64,8 +64,8 @@
   }
 
   /* 按某套"每项 S 字节"去读条目表并打分。 (Read the entry table assuming a given "S bytes per entry" and score it.)
-   * "Use it if it parses" is not enough -- a wrong record size still yields a few plausible records, so every candidate is tried
-   * and the highest score wins (valid entry ratio, distinct offsets, whether lengths really read data). */
+   * 不能"能用就用"——错的每项尺寸也能凑出几条像样的记录，所以全部候选都试一遍，（* "Use it if it parses" is not enough -- a wrong record size still yields a few plausible records, so every candidate is tried）
+   * 谁的分最高用谁（有效条目比例、偏移是否互不相同、长度是否真读出东西）。（* and the highest score wins (valid entry ratio, distinct offsets, whether lengths really read data).） */
   function trySize(bytes, count, version, S, fileLen) {
     const tableStart = 16;
     const dataStart = tableStart + count * S;
@@ -158,10 +158,10 @@
   }
 
   /* 封装包本体 + 里面的条目名 → 这条在包里的完整路径。 (Container plus the entry name inside -> the full path of that entry in the pack.)
-   * The file name alone is not enough: inside the same textures.brarchive,
-   * blocks/stone.png      becomes vanilla/textures/blocks/stone.png
-   * terrain_texture.json  becomes vanilla/textures/terrain_texture.json
-   * while blocks.json inside blocks.brarchive only needs vanilla/blocks.json. */
+   * 不能只看文件名：同一个 textures.brarchive 里，（* The file name alone is not enough: inside the same textures.brarchive,）
+   *   blocks/stone.png      要拼成 vanilla/textures/blocks/stone.png（* blocks/stone.png      becomes vanilla/textures/blocks/stone.png）
+   *   terrain_texture.json  要拼成 vanilla/textures/terrain_texture.json（* terrain_texture.json  becomes vanilla/textures/terrain_texture.json）
+   * 而 blocks.brarchive 里的 blocks.json 只需要 vanilla/blocks.json。（* while blocks.json inside blocks.brarchive only needs vanilla/blocks.json.） */
   const ROOTNAMES = /^(root|__root__|main|all)$/i;
   const DIRNAMES = /^(textures|blocks|sounds|fonts|font|renderer|ui|texts|models|particles|animations|animation_controllers|entity|attachables|materials|shaders|splashes|lighting|fogs|items)$/i;
 
@@ -187,7 +187,7 @@
   }
 
   /* 把一个已经解开的 zip（Map<name, bytes>）里的封装包全部展开； (Expand every container inside an already unpacked zip (Map<name, bytes>);)
-   * nested containers expand again, up to MAX_DEPTH levels. */
+   * 嵌套封装再展开，最多 MAX_DEPTH 层。（* nested containers expand again, up to MAX_DEPTH levels.） */
   function expand(files) {
     const out = new Map();
     const stats = { archives: 0, entries: 0, failed: 0, nested: 0 };

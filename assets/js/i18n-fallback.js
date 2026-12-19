@@ -1,10 +1,10 @@
 /*!
- * MC Toolbox UI fallback translation (1.2.9.4)
- * Purpose: replace Chinese source text that the main dictionary does not cover, in the order "current language -> English -> verbatim".
- * · Only text nodes and title / placeholder / aria-label are handled; HTML structure is never touched;
- * · pre / code / textarea / script / style and [data-noi18n] regions are skipped;
- * · a MutationObserver keeps handling dynamically inserted panels, modals and toasts, so new UI is covered too;
- * · the Chinese UI (zh_CN) is left untouched.
+ * MC工具箱 界面兜底翻译（1.2.9.4）（* MC Toolbox UI fallback translation (1.2.9.4)）
+ * 作用：把没能被主程序词表覆盖的中文原文，按「当前语言 → 英文 → 原样」的顺序就地替换。（* Purpose: replace Chinese source text that the main dictionary does not cover, in the order "current language -> English -> verbatim".）
+ *   · 只处理纯文本节点与 title / placeholder / aria-label，不碰 HTML 结构；（* · Only text nodes and title / placeholder / aria-label are handled; HTML structure is never touched;）
+ *   · 跳过 pre / code / textarea / script / style 与 [data-noi18n] 区域；（* · pre / code / textarea / script / style and [data-noi18n] regions are skipped;）
+ *   · MutationObserver 持续接管动态插入的面板、弹窗、Toast，因此新加的界面也不会漏；（* · a MutationObserver keeps handling dynamically inserted panels, modals and toasts, so new UI is covered too;）
+ *   · 中文界面（zh_CN）不做任何替换，保持原文。（* · the Chinese UI (zh_CN) is left untouched.）
  */
 (function () {
   if (window.__mctI18nFallback) return;

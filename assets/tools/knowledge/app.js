@@ -1,6 +1,6 @@
 /* 原版知识讲解专区 · 主题驱动 (Vanilla knowledge zone · topic driven)
- * Topics: command knowledge / food, each with Java and Bedrock data sets, a version switch at the top and category filters.
- * Static data plus client-side search, no network. */
+ * 主题：指令知识 / 食物讲解，每个主题都有 Java 与基岩两套数据，顶部切版本，分类做筛选。（* Topics: command knowledge / food, each with Java and Bedrock data sets, a version switch at the top and category filters.）
+ * 纯静态数据 + 前端搜索，不联网。（* Static data plus client-side search, no network.） */
 (function () {
   'use strict';
   const $ = function (id) { return document.getElementById(id); };

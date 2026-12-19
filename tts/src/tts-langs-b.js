@@ -515,7 +515,7 @@
   }
 
   /* 方言朗读：粤语走粤拼字表，官话方言走「普通话拼音 → 调值/声韵规则」 (Dialect speech: Cantonese uses the Jyutping table, Mandarin dialects use pinyin -> tone values / initial-final rules)
-   * Off by default (MCTTS_DIA.get()==='none'), in which case the original Mandarin path is used unchanged. */
+   * 默认不启用（MCTTS_DIA.get()==='none'），此时完全走原来的普通话路径。（* Off by default (MCTTS_DIA.get()==='none'), in which case the original Mandarin path is used unchanged.） */
   function diaWord(w, DIA) {
     var id = DIA.get(), t = [], i, ch, code, py, tone, m, M, q, d, toks2;
     for (i = 0; i < w.length; i++) {

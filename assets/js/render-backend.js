@@ -1,19 +1,19 @@
 /* ===================================================================
- * render-backend.js -- 3D rendering backend (force OpenGL / force Vulkan)
+ * render-backend.js —— 3D 渲染后端（强制 OpenGL / 强制 Vulkan）（* render-backend.js -- 3D rendering backend (force OpenGL / force Vulkan)）
  * -------------------------------------------------------------------
- * In one line: the master switch behind the two developer options, with separate paths for Android and desktop.
+ * 一句话：开发者选项里那两个开关的"总闸"，安卓和桌面各走各的路。（* In one line: the master switch behind the two developer options, with separate paths for Android and desktop.）
  *
- * Android: the WebGL backend inside the WebView is decided by the system and cannot be changed from the page. So
- * "force" here means letting the 3D preview drop WebGL and go straight to native rendering:
- * gles   -> native EGL + OpenGL ES 3.0 (GlNative, drawn on a SurfaceView)
- * vulkan -> native Vulkan swapchain (the libmctbvk pipeline, falling back to gles when it cannot run)
- * Desktop: Electron's backend can be set through launch arguments, so a config file plus restart is used here:
+ *   安卓：WebView 里的 WebGL 后端是系统定的，网页改不了。所以这里的（* Android: the WebGL backend inside the WebView is decided by the system and cannot be changed from the page. So）
+ *        「强制」= 让 3D 预览丢掉 WebGL，直接走原生渲染器：（* "force" here means letting the 3D preview drop WebGL and go straight to native rendering:）
+ *          gles   → 原生 EGL + OpenGL ES 3.0（GlNative，SurfaceView 上屏）（* gles   -> native EGL + OpenGL ES 3.0 (GlNative, drawn on a SurfaceView)）
+ *          vulkan → 原生 Vulkan 交换链（libmctbvk 的渲染管线，走不通自动回 gles）（* vulkan -> native Vulkan swapchain (the libmctbvk pipeline, falling back to gles when it cannot run)）
+ *   桌面：Electron 的后端能在启动参数里定，所以这里写配置文件 + 重启：（* Desktop: Electron's backend can be set through launch arguments, so a config file plus restart is used here:）
  *          gl     → --use-angle=gl
  *          vulkan → --use-angle=vulkan
  *
- * Where it is stored:
- * Android localStorage 'mct3d.backend' (auto/gles/vulkan)
- * Desktop <userData>/render-backend.json (auto/gl/vulkan), read and written by the main process
+ * 存哪儿：（* Where it is stored:）
+ *   安卓 localStorage 'mct3d.backend'（auto/gles/vulkan）（* Android localStorage 'mct3d.backend' (auto/gles/vulkan)）
+ *   桌面 用户数据目录/render-backend.json（auto/gl/vulkan），由主进程读写（* Desktop <userData>/render-backend.json (auto/gl/vulkan), read and written by the main process）
  * =================================================================== */
 (function () {
   'use strict';
@@ -112,7 +112,7 @@
   }
 
   /* 主进程拿不到 glRenderer 时（有些启动方式 auxAttributes 是空的）， (When the main process cannot get glRenderer (auxAttributes is empty under some launch paths),)
-     open a WebGL context in the page and read the unmasked string -- that is always accurate */
+     直接在页面里开一个 WebGL 上下文读 unmasked 串 —— 这个一定准（open a WebGL context in the page and read the unmasked string -- that is always accurate） */
   function actualFromWebgl() {
     try {
       var cv = document.createElement('canvas');
@@ -165,12 +165,12 @@
   }
 
   /* ------------------------------------------------------------------
-   * native() -- the "native bridge" used by the 3D preview.
-   * The returned object has exactly the window.McExt shape (glVersion/glAttach/glMeshChunk...),
-   * so the call sites in the chunk viewer need no changes at all:
-   * Follow system / force OpenGL ES -> return McExt as-is (GlNative, EGL+GLES3)
-   * Force Vulkan            -> return a proxy that maps glXxx to vkXxx (VkNative + libmctbvk.so)
-   * When the native bridge is unavailable (desktop / web / .so not loaded) it returns null and the caller falls back to WebGL.
+   * native() —— 给 3D 预览用的「原生桥」。（* native() -- the "native bridge" used by the 3D preview.）
+   * 返回的对象形状跟 window.McExt 完全一样（glVersion/glAttach/glMeshChunk…），（* The returned object has exactly the window.McExt shape (glVersion/glAttach/glMeshChunk...),）
+   * 所以区块查看器里那套调用一行都不用改：（* so the call sites in the chunk viewer need no changes at all:）
+   *   跟随系统 / 强制 OpenGL ES → 原样返回 McExt（走 GlNative，EGL+GLES3）（* Follow system / force OpenGL ES -> return McExt as-is (GlNative, EGL+GLES3)）
+   *   强制 Vulkan            → 返回代理，glXxx 自动转成 vkXxx（走 VkNative + libmctbvk.so）（* Force Vulkan            -> return a proxy that maps glXxx to vkXxx (VkNative + libmctbvk.so)）
+   * 拿不到原生桥（桌面/网页/so 没加载）就返回 null，调用方自己回落 WebGL。（* When the native bridge is unavailable (desktop / web / .so not loaded) it returns null and the caller falls back to WebGL.）
    * ------------------------------------------------------------------ */
   var MAP = {
     glVersion: 'vkVersion',
@@ -195,7 +195,7 @@
         : function () { return '!这一端没有 ' + to; };
     });
     /* 自检：Vulkan 这边只探 instance/device（真上屏的交换链要等窗口建好才知道）， (Self-check: the Vulkan side only probes instance/device (the real swapchain is only known once the window exists),)
-       the shape matches GlNative.selfTest's JSON so the chunk viewer can reuse the same hint */
+       形状跟 GlNative.selfTest 的 JSON 对齐，好让区块查看器复用同一段提示（the shape matches GlNative.selfTest's JSON so the chunk viewer can reuse the same hint） */
     o.glSelfTest = function () {
       var j = {};
       try { j = JSON.parse(String(E.vkProbe())); } catch (e) { j = { ok: false, err: String(e) }; }
@@ -244,7 +244,7 @@
   }
 
   /* 桌面：启动后 8 秒自报一次平安（WebGL 能建就跑），主进程据此确认这次强制没翻车。 (Desktop: report once 8 seconds after startup (WebGL could be created if it runs), and the main process uses that to confirm the forced backend did not break)
-     nothing is reported when it cannot be created, and the next start falls back to following the system automatically. */
+     建不起来就不报 —— 下次启动自动退回跟随系统。（nothing is reported when it cannot be created, and the next start falls back to following the system automatically.） */
   function confirmAlive() {
     if (platform() !== 'desktop') return;
     var fired = false;
@@ -262,8 +262,8 @@
       } catch (e) { }
     }
     /* 只在 8 秒后报一次太晚了：升级完重启，用户可能几秒内就把窗口关掉， (Reporting only after 8 seconds is too late: after an upgrade restart the user may close the window within seconds,)
-       without that confirmation the main process decided on the next start that the forced backend had broken rendering and switched it off.
-       Now the page reports as soon as WebGL can be created and once more after 8 seconds. */
+       确认信号没发出去，主进程下次启动就误判成「强制后端把画面搞挂了」把开关关掉。（without that confirmation the main process decided on the next start that the forced backend had broken rendering and switched it off.）
+       现在页面一能建 WebGL 就先报一次，8 秒再兜一次。（Now the page reports as soon as WebGL can be created and once more after 8 seconds.） */
     function early() { setTimeout(function () { once('early'); }, 300); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', early);
     else early();

@@ -1,12 +1,12 @@
 /* MC工具箱 · 中国方言朗读数据（粤语粤拼单字表 + 简繁对照 + 官话方言调值） (MC Toolbox · Chinese dialect speech data (Cantonese Jyutping character table + simplified/traditional mapping + Mandarin dialect tone values))
  *
- * Sources (all open source):
- * - Jyutping character table: rime/rime-cantonese  jyut6ping3.chars.dict.yaml (CC BY 4.0)
- * - simplified/traditional mapping: BYVoid/OpenCC  STCharacters.txt (Apache-2.0)
- * Only the preferred reading per character is kept (highest weight), 26982 characters; 3293 more added for traditional variants.
+ * 数据来源（均为开源）：（* Sources (all open source):）
+ *   - 粤拼单字表：rime/rime-cantonese  jyut6ping3.chars.dict.yaml（CC BY 4.0）（* - Jyutping character table: rime/rime-cantonese  jyut6ping3.chars.dict.yaml (CC BY 4.0)）
+ *   - 简繁对照：  BYVoid/OpenCC       STCharacters.txt（Apache-2.0）（* - simplified/traditional mapping: BYVoid/OpenCC  STCharacters.txt (Apache-2.0)）
+ * 只保留每字的首选读音（权重最高者），共 26982 字；简繁补充 3293 条。（* Only the preferred reading per character is kept (highest weight), 26982 characters; 3293 more added for traditional variants.）
  *
- * This file holds only data and rules, no audio. Cantonese readings map syllable by syllable onto synthesiser phonemes,
- * tone values in the five-level system drive F0 directly, and the -p/-t/-k finals shorten duration.
+ * 本文件只有数据和规则，不含音频。粤语读音按粤拼逐音节映射到合成器音素，（* This file holds only data and rules, no audio. Cantonese readings map syllable by syllable onto synthesiser phonemes,）
+ * 声调用五度调值直接驱动基频，入声 -p/-t/-k 缩短时长。（* tone values in the five-level system drive F0 directly, and the -p/-t/-k finals shorten duration.）
  */
 (function (global) {
   'use strict';
@@ -191,7 +191,7 @@
   var yueMap = null, stMap = null;
 
   /*单字首选读音的修正：rime 表按字频权重选，会把「更新」读成 gang3、「三十三种」读成 cung4。 (Corrections to the preferred reading: the rime table ranks by character frequency and reads the word for update as gang3 and the word for thirty-three as cung4.)
-     Only the default readings of a few frequent characters change here; the rest still come from the table. */
+     这里只改几个高频字的默认读音，其余仍走字表。（Only the default readings of a few frequent characters change here; the rest still come from the table.） */
   var YUE_FIX = { 更: 'gaang1', 种: 'zung2' };
 
   /* 多音字词表：按词定音，最长匹配，覆盖日志/界面里最常见的词组 (Polyphone word list: readings decided per word with longest match, covering the most common phrases in logs and UI) */

@@ -1,8 +1,8 @@
 /* 把区块的子区块数据铺成一块可以直接喂给 WebGL 的体素网格。 (Lay out a chunk's subchunk data as a voxel mesh that can be fed straight to WebGL.)
  *
- * Why no images: a 64x64x384 block volume is 1.57 million cells, and a PNG per cell would blow up both
- * memory and video memory. Only the id of "which block is in this cell" is stored (Uint8), with textures from
- * a procedurally generated 16x16 pattern atlas (256 KB for the set), so even fully zoomed in each block keeps its own pattern.
+ * 为什么不用图片：一个 64×64×384 的方块体积是 157 万格，如果每格贴一张 PNG，（* Why no images: a 64x64x384 block volume is 1.57 million cells, and a PNG per cell would blow up both）
+ * 内存和显存都会爆。这里只存「每格是哪种方块」的编号（Uint8），纹理用程序（* memory and video memory. Only the id of "which block is in this cell" is stored (Uint8), with textures from）
+ * 生成的 16×16 图案图集（256 KB 一整套），放大到极限也能看到方块自己的花纹。（* a procedurally generated 16x16 pattern atlas (256 KB for the set), so even fully zoomed in each block keeps its own pattern.）
  */
 (function (root, factory) {
     const deps = (typeof module === 'object' && module.exports)
@@ -80,8 +80,8 @@
 
     /* sections: open.js 给的 Map('dim:x:z' -> {parts: Map(sub -> bytes)}) (sections: the Map('dim:x:z' -> {parts: Map(sub -> bytes)}) from open.js)
      * opt: { cx, cz, nx, nz, yMin, yMax, dim }
-     * Returns { w, h, d, yMin, yMax, data, names }, where 0 in data means air and
-     * the rest are indices into names (the renderer then picks the texture per face) */
+     * 返回 { w, h, d, yMin, yMax, data, names }，data 里 0 表示空气，（* Returns { w, h, d, yMin, yMax, data, names }, where 0 in data means air and）
+     * 其余是 names 的下标（渲染器再按「面」去挑对应的贴图）（* the rest are indices into names (the renderer then picks the texture per face)） */
     function build(sections, opt) {
         const dim = opt.dim || 0;
         const nx = opt.nx, nz = opt.nz;

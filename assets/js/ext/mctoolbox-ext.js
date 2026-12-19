@@ -1,7 +1,7 @@
 /* MC工具箱 经典版 · .mctoolbox 扩展运行时 (MC Toolbox classic · .mctoolbox extension runtime)
- * Composition: manifest check -> pack reading (.mctoolbox is a ZIP) -> Lua sandbox -> permission-scoped API -> extension centre UI
- * Constraint: the Lua side has no io / os / require / loadfile / dofile; extensions can only act through the mc.* API
- * and only on packs the user hands over (virtual saves); system files are never reachable.
+ * 组成：清单校验 → 包读取（.mctoolbox 即 ZIP）→ Lua 沙箱 → 权限受控 API → 扩展中心界面（* Composition: manifest check -> pack reading (.mctoolbox is a ZIP) -> Lua sandbox -> permission-scoped API -> extension centre UI）
+ * 约束：Lua 侧不提供 io / os / require / loadfile / dofile，扩展只能通过 mc.* API 操作（* Constraint: the Lua side has no io / os / require / loadfile / dofile; extensions can only act through the mc.* API）
+ *       用户主动交给扩展的包（虚拟存档），不能读写系统文件。（* and only on packs the user hands over (virtual saves); system files are never reachable.）
  */
 (function () {
   'use strict';
@@ -151,9 +151,9 @@
   }
 
   /* ---------------- 2.5 扩展语言包：lang/ 目录 + 33 语言（1.2.9.4 起强制） ---------------- (---------------- 2.5 extension language packs: lang/ plus 33 languages (mandatory since 1.2.9.4) ----------------)
-   * The pack must contain a lang/ directory with at least 1 language file (such as lang/zh_CN.json) and at most 33.
-   * lang/langs.json maps each language to its file and declares the default language.
-   * Runtime language selection order: manual -> follow system (including the same family) -> random on first run, then fixed forever.
+   * 包内必须有一个 lang/ 目录，至少 1 个语言文件（如 lang/zh_CN.json），最多 33 个。（* The pack must contain a lang/ directory with at least 1 language file (such as lang/zh_CN.json) and at most 33.）
+   * lang/langs.json 负责「哪个语言用哪个文件」，并声明默认语言。（* lang/langs.json maps each language to its file and declares the default language.）
+   * 运行时的语言选择顺序：手动指定 → 跟随系统（含同语族） → 首次随机锁定，之后永不变。（* Runtime language selection order: manual -> follow system (including the same family) -> random on first run, then fixed forever.）
    */
 
   var LANGS33 = [

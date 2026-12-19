@@ -1,11 +1,11 @@
 /* MC工具箱 · 更新日志弹层 (MC Toolbox · update-log overlay)
-   Data source: update_log/<version>_<language>'s_update_log.log
-   Build output: js/update-log-data.js (window.MCT_UL_DATA[version][language])
-   Plain text only, no audio, images or animation; long content scrolls vertically.
-   - "Do not show today" -> hidden for the rest of the day
-   - "Do not show for this version" -> never shown again for that version
-   - "OK" closes it; without a tick it appears again on the next start
-   - window.mctShowUpdateLog() opens it manually at any time */
+   数据来源：update_log/<版本>_<语言>'s_update_log.log（Data source: update_log/<version>_<language>'s_update_log.log）
+   编译产物：js/update-log-data.js（window.MCT_UL_DATA[版本][语言]）（Build output: js/update-log-data.js (window.MCT_UL_DATA[version][language])）
+   纯文字，无音频、无图片、无动画；内容超出时可上下拖动。（Plain text only, no audio, images or animation; long content scrolls vertically.）
+   - 勾「今日不再提示」→ 当天不再弹（- "Do not show today" -> hidden for the rest of the day）
+   - 勾「本版本不再提示」→ 该版本永久不弹（- "Do not show for this version" -> never shown again for that version）
+   - 点「确定」关闭，未勾选则下次启动继续提示（- "OK" closes it; without a tick it appears again on the next start）
+   - window.mctShowUpdateLog() 可随时手动打开（- window.mctShowUpdateLog() opens it manually at any time） */
 (function () {
   'use strict';
 
@@ -434,7 +434,7 @@
     /* ---------- 方言：默认普通话；只有中文日志、且系统里确实装了方言数据时才显示 ---------- (---------- dialects: Mandarin by default; shown only for Chinese logs and when the system really has dialect data ----------) */
     var DIA = window.MCTTS_DIA;
     /* 注意：脚注里有两行 .uldia —— 第 0 行是「发音引擎」，第 1 行才是方言。 (Note: the footnote has two .uldia rows -- row 0 is the engine, row 1 is the dialect.)
-       querySelector('.uldia') used to hit the first row, so the dialect options ended up inside the engine dropdown. */
+       以前写 querySelector('.uldia') 取到的是第一行，方言选项会被塞进引擎下拉里。（querySelector('.uldia') used to hit the first row, so the dialect options ended up inside the engine dropdown.） */
     var diaRows = wrap.querySelectorAll('.uldia');
     var diaRow = diaRows.length > 1 ? diaRows[1] : null;
     var diaSel = diaRow ? diaRow.querySelector('select') : null;

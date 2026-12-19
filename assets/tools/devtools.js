@@ -1,17 +1,16 @@
 /* ===================================================================
- * devtools.js -- developer options (shared by the main UI and the chunk editor, 22 pages)
+ * devtools.js —— 开发者选项（主界面 / 区块编辑器共用，22 页）（devtools.js -- developer options, shared by the main UI and the chunk editor, 22 pages）
  *
- * The decision reads the version string only; no boolean is hard-coded:
- * a version containing beta / alpha / rc / dev / preview / snapshot / canary / internal testing
- * -> developer mode on; release builds turn it off automatically.
- * Version source: window.McExt.appVersion() on Android; window.McDesktop.appVersion on desktop;
- * the web build falls back to the number in <title>.
- * Override: ?dev=1 / ?dev=0, or localStorage.mctDev='1' then reload.
+ * 判定只看版本号，不写死布尔值（the decision reads the version string only; no boolean is hard-coded）：
+ *   版本串里出现 beta / alpha / rc / dev / preview / snapshot / canary / 内测 / 测试（a version containing beta / alpha / rc / dev / preview / snapshot / canary)
+ *   → 开发模式开；正式版自动关（-> developer mode on; release builds turn it off automatically）。
+ * 版本号来源：安卓 window.McExt.appVersion()；桌面 window.McDesktop.appVersion；网页退回 <title> 里的号（version source: window.McExt.appVersion() on Android, window.McDesktop.appVersion on desktop, the web build falls back to the number in <title>）。
+ * 强制：?dev=1 / ?dev=0，或 localStorage.mctDev='1' 后刷新（override: ?dev=1 / ?dev=0, or localStorage.mctDev='1' then reload）。
  *
- * 剪贴板：安卓上走 McExt.copyText（系统剪贴板），桌面走 McDesktop.copyText（Electron），都不行才退到 navigator.clipboard / execCommand（Clipboard: McExt.copyText, the system clipboard, on Android, McDesktop.copyText, Electron, on desktop, and only fall back to navigator.clipboard / execCommand when neither works.）
- * WebView 的 file:// 页面不是安全上下文，这套 API 会被直接拒绝，不能单靠它（A WebView's file:// page is not a secure context, so that API set is refused outright and cannot be relied on alone.）
+ * 剪贴板：安卓走 McExt.copyText（系统剪贴板），桌面走 McDesktop.copyText（Electron），都不行才退到 navigator.clipboard / execCommand（clipboard: McExt.copyText on Android, McDesktop.copyText on desktop, and navigator.clipboard / execCommand only when neither works）。
+ * WebView 的 file:// 页面不是安全上下文，那套 API 会被直接拒，所以不能只靠它（a WebView's file:// page is not a secure context, so that API set is refused and cannot be relied on alone）。
  *
- * Each page adapts to available capabilities (HAS_GL / HAS_BRIDGE); a page lacking them says "not applicable here" instead of erroring.
+ * 每页按能力自适应（HAS_GL / HAS_BRIDGE），缺能力的页显示「本页不适用」而不是报错（each page adapts to HAS_GL / HAS_BRIDGE and says "not applicable here" instead of erroring）。
  * =================================================================== */
 (function () {
   'use strict';
@@ -1760,7 +1759,7 @@
     }
     if (HAS_BRIDGE) {
       /* 原生返回的是一行 JSON：{"ok":true,"device":"PowerVR Rogue GE8320","api":"1.1.0"} (Native returns one line of JSON: {"ok":true,"device":"PowerVR Rogue GE8320","api":"1.1.0"})
-         Matching used to look for a "created" word that never appears in the JSON, so working devices were reported red. */
+         以前拿「已建」两个字去匹配，JSON 里根本没有这个词，所以真机明明通了也判红。（Matching used to look for a "created" word that never appears in the JSON, so working devices were reported red.） */
       var raw = '', vkOk = false, vkDetail = '没探到';
       try { raw = String(window.McExt.glVkProbe ? window.McExt.glVkProbe() : ''); } catch (e) {}
       if (raw) {

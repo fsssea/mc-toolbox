@@ -1,5 +1,5 @@
 /* ================================================================
- * context.js -- context extraction: key allocation, deduplication, report recording
+ *  context.js —— 提取上下文：分配键、去重、记录报告（* context.js -- context extraction: key allocation, deduplication, report recording）
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -12,8 +12,8 @@
     const SENTINEL_RE = /(\d+)|(\d+)/g;
 
     /**
-     * Multi-line template literals often carry code indentation (every line after the first is indented by >=4 spaces);
-     * strip that indentation and trailing whitespace before writing to lang so translators see clean text.
+     * 多行模板字符串常带有代码缩进（第二行起整体缩进 ≥4 个空格），（* Multi-line template literals often carry code indentation (every line after the first is indented by >=4 spaces);）
+     * 写进 lang 前去掉这部分缩进和行尾空白，译者看到的是干净的文本。（* strip that indentation and trailing whitespace before writing to lang so translators see clean text.）
      */
     function dedentCode(text) {
         if (typeof text !== 'string' || text.indexOf('\n') < 0) return text;
@@ -73,9 +73,9 @@
     }
 
     /**
-     * When restoring translation-only langs, align this run's sequential originals with the previous run's keys (diff-like):
-     * placeholders / newlines / format codes must match; closer digit counts and length ratios score higher; entries may be added or removed in between.
-     * @returns Map(base key -> Map(index -> key))
+     * 只放回译文 lang 时，把这次按顺序分配的原文和上次的键整体对齐（类似 diff）：（* When restoring translation-only langs, align this run's sequential originals with the previous run's keys (diff-like):）
+     * 占位符 / 换行 / 格式代码对不上的不能配；数字、长度比例越像得分越高；中间可以有新增或删掉的条目。（* placeholders / newlines / format codes must match; closer digit counts and length ratios score higher; entries may be added or removed in between.）
+     * @returns Map(基础键 → Map(序号 → 键))（* @returns Map(base key -> Map(index -> key))）
      */
     function alignSeries(ctx) {
         const plan = new Map();
@@ -237,9 +237,9 @@
         }
 
         /**
-         * Allocate a key for a piece of text.
-         * baseKey : the desired key name
-         * scope   : deduplication scope; identical text in the same scope reuses one key. null = no deduplication
+         * 为文本分配键。（* Allocate a key for a piece of text.）
+         * baseKey : 期望的键名（* baseKey : the desired key name）
+         * scope   : 去重范围；同一 scope 下相同文本复用同一个键。null = 不去重（* scope   : deduplication scope; identical text in the same scope reuses one key. null = no deduplication）
          */
         alloc(baseKey, text, opts = {}) {
             const key = this._alloc(baseKey, text, opts);
@@ -252,11 +252,11 @@
         }
 
         /**
-         * UI-routed marker in titles (ACHV§l Progress): the marker stays outside the translation, only the visible text after it goes into lang.
-         * All allocation still goes through alloc/_alloc (series index, rehearsal alignment, deduplication identical to the legacy path); only entries / tagStrip are adjusted after _alloc.
-         * - Idle keys starting with the tag in the same series: migration is possible only when there is exactly one (the old value must be verifiable); zero means allocate the body text, several means fall back conservatively
-         * - The whole text is already claimed elsewhere (shared), alloc returned no single candidate, or the old value cannot be migrated safely: keep the legacy behaviour (whole segment) and warn
-         * Returns { key, split }. With split=false the caller takes the legacy path (the whole-segment key is allocated and a further alloc hits the dedup cache).
+         * 界面路由标记标题（ACHV§l Progress）：标记留在译文外，只把标记后的可见文字写进 lang。（* UI-routed marker in titles (ACHV§l Progress): the marker stays outside the translation, only the visible text after it goes into lang.）
+         * 所有分配仍走 alloc/_alloc（系列序号、预演对齐、去重与旧版完全一致）；这里只在 _alloc 之后改 entries / tagStrip。（* All allocation still goes through alloc/_alloc (series index, rehearsal alignment, deduplication identical to the legacy path); only entries / tagStrip are adjusted after _alloc.）
+         *  - 同系列旧键里有以 tag 开头的空闲键：恰好 1 个才可能迁移（旧值形态必须可确认），0 个走正文分配，多个保守回退（* - Idle keys starting with the tag in the same series: migration is possible only when there is exactly one (the old value must be verifiable); zero means allocate the body text, several means fall back conservatively）
+         *  - 整段文字已被别处占用（共享）、alloc 没返回唯一候选、旧值不能安全迁移：保持旧版行为（整段）并警告（* - The whole text is already claimed elsewhere (shared), alloc returned no single candidate, or the old value cannot be migrated safely: keep the legacy behaviour (whole segment) and warn）
+         * 返回 { key, split }。split=false 时调用方按旧路径处理（整段键已分配，再 alloc 会命中去重）。（* Returns { key, split }. With split=false the caller takes the legacy path (the whole-segment key is allocated and a further alloc hits the dedup cache).）
          */
         allocMarked(baseKey, tag, body, meta, contested = null) {
             const full = tag + body;
@@ -542,11 +542,11 @@
         }
 
         /**
-         * Turn a piece of text into a rawtext node array.
-         * - Leading and trailing format codes / whitespace are kept as separate {text} nodes
-         * - Split newlines into separate keys on demand (lang values cannot contain real newlines)
-         * - Emit translate + with when the text carries dynamic placeholders
-         * Return null when no translation is needed.
+         * 把一段文本变成 rawtext 节点数组。（* Turn a piece of text into a rawtext node array.）
+         *  - 首尾的格式码 / 空白单独保留为 {text}（* - Leading and trailing format codes / whitespace are kept as separate {text} nodes）
+         *  - 按需把换行拆成多个键（lang 值不能含真换行）（* - Split newlines into separate keys on demand (lang values cannot contain real newlines)）
+         *  - 文本里有动态占位符时生成 translate + with（* - Emit translate + with when the text carries dynamic placeholders）
+         * 返回 null 表示不需要翻译。（* Return null when no translation is needed.）
          */
         rawParts(text, baseKey, meta = {}) {
             if (typeof text !== 'string') return null;
@@ -615,8 +615,8 @@
         }
 
         /**
-         * Recursively process one RawMessage object ({rawtext:[...]}), turning text nodes into translate.
-         * Mutates in place; returns whether anything changed.
+         * 递归处理一个 RawMessage 对象（{rawtext:[...]}），把 text 节点改成 translate。（* Recursively process one RawMessage object ({rawtext:[...]}), turning text nodes into translate.）
+         * 原地修改，返回是否有改动。（* Mutates in place; returns whether anything changed.）
          */
         processRawMessage(msg, baseKey, meta = {}) {
             if (!msg || typeof msg !== 'object') return false;

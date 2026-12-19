@@ -1,14 +1,14 @@
 /* MC工具箱 · 离线语音合成内核（声腔合成） (MC Toolbox · offline speech synthesis kernel (vocal-tract synthesis))
- * Pure JS, zero dependencies, zero audio assets: the sound is computed in code, nothing is downloaded and nothing goes online.
- * 22.05 kHz mono, 16-bit PCM samples.
+ * 纯 JS、零依赖、零音频素材：声音由代码现场算出来，不下载、不联网。（* Pure JS, zero dependencies, zero audio assets: the sound is computed in code, nothing is downloaded and nothing goes online.）
+ * 采样 22.05 kHz 单声道，16 bit PCM。（* 22.05 kHz mono, 16-bit PCM samples.）
  *
- * Structure:
- * voice profile   -- a whole set of vocal parameters derived from a fixed seed (F0, tract length, breathiness, jitter ...)
- * PH phoneme table -- formant targets plus phonation type (vowel / stop / fricative / nasal / liquid / glide)
- * synth            -- glottal pulse source plus noise source -> four-stage formant cascade -> radiation compensation
- * wav encoding     -- Float32 -> 16-bit PCM WAV
+ * 结构：（* Structure:）
+ *   音色档案 voice  —— 由固定种子推出的一整套嗓音参数（基频、声道长度、气声、抖动…）（* voice profile   -- a whole set of vocal parameters derived from a fixed seed (F0, tract length, breathiness, jitter ...)）
+ *   音素表 PH       —— 共振峰目标 + 发声方式（元音 / 塞音 / 擦音 / 鼻音 / 流音 / 滑音）（* PH phoneme table -- formant targets plus phonation type (vowel / stop / fricative / nasal / liquid / glide)）
+ *   合成器 synth    —— 声门脉冲源 + 噪声源 → 四级共振峰级联 → 辐射补偿（* synth            -- glottal pulse source plus noise source -> four-stage formant cascade -> radiation compensation）
+ *   编码 wav        —— Float32 → 16 bit PCM WAV（* wav encoding     -- Float32 -> 16-bit PCM WAV）
  *
- * No third-party speech library is used; phoneme data and rules live in tts-*.js and can be checked line by line.
+ * 没有用任何第三方语音库；音素数据与规则都写在 tts-*.js 里，可逐行核对。（* No third-party speech library is used; phoneme data and rules live in tts-*.js and can be checked line by line.）
  */
 (function (global) {
   'use strict';
@@ -58,11 +58,11 @@
   }
 
   /* ---------------- 音素表 ---------------- (---------------- phoneme table ----------------)
-   * v vowels: f = F1..F3, bw = bandwidth
-   * stop: place of articulation, voiced, asp for aspiration
-   * fric fricatives: place, voiced
-   * nas nasals: place
-   * liq liquids / glide glides: f = F1..F3
+   * v 元音：f = F1..F3，bw = 带宽（* v vowels: f = F1..F3, bw = bandwidth）
+   * stop 塞音：place 部位，voiced 是否浊，asp 送气（* stop: place of articulation, voiced, asp for aspiration）
+   * fric 擦音：place，voiced（* fric fricatives: place, voiced）
+   * nas 鼻音：place（* nas nasals: place）
+   * liq 流音 / glide 滑音：f = F1..F3（* liq liquids / glide glides: f = F1..F3）
    */
   var P = {
     /* 元音 (Vowels) */
@@ -145,17 +145,17 @@
   var NAS_F = { lab: [280, 1100, 2300], alv: [280, 1500, 2500], vel: [280, 1000, 2200], pal: [280, 1800, 2600], retro: [280, 1300, 2100] };
 
 /* ------------------------------------------------------------------
-   * v2 synthesis core (rewritten 2026-12)
-   * The old version used a four-stage formant cascade with global normalisation: each stage had a high Q, so in series the low-frequency peak
-   * was amplified thousands of times; global normalisation only scaled by the largest peak, so vowels smeared into a low-frequency rumble and
-   * consonants were pushed almost out of hearing -- on a phone speaker "a burst of noise plus unintelligible sounds".
+   * v2 合成核心（2026-12 重写）（* v2 synthesis core (rewritten 2026-12)）
+   * 旧版是「四级共振峰级联 + 全局归一」：每级 Q 很高，串联后低频峰值（* The old version used a four-stage formant cascade with global normalisation: each stage had a high Q, so in series the low-frequency peak）
+   * 放大几千倍，全局归一化只按最大峰压制，结果元音糊成一片低频轰鸣、（* was amplified thousands of times; global normalisation only scaled by the largest peak, so vowels smeared into a low-frequency rumble and）
+   * 辅音被压得几乎听不见，放到手机小喇叭上就是「一阵噪声 + 听不懂的音」。（* consonants were pushed almost out of hearing -- on a phone speaker "a burst of noise plus unintelligible sounds".）
    *
-   * v2 works like this:
-   * Source   Rosenberg glottal wave (pulse train with jitter / breathiness) plus white noise
-   * Tract    three parallel second-order resonators (each formant independent, peak normalised to 1)
-   * Loudness each phoneme segment normalised to a target RMS on its own, so syllables do not suppress each other
-   * Output   differentiated radiation compensation + peak normalisation + soft limiting
-   * All parameters are computed at 22.05 kHz with block-updated coefficients (every 32 samples), so they never go unstable.
+   * v2 改成：（* v2 works like this:）
+   *   声源    Rosenberg 声门波（脉冲串，带抖动/气声）+ 白噪声（* Source   Rosenberg glottal wave (pulse train with jitter / breathiness) plus white noise）
+   *   声道    三路并联二阶谐振器（每个共振峰独立、峰值归一到 1）（* Tract    three parallel second-order resonators (each formant independent, peak normalised to 1)）
+   *   响度    每个音素段内单独归一到目标 RMS，音节之间不会互相压制（* Loudness each phoneme segment normalised to a target RMS on its own, so syllables do not suppress each other）
+   *   输出    差分辐射补偿 + 峰值归一 + 软限幅（* Output   differentiated radiation compensation + peak normalisation + soft limiting）
+   * 参数全部按 22.05 kHz 计算，块状更新系数（每 32 样本），不会失稳。（* All parameters are computed at 22.05 kHz with block-updated coefficients (every 32 samples), so they never go unstable.）
    * ------------------------------------------------------------------ */
 
   /* 二阶谐振器：极点 r*e^{±jθ}，峰值增益归一到 1 (Second-order resonator: poles at r*e^{±jθ}, peak gain normalised to 1) */
@@ -170,11 +170,11 @@
     var th = 2 * PI * f / SR;
     var b1 = 2 * r * Math.cos(th), b2 = -r * r;
     /* 注意：这里刻意不把峰值增益归一到 1。 (Note: the peak gain is deliberately not normalised to 1 here.)
-       The glottal wave itself is -12 dB/oct, already down about 32 dB by 2 kHz;
-       without +30~40 dB of formant gain the output is just a low-frequency rumble --
-       which is exactly why the old version did not sound like speech.
-       With a0 = 1 - r the resonator peak gain is about 1/(1-r)≈100 (40 dB),
-       which lifts F1/F2/F3 back into place, with amp setting each path's relative level. */
+       声门波本身是 -12 dB/oct，到 2 kHz 已经衰减约 32 dB；（The glottal wave itself is -12 dB/oct, already down about 32 dB by 2 kHz;）
+       如果共振峰不提供 +30~40 dB 的提升，输出就只剩低频轰鸣 ——（without +30~40 dB of formant gain the output is just a low-frequency rumble --）
+       正是旧版听起来「不是语言」的根本原因。（which is exactly why the old version did not sound like speech.）
+       取 a0 = 1 - r 时，谐振器峰值增益约 1/(1-r)≈100（40 dB），（With a0 = 1 - r the resonator peak gain is about 1/(1-r)≈100 (40 dB),）
+       刚好把 F1/F2/F3 抬回来，各路的相对大小由 amp 控制。（which lifts F1/F2/F3 back into place, with amp setting each path's relative level.） */
     this.b1 = b1; this.b2 = b2; this.a0 = (1 - r) * 24;
   };
   Reson.prototype.step = function (x) {
@@ -268,8 +268,8 @@
     else if (p < Tp + Tn) g = Math.cos(PI * (p - Tp) / (2 * Tn));
     else g = 0;
     /* 用「声门流量导数」做激励：闭合瞬间的快速下落才有高频谐波。 (Excite with the derivative of glottal flow: only the fast drop at closure carries high harmonics.)
-       The old version excited with the smooth flow waveform, which has almost no energy above 2 kHz,
-       so formant gain could only add a low hum -- the main reason it did not sound like speech. */
+       旧版直接拿平滑的流量波形当激励，2 kHz 以上几乎没有能量，（The old version excited with the smooth flow waveform, which has almost no energy above 2 kHz,）
+       再怎么加共振峰也只能听到低频嗡嗡声 —— 这是「不像语言」的主因。（so formant gain could only add a low hum -- the main reason it did not sound like speech.） */
     var d = (g - this.gprev);
     this.gprev = g;
     var kk = 0.55 + (1 - this.v.tilt) * 0.30;   // 声门频谱倾斜（越小越闷） (Glottal spectral tilt (smaller is duller))
@@ -392,7 +392,7 @@
       var src = 0;
       if (voiced) src += this.glottal(f0a + (f0b - f0a) * t);
       /* 气声只给字头一点：t<0.3 处 0.0035，之后衰减到 0.0008。 (Breathiness only at the onset: 0.0035 for t<0.3, decaying to 0.0008.)
-         At slow speeds syllables get longer, and the old full-segment noise stretched into a sheet of hiss. */
+         慢速朗读时音节变长，以前满段白噪会被拉长放大成整片嘶声。（At slow speeds syllables get longer, and the old full-segment noise stretched into a sheet of hiss.） */
       if (voiced && this.lang.breathy) {
         var bEnv = t < 0.22 ? 0.0020 * (1 - t / 0.22) : 0;   // 只在字头一瞬，不再全程嘶嘶 (Just an instant at the onset instead of hissing throughout)
         src += (this.rnd() - 0.5) * bEnv;
@@ -407,7 +407,7 @@
     normSegment(buf, targetRms);
 
     /* 每个音节改成拱形包络（起-落），而不是「满幅平台 + 两端淡入淡出」。 (Each syllable now uses an arched envelope (rise and fall) instead of "full-level plateau with fades at both ends".)
-       Speech is one loudness peak per syllable; a plateau sounds dead and also flattens and amplifies the segment's noise floor. */
+       人说话本来就是一个字一个响度峰，平台段听感发死，还会把整段的底噪一起摊平放大。（Speech is one loudness peak per syllable; a plateau sounds dead and also flattens and amplifies the segment's noise floor.） */
     for (i = 0; i < n; i++) {
       var e = 0.58 + 0.42 * Math.sin(PI * (i + 0.5) / n);
       this.push(buf[i] * e * gain);
@@ -425,7 +425,7 @@
     var n = samples.length, i, x;
     var out = new Float32Array(n);
     /* 一阶预加重（≈ +6 dB/oct）：把声门源 -12 dB/oct 的倾斜补回一部分； (First-order pre-emphasis (~ +6 dB/oct): restores part of the glottal source's -12 dB/oct tilt;)
-       The remaining shortfall comes from each formant path's amp (F2/F3 sit ten-odd dB above F1). */
+       剩下不足的部分由共振峰各路的 amp 补齐（F2/F3 比 F1 高十几 dB）。（The remaining shortfall comes from each formant path's amp (F2/F3 sit ten-odd dB above F1).） */
     var p1 = 0, hp = 0, hpIn = 0, lp = 0;
     for (i = 0; i < n; i++) {
       x = samples[i];
@@ -442,16 +442,16 @@
     }
     /* 7.2 kHz 一阶低通：压掉摩擦噪声里的刺耳部分 (7.2 kHz first-order low-pass: removes the harshest part of the friction noise) */
     /* 两级一阶低通串成 ≈ -12 dB/oct：人声 5 kHz 以上本来就该快速滚降， (Two first-order low-passes in series make ~ -12 dB/oct: a voice should roll off quickly above 5 kHz, but)
-       A single stage is too gentle and leaves too much energy at 3-5 kHz, which sounds gritty. */
+       单级太缓，3–5 kHz 留了太多能量，听感就是「沙」。（A single stage is too gentle and leaves too much energy at 3-5 kHz, which sounds gritty.） */
     var aLp = Math.exp(-2 * PI * 8200 / SR);
     for (i = 0; i < n; i++) {
       lp = (1 - aLp) * out[i] + aLp * lp;
       out[i] = lp;
     }
     /* 这里原来是两级串联低通（6kHz + 3.2kHz），相当于 -12dB/oct 从 3.2kHz 就开始砍。 (this used to be two cascaded low-passes (6kHz + 3.2kHz), i.e. -12dB/oct starting all the way down at 3.2kHz.)
-       The energy of Chinese s / sh / x / c / z / j / q sits entirely in 3.5-8 kHz and this stage cut all of it,
-       which sounded muffled and indistinct -- the number one cause of unclear speech.
-       It is replaced by a gentle 10.2 kHz low-pass for harsh ultrasonic content, plus a 3.5 kHz high shelf lifting the consonants back. */
+       中文的 s / sh / x / c / z / j / q 能量全在 3.5–8kHz，被这一级整段砍掉，（The energy of Chinese s / sh / x / c / z / j / q sits entirely in 3.5-8 kHz and this stage cut all of it,）
+       听感就是「闷、含糊、听不出字」——这是「说话含糊不清」的头号原因。（which sounded muffled and indistinct -- the number one cause of unclear speech.）
+       改成 10.2kHz 浅低通只挡刺耳超高频，再用 3.5kHz 高频搁架把辅音抬回来。（It is replaced by a gentle 10.2 kHz low-pass for harsh ultrasonic content, plus a 3.5 kHz high shelf lifting the consonants back.） */
     var aLp2 = Math.exp(-2 * PI * 10200 / SR), lp2 = 0;
     var aSh = Math.exp(-2 * PI * 3500 / SR), sLp = 0;
     for (i = 0; i < n; i++) {
@@ -462,9 +462,9 @@
     var peak = 0;
     for (i = 0; i < n; i++) { var ab = Math.abs(out[i]); if (ab > peak) peak = ab; }
     /* 峰值从 0.90 收到 0.72，tanh 从 1.05 降到 0.80： (Peak lowered from 0.90 to 0.72, tanh from 1.05 to 0.80:)
-       The signal used to sit at full scale, so tanh soft clipping generated odd harmonics and sounded hoarse. */
+       以前信号贴满幅，tanh 软削波自己就会生出奇次谐波，听着像「沙哑」。（The signal used to sit at full scale, so tanh soft clipping generated odd harmonics and sounded hoarse.） */
     /* 响度：以前峰值只到 0.66，实测手机外放只有 -36 dBFS，等于把细节全埋了。 (Loudness: the peak used to reach only 0.66, measured at -36 dBFS on a phone speaker, burying every detail.)
-       It now runs near full scale with tanh soft limiting, and real tests hear both chimes and speech clearly. */
+       现在推到接近满幅并用 tanh 软限幅，实测铃音/朗读都能听清。（It now runs near full scale with tanh soft limiting, and real tests hear both chimes and speech clearly.） */
     var g = peak > 1e-9 ? 1 / peak : 1;
     var tg = Math.tanh(1.15);
     for (i = 0; i < n; i++) {

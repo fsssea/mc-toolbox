@@ -1,13 +1,13 @@
 /* 渲染档位：先量这台机器能吃多重，再决定画多细。 (Render tier: first measure how much this machine can take, then decide how detailed to draw.)
  *
- * Why not classify by system: on Android one device has a real GPU while another falls back to software WebGL,
- * and Android 11 versus Windows 10 says nothing. So what is probed here is:
- * WebGL version, GPU (renderer) name, max texture size, CPU cores, memory, screen pixels.
- * The result is one of three tiers: low / mid / high. Tiers only change defaults and never remove features.
+ * 为什么不是「按系统分」：同一台安卓里，有的机器是真 GPU，有的是 WebView 退回软件渲染，（* Why not classify by system: on Android one device has a real GPU while another falls back to software WebGL,）
+ * 光看 Android 11 / Windows 10 分不出来。所以这里探的是——（* and Android 11 versus Windows 10 says nothing. So what is probed here is:）
+ *   WebGL 版本、显卡（渲染器）名字、最大纹理尺寸、CPU 核数、内存、屏幕像素。（* WebGL version, GPU (renderer) name, max texture size, CPU cores, memory, screen pixels.）
+ * 判完之后给出三档之一：low / mid / high。档位只调「默认值」，不砍功能。（* The result is one of three tiers: low / mid / high. Tiers only change defaults and never remove features.）
  *
- * The three tiers actually differ in these places:
- * canvas resolution scale (smaller is faster, the image gets stretched), shadow map size, water reflection interval in frames,
- * device pixel ratio cap (no DPR=3 drawing on a 4K screen).
+ * 三档实际差在这几处：（* The three tiers actually differ in these places:）
+ *   画布分辨率比例（越小越快，画面会被拉大）、阴影贴图边长、水面倒影隔几帧画一次、（* canvas resolution scale (smaller is faster, the image gets stretched), shadow map size, water reflection interval in frames,）
+ *   设备像素比上限（4K 屏上不按 DPR=3 去画）。（* device pixel ratio cap (no DPR=3 drawing on a 4K screen).）
  */
 (function (root) {
   var NS = root.MCBE = root.MCBE || {};
@@ -95,8 +95,8 @@
   }
 
   /* 认出浏览器底层用的是哪套图形接口。ANGLE 的显卡串里会写明： (Identify which graphics API the browser sits on. ANGLE's GPU string spells it out:)
-     Vulkan / D3D11 / OpenGL / Metal / software. This one is read-only for us --
-     a WebView offers only what it offers; forcing Vulkan needs a native renderer. */
+     Vulkan / D3D11 / OpenGL / Metal / 软件模拟。这一项我们只能读，不能改 ——（Vulkan / D3D11 / OpenGL / Metal / software. This one is read-only for us --）
+     WebView 里给什么接口就用什么，想要「强制 Vulkan」得写原生渲染器。（a WebView offers only what it offers; forcing Vulkan needs a native renderer.） */
   function backendOf(gpu) {
     var g = String(gpu || '');
     if (/swiftshader|llvmpipe|softpipe|software/i.test(g)) return 'software';

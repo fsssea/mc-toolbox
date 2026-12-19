@@ -1,5 +1,5 @@
 /* Official names for block and item IDs, read from the vanilla tables in
- * assets/lang/vanilla (the same files the vanilla item table page uses).
+ * assets/lang/vanilla (the same files the 原版物品表 page uses).（* assets/lang/vanilla (the same files the vanilla item table page uses).）
  * Inside the toolbox the parent window already holds the tables, so nothing is
  * loaded here. Opened on its own, the two files are fetched from ../../lang/vanilla.
  * No online translation and no dictionary written by hand.

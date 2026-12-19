@@ -22,7 +22,7 @@
     }
 
     /* lenient = true 时，被截断/不完整的记录不再直接抛错，而是返回能读出来的部分， (With lenient = true, truncated or incomplete records no longer throw but return what can be read,)
-     * leaving it to the caller to decide between "this section is debris, show it as unknown" and "a completely empty section". */
+     * 由上层决定「这一段是碎片，显示成未知」还是「完全空的段」。（* leaving it to the caller to decide between "this section is debris, show it as unknown" and "a completely empty section".） */
     function readStorage(bytes, offset, lenient) {
         if (offset >= bytes.length) {
             if (lenient) return { bits: 0, indices: null, palette: [], offset: offset, truncated: true };
@@ -128,7 +128,7 @@
     }
 
     /* lenient=true：把「读不完整」的记录当成碎片——能读多少读多少， (lenient=true: treat an unreadable record as debris -- read as much as possible,)
-     * mark unreadable positions as unknown so the caller draws grey cells instead of blanking the whole thing. */
+     * 读不出来的位置标记为未知，由调用方画成灰格，而不是让整块变成空白。（* mark unreadable positions as unknown so the caller draws grey cells instead of blanking the whole thing.） */
     function decodeSubchunk(bytes, lenient) {
         if (!bytes || bytes.length < 2) {
             if (!lenient) throw new Error('空的子区块');

@@ -1,16 +1,16 @@
 /* ===================================================================
- * seedcore.js -- the seed viewer's computation core
+ * seedcore.js —— 种子查询器的计算内核（* seedcore.js -- the seed viewer's computation core）
  *
- * Three parts:
- * 1. JavaRandom (48-bit LCG, implemented with BigInt so it matches java.util.Random bit for bit)
- * 2. structure placement (the public parameters of RandomSpreadStructurePlacement)
- * 3. climate noise (an approximation of multi-noise): temperature / humidity / continentalness / erosion / weirdness
+ * 三块：（* Three parts:）
+ *   1. JavaRandom（48 位 LCG，用 BigInt 做，保证和 java.util.Random 逐位一致）（* 1. JavaRandom (48-bit LCG, implemented with BigInt so it matches java.util.Random bit for bit)）
+ *   2. 结构播撒（RandomSpreadStructurePlacement 的公开参数）（* 2. structure placement (the public parameters of RandomSpreadStructurePlacement)）
+ *   3. 气候噪声（multi-noise 的近似实现）：温度 / 湿度 / 大陆性 / 侵蚀 / 怪异度（* 3. climate noise (an approximation of multi-noise): temperature / humidity / continentalness / erosion / weirdness）
  *
- * Accuracy notes (the same notes appear in the page; nothing is hidden):
- * · Java 1.19+ structure positions use the official RandomSpread formula and match bit for bit
- * · Bedrock's structure placement parameters are not fully public, so the same model approximates them and positions are indicative only
- * · Biomes and terrain approximate the six climate noises by the public approach, good for seeing landform trends,
- * not a per-block replica. Structure positions are unaffected by this approximation.
+ * 精度说明（页面里也写了同样的说明，不藏着）：（* Accuracy notes (the same notes appear in the page; nothing is hidden):）
+ *   · Java 1.19+ 的结构位置用官方 RandomSpread 公式，逐位一致（* · Java 1.19+ structure positions use the official RandomSpread formula and match bit for bit）
+ *   · 基岩版结构播撒参数未完全公开，用同一模型近似，位置仅供参考（* · Bedrock's structure placement parameters are not fully public, so the same model approximates them and positions are indicative only）
+ *   · 群系与地形是把 6 个气候噪声按公开思路简化后的结果，用于看地貌走向，（* · Biomes and terrain approximate the six climate noises by the public approach, good for seeing landform trends,）
+ *     不是逐方块复刻。结构位置不受这套近似影响。（* not a per-block replica. Structure positions are unaffected by this approximation.）
  * =================================================================== */
 (function (global) {
   'use strict';
@@ -73,9 +73,9 @@
   }
 
   /* ---------------- 结构表 ---------------- (---------------- structure table ----------------)
-   * spacing / separation / salt come from the public structure set parameters.
-   * min is the version threshold; dim is only overworld or nether.
-   * Strongholds use a separate ring model and are not in this table.
+   * spacing / separation / salt 取自公开的结构集（structure set）参数。（* spacing / separation / salt come from the public structure set parameters.）
+   * min 是版本门槛；dim 只有主世界 nether 两种。（* min is the version threshold; dim is only overworld or nether.）
+   * 要塞单独用环形模型，不在这张表里。（* Strongholds use a separate ring model and are not in this table.）
    */
   var STRUCTS = [
     /* ---- 主世界（RandomSpread 结构集） ---- (---- overworld (RandomSpread structure sets) ----) */
@@ -216,7 +216,7 @@
   }
 
   /* 要塞：8 个环，第一环 3 个，往里每环加 6 个（1.19 起的公开模型）。 (Strongholds: 8 rings, 3 in the first, then 6 more per ring inward (the public model since 1.19).)
-     The angle and ring radius come from the same JavaRandom stream, with jitter inside the ring. */
+     角度与环半径用同一个 JavaRandom 流，环内位置有随机抖动。（The angle and ring radius come from the same JavaRandom stream, with jitter inside the ring.） */
   function findStrongholds(seed, centerChunkX, centerChunkZ) {
     var rnd = new JavaRandom(BigInt(seed) ^ 0n);
     var out = [];
@@ -279,7 +279,7 @@
   function climate(seed, x, z) {
     var s = Number(BigInt.asIntN(32, BigInt(seed)));
     /* 尺度对齐原版：大陆/气候的主特征 1000~3000 方块， (Scale like vanilla: the main continental/climate features span 1000-3000 blocks,)
-       Octaves are capped at 3 levels so boundaries do not fragment into small patches */
+       八度压到 3 层，边界才不会碎成一地小斑块（Octaves are capped at 3 levels so boundaries do not fragment into small patches） */
     var temp = fbm(x, z, 2600, (s ^ 0x1a2b) | 0, 3);
     var humid = fbm(x, z, 2300, (s ^ 0x3c4d) | 0, 3);
     var cont = fbm(x, z, 3200, (s ^ 0x5e6f) | 0, 3);

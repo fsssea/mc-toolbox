@@ -1,5 +1,5 @@
 /* ===================================================================
- * app.js -- seed viewer UI: map / 3D / structure list
+ * app.js —— 种子查询器界面：地图 / 3D / 结构列表（* app.js -- seed viewer UI: map / 3D / structure list）
  * =================================================================== */
 (function () {
   'use strict';
@@ -453,8 +453,8 @@
   }
 
   /* ---------- 方块材质（复用区块查看器的图集缓存） ---------- (---------- block textures (reusing the chunk viewer's atlas cache) ----------)
-   * The chunk editor stitches the textures it uses into one atlas stored in IndexedDB: mctoolbox-gl / atlas / atlas-v3.
-   * That atlas is borrowed here instead of shipping a second set of textures.
+   * 区块编辑器把用到的贴图拼成一张图集，存在 IndexedDB：mctoolbox-gl / atlas / atlas-v3。（* The chunk editor stitches the textures it uses into one atlas stored in IndexedDB: mctoolbox-gl / atlas / atlas-v3.）
+   * 这里直接借那张图集，不再单独发一份贴图。（* That atlas is borrowed here instead of shipping a second set of textures.）
    */
   var ATLAS = null;          /* null=还没试过，false=没有缓存 (null = not tried yet, false = no cache) */
   var ATLAS_LOADING = false;
@@ -570,9 +570,9 @@
   }
 
   /* ---------- 3D ----------
-     * Sample cache TD: key = seed|dimension|version|centre|range|cut|cells.
-     * Rotating or changing the angle only redraws without resampling, so dragging is smooth;
-     * panning and zooming rebuild, with a coarser tier during the gesture (st.interacting) and full detail on release.
+     * 采样缓存 TD：键 = 种子|维度|版本|中心|范围|剖切|格数。（* Sample cache TD: key = seed|dimension|version|centre|range|cut|cells.）
+     * 旋转 / 换角度只重画不重采样，所以拖动是顺的；（* Rotating or changing the angle only redraws without resampling, so dragging is smooth;）
+     * 平移和缩放才重建，期间自动降格（st.interacting），松手再补齐。（* panning and zooming rebuild, with a coarser tier during the gesture (st.interacting) and full detail on release.）
      */
     var TD = { key: '', built: false, N: 0, span: 0, step: 0, x0: 0, z0: 0, cvx: 0, czv: 0, hs: null, bs: null, ws: null };
     var TDPIX = { s: 1, k: 0.55, ww: 320, hh: 320 };
@@ -902,9 +902,9 @@
     }
     }
   /* ================= 结构细看：外部 / 内部 ================= (================= structure inspection: exterior / interior =================)
-   * Each structure has a minimal voxel model (a list of boxes: x0,y0,z0,x1,y1,z1,material).
-   * y=0 is the ground, negative is underground (trial chambers, dungeon crypts).
-   * Exterior = draw the full shell; interior = remove the roof and the two walls facing you to reveal what is inside.
+   * 每个结构给一套极简体素模型（box 列表：x0,y0,z0,x1,y1,z1,材质）。（* Each structure has a minimal voxel model (a list of boxes: x0,y0,z0,x1,y1,z1,material).）
+   * y=0 是地面，负数是地下（试炼密室、地牢墓室）。（* y=0 is the ground, negative is underground (trial chambers, dungeon crypts).）
+   * 外部 = 画完整外壳；内部 = 掀掉屋顶 + 去掉朝向你的两面墙，露出里面的东西。（* Exterior = draw the full shell; interior = remove the roof and the two walls facing you to reveal what is inside.）
    */
   var MAT = {
     wood: [162, 118, 64], plank: [196, 156, 100], log: [108, 78, 46],

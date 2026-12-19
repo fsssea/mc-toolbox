@@ -1,7 +1,7 @@
 /* ================================================================
- * world/nbt.js -- little-endian NBT reader/writer for Bedrock
- * Parsed results keep types and order, and write-back is byte-identical (unmodified strings are emitted verbatim)
- * Nodes: { t: type, n: name, v: value }   lists: v = { et: element type, items: [...] }
+ *  world/nbt.js —— 基岩版小端 NBT 读写（* world/nbt.js -- little-endian NBT reader/writer for Bedrock）
+ *  解析结果保留类型和顺序，写回时字节级一致（未改动的字符串原样输出）（* Parsed results keep types and order, and write-back is byte-identical (unmodified strings are emitted verbatim)）
+ *  节点：{ t: 类型, n: 名字, v: 值 }   列表：v = { et: 元素类型, items: [...] }（* Nodes: { t: type, n: name, v: value }   lists: v = { et: element type, items: [...] }）
  * ================================================================ */
 (function (root) {
     'use strict';

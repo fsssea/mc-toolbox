@@ -1,7 +1,7 @@
 /* MC工具箱 · 文字 → 音素（G2P） (MC Toolbox · text -> phonemes (G2P))
- * One config per language: letter mapping plus reading rules plus stress/tone rules.
- * Rules walk words longest-match-first so combinations such as sch / tch / ian are never split wrongly.
- * No online dictionary and no audio: correctness depends only on the rules here.
+ * 每种语言一张配置：字母映射 + 拼读规则 + 重音/声调规则。（* One config per language: letter mapping plus reading rules plus stress/tone rules.）
+ * 规则按「最长匹配优先」走词，所以 sch / tch / ian 这类组合不会被拆错。（* Rules walk words longest-match-first so combinations such as sch / tch / ian are never split wrongly.）
+ * 不查在线词典，也不需要任何音频：读得对不对只取决于这里的规则。（* No online dictionary and no audio: correctness depends only on the rules here.）
  */
 (function (global) {
   'use strict';
@@ -18,7 +18,7 @@
   }
 
   /* 规则：[字面, 输出, 条件] (Rules: [literal, output, condition])
-   * Conditions: s=word start only, e=word end only, nb=must not be followed by these letters, na=must not be preceded by these
+   * 条件：s=只能词首，e=只能词尾，nb=后面不能跟这些字母，na=前面不能是这些字母（* Conditions: s=word start only, e=word end only, nb=must not be followed by these letters, na=must not be preceded by these）
    */
   function compile(cfg) {
     var src = cfg.rules || [];
@@ -208,7 +208,7 @@
   global.MCTTS_G2P = G;
 
   /* =====================================================================
-   * Latin-script languages
+   * 拉丁字母语言（* Latin-script languages）
    * ===================================================================== */
   var BASE_MAP = {
     a: 'a', b: 'b', c: 'k', d: 'd', e: 'e', f: 'f', g: 'g', h: 'h', i: 'i', j: 'j',

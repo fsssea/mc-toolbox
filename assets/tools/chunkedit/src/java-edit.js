@@ -206,8 +206,8 @@
     }
 
     /* 1.13–1.17 把调色板写成 ["minecraft:oak_log[axis=y]", ...] 的字符串， (1.13-1.17 wrote the palette as strings like ["minecraft:oak_log[axis=y]", ...],)
-       Only from 1.18 is it a {Name, Properties} compound. Write-back follows the chunk's original
-       style so a new format is not pushed into an old save where the game rejects it. */
+       1.18 起才是 {Name, Properties} 的 compound。写回时跟着这个区块原来的（Only from 1.18 is it a {Name, Properties} compound. Write-back follows the chunk's original）
+       风格走，免得往旧存档里塞新格式、游戏直接不认。（style so a new format is not pushed into an old save where the game rejects it.） */
     function legacyEntryName(tag) {
         const name = BNBT.str(tag.v, 'name') || 'minecraft:air';
         const states = BNBT.child(tag.v, 'states');

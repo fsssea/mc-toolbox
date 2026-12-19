@@ -1,16 +1,16 @@
 /*!
- * MC Toolbox language resolution · 1.2.9.4
+ * MC工具箱 语言解析 · 1.2.9.4（* MC Toolbox language resolution · 1.2.9.4）
  *
- * The single "current language" entry point for the whole app. Why it exists:
- * The UI language setting may hold one of the 33 codes (zh_CN ...) or the literal 'auto' (follow the system).
- * Up to 1.2.9.3.3 every module read localStorage itself and treated 'auto' as an unknown code,
- * falling all the way through to en_US -- Chinese UI with an English update log.
+ * 全应用唯一的「当前语言」入口。存在的理由：（* The single "current language" entry point for the whole app. Why it exists:）
+ *   界面语言设置里存的可能是 33 码（zh_CN …），也可能是字面量 'auto'（跟随系统）。（* The UI language setting may hold one of the 33 codes (zh_CN ...) or the literal 'auto' (follow the system).）
+ *   1.2.9.3.3 及以前，各模块各自读 localStorage，遇到 'auto' 就当语言码找不到，（* Up to 1.2.9.3.3 every module read localStorage itself and treated 'auto' as an unknown code,）
+ *   于是一路落到 en_US —— 界面是中文、更新日志却是英文。（* falling all the way through to en_US -- Chinese UI with an English update log.）
  *
- * Rules (resolved):
- * 1. an explicit one of the 33 codes -> use it
- * 2. "follow system" or never set -> use <html lang> (already resolved from the system language by the main app)
- * 3. otherwise -> navigator.languages / navigator.language
- * 4. none recognised -> zh_CN (this is a Chinese product and should not default to English)
+ * 规则（resolved）：（* Rules (resolved):）
+ *   1. 应用里明确选了 33 码中的一个 → 用它（* 1. an explicit one of the 33 codes -> use it）
+ *   2. 选了「跟随系统」或没选过 → 用 <html lang>（主程序已按系统语言解析好的结果）（* 2. "follow system" or never set -> use <html lang> (already resolved from the system language by the main app)）
+ *   3. 再不行 → navigator.languages / navigator.language（* 3. otherwise -> navigator.languages / navigator.language）
+ *   4. 都不认 → zh_CN（这是中文产品，默认不该落到英文）（* 4. none recognised -> zh_CN (this is a Chinese product and should not default to English)）
  */
 (function (w, d) {
   var LANGS = ['zh_CN', 'zh_TW', 'en_US', 'en_GB', 'ja_JP', 'ko_KR', 'fr_FR', 'de_DE', 'es_ES', 'es_MX',

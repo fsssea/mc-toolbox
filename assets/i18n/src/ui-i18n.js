@@ -1,6 +1,6 @@
 /* ================================================================
- * UI language (the web UI; log processing is translated by log-i18n.js according to the UI language)
- * Usage: NS.UI.t('key', arg1, arg2...); in HTML use data-i18n / data-i18n-ph / data-i18n-title
+ *  界面语言（网页界面；处理日志由 log-i18n.js 按界面语言翻译）（* UI language (the web UI; log processing is translated by log-i18n.js according to the UI language)）
+ *  用法：NS.UI.t('key', 参数1, 参数2…)；HTML 用 data-i18n / data-i18n-ph / data-i18n-title（* Usage: NS.UI.t('key', arg1, arg2...); in HTML use data-i18n / data-i18n-ph / data-i18n-title）
  * ================================================================ */
 (function (root) {
     'use strict';

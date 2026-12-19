@@ -1,6 +1,6 @@
 /* Java 版原版指令知识库。 (Vanilla command knowledge base for Java.)
- * Fields: n name / c category / v since version / s syntax / p parameters / e example / m notes
- * Syntax follows the official help: <required> [optional] (a|b) choose one. */
+ * 字段：n 名称 / c 分类 / v 起始版本 / s 语法 / p 参数 / e 示例 / m 备注（* Fields: n name / c category / v since version / s syntax / p parameters / e example / m notes）
+ * 语法按官方帮助的写法：<必填> [可选] (a|b) 多选一。（* Syntax follows the official help: <required> [optional] (a|b) choose one.） */
 window.MCT_CMD_JAVA = [
 /* ---------------- 世界 ---------------- (---------------- world ----------------) */
 {n:'fill',c:'世界',v:'1.8',s:[

@@ -1,6 +1,6 @@
 /* zlib inflate for Mojang LevelDB blocks and zip entries.
- * Android WebView often accepts only 'deflate' and not 'deflate-raw', so native is tried first here,
- * and construction or decoding failures fall back to pure-JS fflate (assets/js/ext/fflate.min.js). */
+ * Android WebView 常常只认 'deflate'，不认 'deflate-raw'，所以这里先试原生，（* Android WebView often accepts only 'deflate' and not 'deflate-raw', so native is tried first here,）
+ * 构造或解码失败就退回纯 JS 的 fflate（assets/js/ext/fflate.min.js）。（* and construction or decoding failures fall back to pure-JS fflate (assets/js/ext/fflate.min.js).） */
 (function (root, factory) {
     const api = factory(root);
     if (typeof module === 'object' && module.exports) module.exports = api;

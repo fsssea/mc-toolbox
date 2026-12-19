@@ -1,8 +1,8 @@
 /*!
- * MC Toolbox 1.2.9.4 · vanilla item table
- * Data: assets/lang/vanilla/ (ids.js + 33 <locale>_items.js files)
- * All names come from the official language files (Mojang/bedrock-samples; the 6 languages Bedrock lacks use the official Java files)
- * and no machine translation is used.
+ * MC工具箱 1.2.9.4 · 原版物品表（* MC Toolbox 1.2.9.4 · vanilla item table）
+ * 数据：assets/lang/vanilla/（ids.js + 33 份 <locale>_items.js）（* Data: assets/lang/vanilla/ (ids.js + 33 <locale>_items.js files)）
+ * 名称全部来自官方语言文件（Mojang/bedrock-samples；6 种基岩版未提供的语言用官方 Java 语言文件），（* All names come from the official language files (Mojang/bedrock-samples; the 6 languages Bedrock lacks use the official Java files)）
+ * 不使用任何在线翻译。（* and no machine translation is used.）
  */
 (function () {
   if (window.mctOpenVanillaTable) return;

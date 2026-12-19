@@ -1,9 +1,9 @@
 /* 把 level.dat 的「完整 NBT 编辑」整段搬进存档设置页里。 (Move the "full NBT editing" of level.dat into the save settings page.)
  *
- * The app's own Os("level.dat") renders the full editor into #structureView and temporarily hides
- * #workspace. This only does three things: remember the display state of both containers, call Os once,
- * move the rendered list / add-tag / save / export buttons into the settings card, then restore the display state.
- * Saving and exporting are untouched: write-back, .nbt and JSON behave exactly as before. */
+ * 应用自己的 Os("level.dat") 会把完整编辑器渲染到 #structureView，并临时藏起（* The app's own Os("level.dat") renders the full editor into #structureView and temporarily hides）
+ * #workspace。这里只做三件事：记下两个容器的显示状态、调一次 Os、把渲染出来的（* #workspace. This only does three things: remember the display state of both containers, call Os once,）
+ * 列表 / 新增标签 / 保存 / 导出按钮搬进设置卡片，然后把显示状态改回去。（* move the rendered list / add-tag / save / export buttons into the settings card, then restore the display state.）
+ * 保存和导出的逻辑完全没动，写回、.nbt、JSON 都还是原来的行为。（* Saving and exporting are untouched: write-back, .nbt and JSON behave exactly as before.） */
 (function () {
   if (window.mctNbtInline) return;
 

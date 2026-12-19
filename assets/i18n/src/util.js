@@ -1,6 +1,6 @@
 /* ================================================================
- * util.js -- shared helpers: text heuristics, key naming, lang read/write, lenient JSON parsing
- * Every module hangs off globalThis.AddonI18n and works in both browsers and Node
+ *  util.js —— 通用工具：文本判定、键名、lang 读写、宽松 JSON 解析（* util.js -- shared helpers: text heuristics, key naming, lang read/write, lenient JSON parsing）
+ *  所有模块挂在 globalThis.AddonI18n 上，浏览器 / Node 通用（* Every module hangs off globalThis.AddonI18n and works in both browsers and Node）
  * ================================================================ */
 (function (root) {
     'use strict';
@@ -50,8 +50,8 @@
     }
 
     /**
-     * Whether it already looks like a localisation key (item.apple.name / gui.ok / pack.name).
-     * knownKeys: the set of lang keys already in the add-on; a hit means it is definitely a key.
+     * 看起来是否已经是本地化键（如 item.apple.name / gui.ok / pack.name）。（* Whether it already looks like a localisation key (item.apple.name / gui.ok / pack.name).）
+     * knownKeys：附加包里已存在的 lang 键集合，命中则必定是键。（* knownKeys: the set of lang keys already in the add-on; a hit means it is definitely a key.）
      */
     function isLikelyKey(s, knownKeys) {
         if (typeof s !== 'string') return false;
@@ -105,9 +105,9 @@
     }
 
     /**
-     * Whether the text is player-visible and worth translating
-     * mode = 'loose'  : the position is known to be display (e.g. form.title's argument) -- exclude only obvious code
-     * mode = 'strict' : the purpose is unknown (any string in a script) -- it must look more like natural language
+     * 是否是玩家可见、值得翻译的文本（* Whether the text is player-visible and worth translating）
+     * mode = 'loose'  ：已确定是显示位置（如 form.title 的参数）—— 只排除明显的代码（* mode = 'loose'  : the position is known to be display (e.g. form.title's argument) -- exclude only obvious code）
+     * mode = 'strict' ：不确定用途（如脚本里任意字符串）—— 需要更像自然语言（* mode = 'strict' : the purpose is unknown (any string in a script) -- it must look more like natural language）
      */
     /* * 去掉 "%stats.total"、"%item.runecraft" 这类键引用（游戏显示时按键翻译）；%1$s、%s 不算 (* Strip key references such as "%stats.total" and "%item.runecraft" (the game translates them by key at display time); %1$s / %s do not count) */
     const KEY_REF_RE = /%(?![sd]\b)[A-Za-z_][\w:-]*(?:\.[\w:-]+)+/g;
@@ -204,8 +204,8 @@
     }
 
     /**
-     * Comments for each key in a .lang: the enclosing section (nearest # block above) and the end-of-line comment (\t# / ##)
-     * Carried over when filling other languages so translators see hints such as "this is a block" or "shown in the inventory"
+     * 每个键在 .lang 里的注释：所在分节（上方最近的一段 # 注释行）和行尾注释（\t# / ##）（* Comments for each key in a .lang: the enclosing section (nearest # block above) and the end-of-line comment (\t# / ##)）
+     * 补全到其他语言时一起带过去，译者能看到“这是方块”“显示在物品栏”之类的提示（* Carried over when filling other languages so translators see hints such as "this is a block" or "shown in the inventory"）
      */
     function langNotes(content, skipMark) {
         const notes = new Map();
@@ -236,15 +236,15 @@
     }
 
     /**
-     * Convert text into a lang value:
-     * - real newlines -> \n (lang values cannot contain real newlines)
-     * - ## and \t# are treated as comments by the game, so escape them
+     * 把文本转换成 lang 值：（* Convert text into a lang value:）
+     *  - 真换行 → \n（lang 值不能包含真换行）（* - real newlines -> \n (lang values cannot contain real newlines)）
+     *  - ## 和 \t# 会被游戏当作注释，做规避（* - ## and \t# are treated as comments by the game, so escape them）
      */
     /**
-     * The game rejects indices when %1$s and %s are mixed in one entry (it renders "%3").
-     * Number the unindexed %s / %d in order using the indices not yet taken:
+     * 同一条里混用 %1$s 和 %s 时游戏不认带序号的（显示成 “%3”）。（* The game rejects indices when %1$s and %s are mixed in one entry (it renders "%3").）
+     * 把不带序号的 %s / %d 按顺序补成没用到的序号：（* Number the unindexed %s / %d in order using the indices not yet taken:）
      * "使用 %3$s 需要 %s %s" -> "使用 %3$s 需要 %1$s %2$s"
-     * Returns null when nothing needs changing.
+     * 返回 null 表示不需要改。（* Returns null when nothing needs changing.）
      */
     function fixMixedPlaceholders(value) {
         const s = String(value).replace(/%%/g, '\u0000');
@@ -262,10 +262,10 @@
     }
 
     /**
-     * Percent signs: a lang value with arguments (%1$s) is parsed as a format string, so a literal % must be written %%; without arguments it is shown verbatim.
-     * To display a single % authors often write %% in the string (already escaped).
-     * - pctArgs: values with arguments. A single % -> %%, existing %% preserved (previously it became %%%% and showed as %% in game)
-     * - pctPlain: values without arguments. %% -> % (kept when followed by s / d / a digit / ., so it is not read as a placeholder)
+     * 百分号：游戏的 lang 值带参数（%1$s）时按格式字符串解析，字面的 % 要写成 %%；不带参数时原样显示。（* Percent signs: a lang value with arguments (%1$s) is parsed as a format string, so a literal % must be written %%; without arguments it is shown verbatim.）
+     * 脚本作者为了让界面显示一个 %，常在字符串里写 %%（已经转义过）。（* To display a single % authors often write %% in the string (already escaped).）
+     *  - pctArgs：带参数的值。单个 % → %%，已有的 %% 保持（之前会变成 %%%%，游戏里显示成 %%）（* - pctArgs: values with arguments. A single % -> %%, existing %% preserved (previously it became %%%% and showed as %% in game)）
+     *  - pctPlain：不带参数的值。%% → %（后面跟 s / d / 数字 / . 的保留，免得被当成占位符）（* - pctPlain: values without arguments. %% -> % (kept when followed by s / d / a digit / ., so it is not read as a placeholder)）
      */
     function pctArgs(s) { return s.replace(/%%|%/g, '%%'); }
     function pctPlain(s) { return s.replace(/%%(?![sd0-9.$])/g, '%'); }
@@ -320,9 +320,9 @@
     }
 
     /**
-     * Record integers written as decimals in the source ("default": 1.0, "range": [0.0, 4.0]): after JSON.parse they are indistinguishable from 1 and 4
-     * and would be written back as integers. When an entity property has "type": "float" written as an integer the game deems the definition invalid and drops later properties,
-     * so the decimal form must be preserved on write-back. Recorded by path (real integers elsewhere in the same file are unaffected)
+     * 记下原文里写成小数的整数（"default": 1.0、"range": [0.0, 4.0]）：JSON.parse 之后它们和 1、4 分不出来，（* Record integers written as decimals in the source ("default": 1.0, "range": [0.0, 4.0]): after JSON.parse they are indistinguishable from 1 and 4）
+     * 写回时会变成整数。实体属性 "type": "float" 写成整数时游戏会判定定义无效，后面的属性也一起没了，（* and would be written back as integers. When an entity property has "type": "float" written as an integer the game deems the definition invalid and drops later properties,）
+     * 所以写回时要保持小数写法。按路径记（同一个文件里别处真正的整数不受影响）（* so the decimal form must be preserved on write-back. Recorded by path (real integers elsewhere in the same file are unaffected)）
      */
     const floatPaths = new WeakMap();
     function recordFloatPaths(obj, text) {

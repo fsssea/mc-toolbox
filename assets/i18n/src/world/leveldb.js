@@ -1,13 +1,13 @@
 /* ================================================================
- * world/leveldb.js -- Mojang LevelDB (the db/ folder of a Bedrock save) reader/writer
+ *  world/leveldb.js —— Mojang LevelDB（基岩版存档 db/ 文件夹）读写（* world/leveldb.js -- Mojang LevelDB (the db/ folder of a Bedrock save) reader/writer）
  *
- * Read: MANIFEST (currently live .ldb list, sequence numbers) -> all .ldb tables plus .log journals
- * -> for each key take the version with the highest sequence number (delete records mask older values)
- * Write: never touch any .ldb; append one WriteBatch to the end of the live .log.
- * The game replays the journal when opening the save and the new values override the old ones. This is LevelDB's normal write path.
+ *  读：MANIFEST（当前有效的 .ldb 列表、序列号）→ 所有 .ldb 表 + .log 日志（* Read: MANIFEST (currently live .ldb list, sequence numbers) -> all .ldb tables plus .log journals）
+ *      → 每个键取序列号最大的版本（删除记录会屏蔽旧值）（* -> for each key take the version with the highest sequence number (delete records mask older values)）
+ *  写：不改动任何 .ldb，只在当前 .log 末尾追加一条 WriteBatch。（* Write: never touch any .ldb; append one WriteBatch to the end of the live .log.）
+ *      游戏打开存档时会重放日志，新值覆盖旧值。这是 LevelDB 正常的写入方式。（* The game replays the journal when opening the save and the new values override the old ones. This is LevelDB's normal write path.）
  *
- * Compression: Mojang's build uses zlib (type 2) and raw deflate (type 4).
- * Decompressors are provided from outside (browser DecompressionStream / Node zlib):
+ *  压缩：Mojang 版用 zlib（类型 2）和 raw deflate（类型 4）。（* Compression: Mojang's build uses zlib (type 2) and raw deflate (type 4).）
+ *  解压函数由外部提供（浏览器 DecompressionStream / Node zlib）：（* Decompressors are provided from outside (browser DecompressionStream / Node zlib):）
  *      NS.inflate(bytes, 'deflate' | 'deflate-raw') → Promise<Uint8Array>
  * ================================================================ */
 (function (root) {
@@ -234,7 +234,7 @@
 
     // ---------------- 整个数据库 ---------------- (---------------- the whole database ----------------)
     /**
-     * @param files Map(file name -> Uint8Array), only the files under db/ (names without directories)
+     * @param files Map(文件名 → Uint8Array)，只需 db/ 下的文件（名字不带目录）（* @param files Map(file name -> Uint8Array), only the files under db/ (names without directories)）
      * @returns { get(keyU8), entries(), info }
      */
     async function openDb(files, filter) {
@@ -277,11 +277,11 @@
     }
 
     /**
-     * Produce the journal file content with the edits appended.
-     * @param files   the db file Map
-     * @param db      the result of openDb
+     * 生成追加了修改的日志文件内容。（* Produce the journal file content with the edits appended.）
+     * @param files   db 文件 Map（* @param files   the db file Map）
+     * @param db      openDb 的结果（* @param db      the result of openDb）
      * @param puts    [{ key, value }]
-     * @returns { name, bytes }  the new journal file (replacing the original)
+     * @returns { name, bytes }  新的日志文件（替换原文件）（* @returns { name, bytes }  the new journal file (replacing the original)）
      */
     function appendPuts(files, db, puts) {
         if (!puts.length) return null;

@@ -1,18 +1,18 @@
 /* ===================================================================
- * prefs.js -- the "do not lose it" backup for feature switches
+ * prefs.js —— 功能开关的“防丢”备份（* prefs.js -- the "do not lose it" backup for feature switches）
  * -------------------------------------------------------------------
- * The problem it solves: after upgrading, switches the user had turned on (word wrap, theme, language,
- * enabled extensions, Script Studio projects ...) sometimes revert to defaults and have to be set again.
- * The root cause is that this state lives only in the WebView's localStorage, and once that store is wiped
- * by the system or by the install process, everything is gone.
+ * 要解决的问题：升级版本后，用户自己打开的开关（自动换行、主题、语言、（* The problem it solves: after upgrading, switches the user had turned on (word wrap, theme, language,）
+ * 扩展启用状态、脚本工坊里的作品……）有时会变回默认，得重新设一遍。（* enabled extensions, Script Studio projects ...) sometimes revert to defaults and have to be set again.）
+ * 根因是这些状态只存在 WebView 的 localStorage 里，一旦这个存储被系统（* The root cause is that this state lives only in the WebView's localStorage, and once that store is wiped）
+ * 或安装过程清掉，就全没了。（* by the system or by the install process, everything is gone.）
  *
- * The approach: keep another copy outside localStorage, in the app's own files --
- * Android: AndroidBridge.writeAppFile -> the app-private directory /mct-prefs.json
- * Desktop: the Electron user data directory /mct-prefs.json
- * Web: no filesystem, so fall back to IndexedDB (good enough across sessions in the same browser)
+ * 做法：localStorage 之外再存一份到“应用自己的文件”里 ——（* The approach: keep another copy outside localStorage, in the app's own files --）
+ *   安卓：AndroidBridge.writeAppFile → 应用私有目录 /mct-prefs.json（* Android: AndroidBridge.writeAppFile -> the app-private directory /mct-prefs.json）
+ *   桌面：Electron 用户数据目录 /mct-prefs.json（* Desktop: the Electron user data directory /mct-prefs.json）
+ *   网页：没有文件系统，退回 IndexedDB（同一个浏览器里跨会话够用）（* Web: no filesystem, so fall back to IndexedDB (good enough across sessions in the same browser)）
  *
- * Load order matters: this file must run before any other script that reads switches,
- * filling in only what is missing (never overwriting current values), after which the other modules read the right values.
+ * 启动顺序很关键：本文件必须在其它读开关的脚本之前执行，（* Load order matters: this file must run before any other script that reads switches,）
+ * 缺哪个补哪个（只补缺，不覆盖用户当前值），补完其它模块自然读到正确值。（* filling in only what is missing (never overwriting current values), after which the other modules read the right values.）
  * =================================================================== */
 (function () {
   'use strict';
@@ -164,10 +164,10 @@
   }
 
   /* ---------- 保存 ---------- (---------- save ----------)
-   * Important: writes merge rather than overwrite.
-   * If localStorage happens to be empty when the page exits (upgrade, system cleanup),
-   * overwriting straight away would wipe the last good backup and make things worse. Merging keeps older entries,
-   * and current values (the user's live settings) win. */
+   * 要点：写入是「合并」而不是「覆盖」。（* Important: writes merge rather than overwrite.）
+   * 如果某次页面退出时 localStorage 恰好已经是空的（升级、系统清理），（* If localStorage happens to be empty when the page exits (upgrade, system cleanup),）
+   * 直接覆盖就会把上一份好备份冲掉，越救越糟。合并能保住旧条目，（* overwriting straight away would wipe the last good backup and make things worse. Merging keeps older entries,）
+   * 现值（用户的当前设置）优先。（* and current values (the user's live settings) win.） */
   var lastJson = '';
   function save(force) {
     var snap = snapshot();
@@ -208,7 +208,7 @@
   var be0 = backend();
   if (!raw0 && be0 === 'web') {
     /* 网页版走异步：读到之后补进去；补了东西就提示一次并刷新， (The web build is asynchronous: fill in once loaded; when anything was restored, show one notice and reload,)
-       because other modules may already have initialised with defaults. */
+       因为其它模块可能已经按默认值初始化过了。（because other modules may already have initialised with defaults.） */
     idbGet(function (t) {
       if (!t) return;
       var n = restore(t);

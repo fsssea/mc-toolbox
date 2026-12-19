@@ -1,9 +1,9 @@
 /* MC工具箱 · 账号 (MC Toolbox · Account)
-   Rules (one per requirement):
-   1. The server assigns a unique ID at registration and all five platforms share one account; the D1 primary key guarantees uniqueness and clients cannot change it
-   2. No phone number or email; a nickname must be chosen after registering and is unique across all five platforms (a database unique index prevents duplicates)
-   3. Generating the ID requires the network and is refused offline; once registered the account is kept locally and works fully offline
-   4. UI copy in 33 languages, falling back to English where missing */
+   规则（与需求逐条对应）：（Rules (one per requirement):）
+   1. 注册时由服务器分配唯一 ID，五端共用同一个账号；ID 由 D1 主键保证不重复，客户端无法改（1. The server assigns a unique ID at registration and all five platforms share one account; the D1 primary key guarantees uniqueness and clients cannot change it）
+   2. 不需要手机号和邮箱；注册完必须取昵称，昵称在五端唯一（数据库唯一索引，物理防重）（2. No phone number or email; a nickname must be chosen after registering and is unique across all five platforms (a database unique index prevents duplicates)）
+   3. 生成 ID 那一步必须联网，离线直接拒绝；注册完成后本地记住，之后完全离线可用（3. Generating the ID requires the network and is refused offline; once registered the account is kept locally and works fully offline）
+   4. 界面文案 33 种语言，缺哪种回退英文（4. UI copy in 33 languages, falling back to English where missing） */
 (function () {
   'use strict';
 

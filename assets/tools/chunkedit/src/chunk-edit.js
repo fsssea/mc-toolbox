@@ -184,7 +184,7 @@
     }
 
     /* 整段清空：调色板只剩空气，4096 格全指过去。第二层（水/半砖）一起清， (Clear the whole section: the palette keeps only air and all 4096 cells point to it. Clear the second layer (water/slabs) too,)
-     * otherwise a layer of water remains under the surface after clearing. */
+     * 否则清完地表下面还留着一层水。（* otherwise a layer of water remains under the surface after clearing.） */
     function clearSection(decoded) {
         if (!decoded || !decoded.layers.length) return false;
         decoded.layers.forEach(function (layer) {

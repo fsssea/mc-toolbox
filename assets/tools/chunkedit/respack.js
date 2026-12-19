@@ -1,20 +1,20 @@
 /* 从「材质包 / 资源包」里直接读真实贴图 (Read real textures straight from a "resource pack / pack")
  *
- * No more guessing colours from block names; instead follow the official data structures:
- * 1. blocks.json          -- block ID -> which image (optionally per face via up / down / side)
- * 2. terrain_texture.json -- texture name -> the actual path textures/blocks/xxx.png
- * 3. actually decode the png (via the browser's native createImageBitmap) and stitch it into one atlas
+ * 不再按方块名猜颜色，而是走官方数据结构：（* No more guessing colours from block names; instead follow the official data structures:）
+ *   1. blocks.json          —— 方块 ID → 用哪张图（可按 up / down / side 分面）（* 1. blocks.json          -- block ID -> which image (optionally per face via up / down / side)）
+ *   2. terrain_texture.json —— 贴图名字 → textures/blocks/xxx.png 的实际路径（* 2. terrain_texture.json -- texture name -> the actual path textures/blocks/xxx.png）
+ *   3. 真的把 png 解出来（交给浏览器原生 createImageBitmap），拼进一张图集（* 3. actually decode the png (via the browser's native createImageBitmap) and stitch it into one atlas）
  *
- * A resource pack may come in three forms, all accepted here:
- * · .zip / .mcpack / .mcaddon -- ordinary archives
- * · .brarchive               -- Mojang's binary container (textures wrapped to prevent ripping)
+ * 资源包可能是三种形态，这里都收：（* A resource pack may come in three forms, all accepted here:）
+ *   · .zip / .mcpack / .mcaddon —— 普通压缩包（* · .zip / .mcpack / .mcaddon -- ordinary archives）
+ *   · .brarchive               —— Mojang 的二进制封装（贴图被裹在里面防止扒图）（* · .brarchive               -- Mojang's binary container (textures wrapped to prevent ripping)）
  *   · a container of __brarchive/*.brarchive —— PackOptimizer 优化过的包 (.brarchive files inside the archive -- packs optimised by PackOptimizer)
  *
- * Multiple packs stack: later in the array wins (resource pack > add-on > base pack),
- * and for a block the higher-priority pack is checked first, then the next one down.
+ * 支持多个包叠加：数组里越靠后的优先级越高（材质包 > 附加包 > 基础包），（* Multiple packs stack: later in the array wins (resource pack > add-on > base pack),）
+ * 同一个方块先看高优先级的包有没有贴图，没有再往下找。（* and for a block the higher-priority pack is checked first, then the next one down.）
  *
- * Memory: only blocks used by the current view are decoded, and the atlas is a fixed 16x16 cells (512x512, about 1 MB),
- * so hundreds of pack images are never all pushed into video memory.
+ * 内存：只有当前视野用到的方块才会被解码，图集固定 16×16 格（512×512，约 1 MB），（* Memory: only blocks used by the current view are decoded, and the atlas is a fixed 16x16 cells (512x512, about 1 MB),）
+ * 不会把整个资源包几百张图全塞进显存。（* so hundreds of pack images are never all pushed into video memory.）
  */
 (function (root, factory) {
   const api = factory(root);
@@ -34,8 +34,8 @@
   function baseName(p) { return String(p).slice(String(p).lastIndexOf('/') + 1).replace(/\.(png|tga)$/i, '').toLowerCase(); }
 
   /* 原版里「方块 ID ≠ 贴图文件名」的那批，直接列出来： (The set where "block ID != texture file name" in vanilla, listed directly:)
-     Some newer vanilla packs name stone "stone" while older packs use stone_block;
-     grass_block's textures are always grass_top / grass_side / grass_bottom. */
+     新版原版包有的把 stone 命名成 stone，有的老包叫 stone_block；（Some newer vanilla packs name stone "stone" while older packs use stone_block;）
+     grass_block 的贴图一直叫 grass_top / grass_side / grass_bottom。（grass_block's textures are always grass_top / grass_side / grass_bottom.） */
   const SPECIAL = {
     grass_block: ['grass', 'grass_block'],
     grass: ['grass_top', 'grass'],
@@ -98,7 +98,7 @@
   }
 
   /* 文件表里的一项可能直接是字节，也可能是 {lazy:()=>Promise<Uint8Array>} (A file-table entry may be bytes directly or {lazy:()=>Promise<Uint8Array>})
-   * (desktop reads from disk on demand instead of loading a whole resource pack into memory at once) */
+   * （桌面端从硬盘按需读，避免把整个资源包一次性塞进内存）（* (desktop reads from disk on demand instead of loading a whole resource pack into memory at once)） */
   async function readEntry(files, name) {
     const v = files.get(name);
     if (!v) return null;
@@ -154,8 +154,8 @@
       if (terrain) break;
     }
     /* 先把包里所有 png / tga 建成「文件名索引」。 (First index every png / tga in the pack by file name.)
-       After 1.26.40 vanilla seals manifests and textures together in .brarchive, and some versions list no blocks at all,
-       or omit terrain_texture.json entirely -- that is when this file-name index identifies the images. */
+       1.26.40 之后原版把清单和贴图一起封进 .brarchive，有的版本清单里一个方块都没有，（After 1.26.40 vanilla seals manifests and textures together in .brarchive, and some versions list no blocks at all,）
+       甚至根本不给 terrain_texture.json —— 这时就靠这份索引按文件名认图。（or omit terrain_texture.json entirely -- that is when this file-name index identifies the images.） */
     const pngs = [];
     files.forEach(function (_d, n) { if (/\.(png|tga)$/i.test(n)) pngs.push(n); });
     const byBase = new Map();     /* stone.png → 全路径 (stone.png -> the full path) */
@@ -308,7 +308,7 @@
   }
 
   /* 按「文件名」直接认方块（不依赖任何 json） (Identify blocks by file name alone (no JSON needed))
-     Returns {faces:{up,down,side}, how:'file name'} or null */
+     返回 {faces:{up,down,side}, how:'文件名'} 或 null（Returns {faces:{up,down,side}, how:'file name'} or null） */
   function lookupByNames(pack, id) {
     if (!pack.byBase || !pack.byBase.size) return null;
     const base = baseId(id);
@@ -398,7 +398,7 @@
   }
 
   /* 贴图缺失时的替代顺序：先借同族方块的真图，实在没有才用灰块顶上。 (Substitutes when a texture is missing: borrow a real image from the same family first, use grey only as the last resort.)
-     The only goal is never leaving a hole where a texture is missing, which looks like a broken model. */
+     目的只有一个——别让缺图的位置变成黑洞，看着像模型破了。（The only goal is never leaving a hole where a texture is missing, which looks like a broken model.） */
   const FALLBACK_RULES = [
     [/^deepslate_(.+)$/, '$1'],                       /* 深板岩矿 → 同名普通矿 (Deepslate ore -> the normal ore of the same name) */
     [/^deepslate$/, 'stone'],
@@ -447,8 +447,8 @@
     let next = 0;
 
     /* 预热：先把这次要用的图并行读出来、解出来（一次 6 张）。 (Warm-up: read and decode the images needed this round in parallel (6 at a time).)
-       Without warm-up the per-block awaits below stretch dozens of images over several seconds on a phone;
-       especially on desktop where each image crosses the native bridge and on mobile where each crosses an install-package read. */
+       不预热的话，下面按方块一个个 await，几十张图在手机上能拖好几秒；（Without warm-up the per-block awaits below stretch dozens of images over several seconds on a phone;）
+       尤其桌面端每张都要过一次原生桥、手机端要过一次安装包读取。（especially on desktop where each image crosses the native bridge and on mobile where each crosses an install-package read.） */
     try {
       const jobs = [];
       const seen = new Set();
@@ -504,7 +504,7 @@
       if (!file) { stats.missFile++; return -1; }
       if (next >= MAX_TILES) { stats.atFull = true; return -1; }
       /* 解出来的图按「包 + 文件路径」留着：重新拼图集（补包、改视野）时不用再读一遍、 (Decoded images are kept by "pack + file path", so restitching (adding packs, changing view) need not read them again,)
-         decode again -- re-decoding dozens of images on a phone means seconds of stutter. */
+         再解一遍 —— 手机上重复解码几十张图就是几秒的卡顿。（decode again -- re-decoding dozens of images on a phone means seconds of stutter.） */
       const bcache = pack.__bmp || (pack.__bmp = new Map());
       let bmpP = bcache.get(file);
       if (!bmpP) {
@@ -532,7 +532,7 @@
     }
 
     /* 连借都借不到时的兜底块：浅灰底 + 细噪点，绝不能是黑的。 (Fallback block when nothing can be borrowed: light grey with fine noise, never black.)
-       Water and lava are exceptions: they are blue and orange in every pack, so drawing them grey would be wrong. */
+       水和岩浆例外——它们在哪个包里都是蓝的、橙的，画成灰的反而错。（Water and lava are exceptions: they are blue and orange in every pack, so drawing them grey would be wrong.） */
     function blankTile(name) {
       const ov = window.MCBE && window.MCBE.Overview;
       let color = null;
@@ -546,8 +546,8 @@
       ctx.fillStyle = color;
       ctx.fillRect(px, py, cell, cell);
       /* 代替贴图不能是「雪花噪点」：一格才 16 像素，逐像素乱跳缩放后会变成 (A substitute texture must not be "snow noise": a cell is only 16 pixels and per-pixel flicker becomes visible once scaled)
-         A layer of grey dots looked like a hole in the model, so it became soft mottling: brightness tweaked per 2x2 cell,
-         varying only a few percent like vanilla's faint stone grain, never drawing attention. */
+         一层灰黑麻点，看着就像模型的洞。改成柔和的斑驳：按 2×2 小格微调亮度，（A layer of grey dots looked like a hole in the model, so it became soft mottling: brightness tweaked per 2x2 cell,）
+         起伏只有几个百分点，像原版那种淡淡的石纹，不会抢眼。（varying only a few percent like vanilla's faint stone grain, never drawing attention.） */
       const rgb = (function (hex) {
         const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
         if (!m) return [139, 143, 149];

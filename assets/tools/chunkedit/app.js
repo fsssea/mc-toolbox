@@ -1,6 +1,6 @@
 /* 区块编辑器：读一个基岩存档，按区块画地表/切层图，可以就地换方块。 (Chunk editor: reads a Bedrock save, draws surface / slice maps per chunk and can replace blocks in place.)
- * Edits stay in memory; on save, Save.build appends one batch to the db journal and reads it back to verify,
- * leaving the original untouched and producing <name>-edited.mcworld. */
+ * 编辑只写进内存，保存时由 Save.build 往 db 日志追加一条批次并回读核对，（* Edits stay in memory; on save, Save.build appends one batch to the db journal and reads it back to verify,）
+ * 原档不动，产出 <名字>-edited.mcworld。（* leaving the original untouched and producing <name>-edited.mcworld.） */
 (function () {
   'use strict';
   const $ = function (id) { return document.getElementById(id); };
@@ -38,8 +38,8 @@
   }
 
   /* 基岩存档（db 目录）和 Java 存档（region 里的 .mca）走两条读法， (Bedrock saves (the db folder) and Java saves (.mca under region) use two different readers,)
-     but the session handed back looks exactly the same: chunks + sections.parts + build().
-     parts holds Bedrock v9 subchunk bytes, so one editing path is enough. */
+     但交回来的 session 长得一模一样：chunks + sections.parts + build()。（but the session handed back looks exactly the same: chunks + sections.parts + build().）
+     parts 里装的是基岩 v9 子区块字节，所以编辑逻辑一套就够。（parts holds Bedrock v9 subchunk bytes, so one editing path is enough.） */
   async function openSession(name, bytes, report) {
     const lower = String(name || '').toLowerCase();
     const JavaEdit = window.MCBE.JavaEdit;
@@ -189,8 +189,8 @@
 
   /* ---------------- 区块数据 ---------------- (---------------- chunk data ----------------) */
   /* 子区块的键是确定的：x(4) z(4) [dim(4)] 0x2f sub(1)。 (Subchunk keys are deterministic: x(4) z(4) [dim(4)] 0x2f sub(1).)
-     openBuffer keeps subchunks out of records for text reading, but sections holds the raw bytes,
-     so keys are assembled here from the key format and the write-back overwrites the same record. */
+     openBuffer 为了读文字把子区块挡在 records 之外，但 sections 里留着原始字节，（openBuffer keeps subchunks out of records for text reading, but sections holds the raw bytes,）
+     所以这里按键格式自己拼键，写回时正好覆盖同一条记录。（so keys are assembled here from the key format and the write-back overwrites the same record.） */
   function terrainKey(chunk, sub) {
     const dim = chunk.dim || 0;
     const size = dim ? 14 : 10;
@@ -969,7 +969,7 @@
   const V3FX = { preset: 'vv', time: 9.5, name: '', custom: null };
 
   /* 图形设置：跟游戏里那两个区块对齐——灵动视效和光线追踪各有各的项。 (Graphics settings: aligned with the two in-game chunk settings -- Vibrant Visuals and ray tracing each have their own entries.)
-   * Option names and tiers follow the game (low/medium/high/ultra, TAAU/bilinear, DLSS quality/balanced/performance, ray-traced render distance 8-24). */
+   * 选项名、档位取值都照游戏里的来（低/中/高/超级、TAAU/双线性、DLSS 质量/平衡/性能、光追渲染距离 8-24）。（* Option names and tiers follow the game (low/medium/high/ultra, TAAU/bilinear, DLSS quality/balanced/performance, ray-traced render distance 8-24).） */
   const FX_OPTS = {
     vv: [
       { k: 'res', label: '分辨率', type: 'range', min: 34, max: 100, step: 1, unit: '%', def: 100 },
@@ -1002,10 +1002,10 @@
   try { window.__mcbe = { state: state, V3: V3 }; } catch (e) { }
 
   /* ---------------- 材质包本机缓存 ---------------- (---------------- local cache of resource packs ----------------)
-   * Vanilla textures live inside the game's own installation package (possibly sealed in .brarchive) and neither can nor should be distributed by this tool.
-   * So the approach is: the user picks a game installation package or resource pack once, the tool stitches the used textures into an atlas and stores it locally
-   * in IndexedDB; opening a save afterwards picks it up automatically, with no repeated picking or unpacking.
-   * Only the already-stitched atlas (a few hundred KB) is cached; the whole resource pack never is. */
+   * 原版贴图在游戏自己的安装包里（可能是 .brarchive 封着的），没法也不该由工具分发。（* Vanilla textures live inside the game's own installation package (possibly sealed in .brarchive) and neither can nor should be distributed by this tool.）
+   * 所以做法是：用户选一次游戏安装包或材质包，工具把用到的贴图拼成图集后存进本机（* So the approach is: the user picks a game installation package or resource pack once, the tool stitches the used textures into an atlas and stores it locally）
+   * IndexedDB；以后打开存档自动带上，不必每次重新选、重新解包。（* in IndexedDB; opening a save afterwards picks it up automatically, with no repeated picking or unpacking.）
+   * 只缓存“已经拼好的那一张图集”（几百 KB），不缓存整个资源包。（* Only the already-stitched atlas (a few hundred KB) is cached; the whole resource pack never is.） */
   const GlCache = (function () {
     const DB = 'mctoolbox-gl', STORE = 'atlas', KEY = 'atlas-v3';
     function open() {
@@ -1435,10 +1435,10 @@
 
 
   /* ---------------- 原生渲染（安卓端 EGL + GLES3，走 classes2.dex 里的 GlNative） ---------------- (---------------- native rendering (EGL + GLES3 on Android, GlNative inside classes2.dex) ----------------)
-   * WebGL is a "page -> browser -> graphics driver" road and that middle translation layer costs time.
-   * Here the vertices, atlas and camera go straight into the phone's own EGL context, which renders on its own thread,
-   * and the page does one small thing: hand the data over. The downside is that the image covers the page,
-   * so entering native mode hides the page's canvas and HUD and native draws its own status line. */
+   * WebGL 是一条「网页 → 浏览器 → 显卡驱动」的路，中间那层翻译本身要花钱。（* WebGL is a "page -> browser -> graphics driver" road and that middle translation layer costs time.）
+   * 这里直接把顶点、图集、相机丢给手机自己的 EGL 上下文，自己开渲染线程画，（* Here the vertices, atlas and camera go straight into the phone's own EGL context, which renders on its own thread,）
+   * 网页只做一件小事：把数据递过去。坏处是画面盖在网页上面，（* and the page does one small thing: hand the data over. The downside is that the image covers the page,）
+   * 所以进原生模式时把网页里的 canvas 和 HUD 藏起来，由原生那边自己画一行状态字。（* so entering native mode hides the page's canvas and HUD and native draws its own status line.） */
   const GLN = { on: false, available: false, pushedSig: '', busy: false, err: '' };
   window.__gln = GLN;
 
@@ -1691,7 +1691,7 @@
 
 
   /* ---------------- 开发者选项（devtools.js）要用到的入口 ---------------- (---------------- entry points used by the developer options (devtools.js) ----------------)
-   * Expose a few actions only and keep the internal state private; the panel itself lives in devtools.js. */
+   * 只暴露几个动作，别把整个内部状态摊出去；面板本身在 devtools.js 里。（* Expose a few actions only and keep the internal state private; the panel itself lives in devtools.js.） */
   window.__mcdev = {
     selfTest: function () { try { runSelfTestToInfo(); } catch (e) { console.error('[dev] 自检失败', e); } },
     parity: function () { try { runParity(); } catch (e) { console.error('[dev] 对账失败', e); } },
@@ -1817,10 +1817,10 @@
   }
 
   /* ---------------- 渲染档位 ---------------- (---------------- render tiers ----------------)
-   * First let gltier.js probe this machine (GPU name, WebGL version, core count, memory),
-   * then, once classified low / mid / high, configure "how detailed by default" in one go:
-   * canvas resolution scale, device pixel ratio cap, shadow map size, water reflection interval in frames.
-   * Users can pin a tier in the quality dropdown, and a pinned tier ignores the probe results. */
+   * 先让 gltier.js 探一遍这台机器（显卡名、WebGL 版本、核数、内存），（* First let gltier.js probe this machine (GPU name, WebGL version, core count, memory),）
+   * 判成 low / mid / high 之后，把「默认画多细」一次性配上：（* then, once classified low / mid / high, configure "how detailed by default" in one go:）
+   * 画布分辨率比例、设备像素比上限、阴影贴图边长、水面倒影隔几帧。（* canvas resolution scale, device pixel ratio cap, shadow map size, water reflection interval in frames.）
+   * 用户可以在「画质」下拉里手动钉死某一档，钉死就不再看探测结果。（* Users can pin a tier in the quality dropdown, and a pinned tier ignores the probe results.） */
   const GLT = { mode: 'auto', tier: 'mid', info: null };
   const GLT_KEY = 'mctb.gltier';
   window.__glt = GLT;   /* 自测用 (For self-testing) */
@@ -1911,16 +1911,16 @@
   loadTierPref();
 
   /* ---------------- 帧率监测 + 自动降画质 ---------------- (---------------- frame-rate monitoring + automatic quality reduction ----------------)
-   * One goal: even low-end phones (Redmi 9A / Helio G25 class) must stay above 20 fps.
-   * The trick is "draw small and stretch": fewer pixels is naturally faster with no loss of content.
-   * If it never stabilises, step down automatically; with headroom to spare, step back up slowly. No user involvement needed. */
+   * 目标就一条：低端机（Redmi 9A / Helio G25 那档）也得有 20 帧往上。（* One goal: even low-end phones (Redmi 9A / Helio G25 class) must stay above 20 fps.）
+   * 做法是「画小图再拉大」：像素少了它自然就快了，画面内容一点不少。（* The trick is "draw small and stretch": fewer pixels is naturally faster with no loss of content.）
+   * 一直稳不住就自动往下调，帧数富余了再慢慢往回加，不用人操心。（* If it never stabilises, step down automatically; with headroom to spare, step back up slowly. No user involvement needed.） */
   /* 帧率怎么算才对（两次踩坑后定稿）： (How to measure the frame rate correctly (settled after two mistakes):)
-   * Mistake one: a sliding average of frame intervals with an initial 16ms, measuring only 40 frames, stops before the average converges,
-   * stopping at 16.4ms -> reporting 61 fps. But a 60Hz screen fires rAF once per frame and can never reach 61.
-   * Mistake two: measuring intervals in the animation-driving rAF -- that one only asks for a draw,
-   * its pace is governed by vsync and unrelated to real draw cost, so it still measures 60.
-   * Now counting happens only where a frame is actually finished: frames counted in a fixed time window = the measured frame rate.
-   * Every draw happens in an rAF callback, so the displayed value can never exceed the refresh rate and guessing the refresh rate is unnecessary. */
+   * 坑一：拿「帧间隔滑动平均、初值 16ms、只测 40 帧」算，平均没收敛就停表，（* Mistake one: a sliding average of frame intervals with an initial 16ms, measuring only 40 frames, stops before the average converges,）
+   *       停在 16.4ms → 报 61 帧。可屏幕 60Hz，rAF 一帧只回调一次，根本到不了 61。（* stopping at 16.4ms -> reporting 61 fps. But a 60Hz screen fires rAF once per frame and can never reach 61.）
+   * 坑二：在动画驱动那条 rAF 里量间隔 —— 那条只负责「叫一声来画」，（* Mistake two: measuring intervals in the animation-driving rAF -- that one only asks for a draw,）
+   *       它自己的节奏受 vsync 管，跟真正的绘制耗时没关系，量出来还是 60。（* its pace is governed by vsync and unrelated to real draw cost, so it still measures 60.）
+   * 现在只在真正画完一帧的地方计数：固定时间窗里数了多少帧 = 实测帧率。（* Now counting happens only where a frame is actually finished: frames counted in a fixed time window = the measured frame rate.）
+   * 每个绘制都在 rAF 回调里，所以显示值天然不会超过屏幕刷新率，也不用再猜刷新率。（* Every draw happens in an rAF callback, so the displayed value can never exceed the refresh rate and guessing the refresh rate is unnecessary.） */
   const GLPERF = {
     ema: 0, fps: 0, shown: 0, res: null, resAuto: null, resUser: null,
     n: 0, t0: 0, ms: 0,
@@ -2260,10 +2260,10 @@
   }
 
   /* 载入材质包：从包里读真实的方块贴图，不再按名字猜颜色。 (Load a resource pack: read real block textures from the pack instead of guessing colours from names.)
-   * Several can be loaded in a row: later packs win (resource pack > add-on > base pack). */
+   * 可以连着载好几个：后载入的优先级更高（材质包 > 附加包 > 基础包）。（* Several can be loaded in a row: later packs win (resource pack > add-on > base pack).） */
   /* ---------------- 手动载入的包：读一次就记住 ---------------- (---------------- manually loaded packs: remembered after one read ----------------)
-   * Browsers and phones have no "cache directory", so the extracted bytes go into the browser's small store (IndexedDB).
-   * The same file (same name, size and modification time) picked again uses the stored copy without reading it again. */
+   * 浏览器 / 手机都没有"缓存目录"，就把解出来的字节存进浏览器自带的小仓库（IndexedDB）。（* Browsers and phones have no "cache directory", so the extracted bytes go into the browser's small store (IndexedDB).）
+   * 同一个文件（名字 + 大小 + 修改时间都一样）第二次选，直接用存好的，不再读一遍。（* The same file (same name, size and modification time) picked again uses the stored copy without reading it again.） */
   const PACKDB = (function () {
     let dbp = null;
     function open() {
@@ -2355,11 +2355,11 @@
   }
 
   /* ---------------- 从文件夹导入 ---------------- (---------------- importing from a folder ----------------)
-   * Purpose: vanilla textures live in your installed game and are not distributed by this tool. Select the game directory's resource_packs folder
-   * (Android: Android/data/com.mojang.minecraftpe/files/games/com.mojang/resource_packs,
-   * Windows/Linux: <install dir>/data/resource_packs) as a whole and every pack inside is taken in.
-   * Packs are not guessed from nesting: whichever directory holds textures/terrain_texture.json is a pack root.
-   * Priority: base packs such as vanilla sit at the bottom, and your own resource packs stack on top. */
+   * 用途：原版贴图在你装的游戏里，不归工具分发。游戏目录里的 resource_packs 文件夹（* Purpose: vanilla textures live in your installed game and are not distributed by this tool. Select the game directory's resource_packs folder）
+   * （安卓：Android/data/com.mojang.minecraftpe/files/games/com.mojang/resource_packs，（* (Android: Android/data/com.mojang.minecraftpe/files/games/com.mojang/resource_packs,）
+   *  Windows/Linux：<安装目录>/data/resource_packs）整个选进来，里面的包就都收下。（* Windows/Linux: <install dir>/data/resource_packs) as a whole and every pack inside is taken in.）
+   * 切包不靠层级猜：哪个目录里有 textures/terrain_texture.json，那里就是一个包的根。（* Packs are not guessed from nesting: whichever directory holds textures/terrain_texture.json is a pack root.）
+   * 优先级：vanilla / 原版 这类基础包自动垫底，你自己装的材质包压在上面。（* Priority: base packs such as vanilla sit at the bottom, and your own resource packs stack on top.） */
   async function loadPackFolder(fileList) {
     const label = $('glPackLabel');
     const rp = window.MCBE && window.MCBE.ResPack;
@@ -2431,11 +2431,11 @@
   }
 
   /* ---------------- 一键自动找原版贴图（仅桌面端） ---------------- (---------------- one-click vanilla texture discovery (desktop only) ----------------)
-   * The order is the two layers users asked for:
-   * 1) scan the Downloads folder (and Downloads/MC Toolbox) for installation packages with Minecraft in the name;
-   * 2) failing that, look for resource packs in the locally installed game directory and copy one to Downloads/MC Toolbox as a temporary file,
-   * deleting it as soon as parsing finishes so nothing is left on disk.
-   * The browser has no filesystem permission, so this path is unavailable and the button is hidden. */
+   * 顺序就是用户要的两层：（* The order is the two layers users asked for:）
+   *   1) 先扫「下载」目录（和 下载/MC工具箱），找名字里带 Minecraft 的安装包；（* 1) scan the Downloads folder (and Downloads/MC Toolbox) for installation packages with Minecraft in the name;）
+   *   2) 没有，就去本机已装的游戏目录里找资源包，复制一份到「下载/MC工具箱」当临时件，（* 2) failing that, look for resource packs in the locally installed game directory and copy one to Downloads/MC Toolbox as a temporary file,）
+   *      解析完立刻删掉，硬盘上不留东西。（* deleting it as soon as parsing finishes so nothing is left on disk.）
+   * 浏览器里没有文件系统权限，这条路走不通，按钮直接不显示。（* The browser has no filesystem permission, so this path is unavailable and the button is hidden.） */
   async function autoFindVanilla() {
     const label = $('glPackLabel');
     const rp = window.MCBE && window.MCBE.ResPack;
@@ -2565,12 +2565,12 @@
   }
 
   /* ---------------- 安卓：原生桥版自动找原版 ---------------- (---------------- Android: vanilla discovery through the native bridge ----------------)
-   * Same two-layer idea as desktop, but Android cannot read other apps' install directories,
-   * so only Minecraft installation packages the user downloaded to Downloads are scanned (.apk/.zip/.mcpack),
-   * and textures are taken from the zip on demand without copying or creating any temporary file. */
+   * 和桌面端的两层思路一致，但安卓没法读别的 App 的安装目录，（* Same two-layer idea as desktop, but Android cannot read other apps' install directories,）
+   * 所以只扫「下载」里用户自己下过的 Minecraft 安装包（.apk/.zip/.mcpack），（* so only Minecraft installation packages the user downloaded to Downloads are scanned (.apk/.zip/.mcpack),）
+   * 找到后直接从 zip 里按需取贴图，不复制、不落地任何临时文件。（* and textures are taken from the zip on demand without copying or creating any temporary file.） */
   /* ---------------- 安卓：原生桥版自动找原版（全异步） ---------------- (---------------- Android: vanilla discovery through the native bridge (fully asynchronous) ----------------)
-   * On a phone every call runs on a background thread with callbacks so the page never blocks;
-   * each step writes on the HUD what it is doing, and both success and failure produce a result. */
+   * 手机上的调用一律走后台线程 + 回调，网页不会卡住；（* On a phone every call runs on a background thread with callbacks so the page never blocks;）
+   * 每一步都在 HUD 上写清楚在干什么，做完/失败都有结果。（* each step writes on the HUD what it is doing, and both success and failure produce a result.） */
   let __mcCbMap = null;
   let __mcSeq = 0;
   let __mcBusy = false;
@@ -2631,8 +2631,8 @@
   }
 
   /* 把「包名/包内路径」的行合并成一份资源包： (Merge the "package name / in-pack path" rows into one resource pack:)
-   * only one row per in-pack path -- the higher-version package wins (vanilla_1.21.90 changed stone, so the newer copy is used),
-   * and blocks untouched in old versions are kept. So when a block's texture is updated, the old image naturally stops being used. */
+   * 同一个包内路径只留一条 —— 版本号更高的包优先（vanilla_1.21.90 改了石头，就用新的那份），（* only one row per in-pack path -- the higher-version package wins (vanilla_1.21.90 changed stone, so the newer copy is used),）
+   * 老版本里没被改过的方块照样保留。这样某个方块的材质更新后，旧图自然不再被用到。（* and blocks untouched in old versions are kept. So when a block's texture is updated, the old image naturally stops being used.） */
   function pkgVer(pkg) {
     if (!pkg) return [];
     const m = /^vanilla(?:_(\d+(?:\.\d+)*))?$/i.exec(pkg);
@@ -3066,10 +3066,10 @@
   }
 
   /* ---------------- 官方示例包补图 ---------------- (---------------- filling gaps from the official sample pack ----------------)
-   * Textures unpacked from a local installation package often do not match names (especially after 1.26, which seals images in .brarchive,
-   * and pack structures differ between distribution channels), and users should not have to study unpacking: Mojang publishes
-   * an official sample resource pack, so just fetch that 16x16 image by name.
-   * Sits at the very bottom; the user's own resource packs still win. */
+   * 本地安装包里拆出来的贴图常常对不上名字（尤其 1.26 之后把图封进 .brarchive、（* Textures unpacked from a local installation package often do not match names (especially after 1.26, which seals images in .brarchive,）
+   * 各家渠道的包结构还不一样），这时不该让人去研究解包：Mojang 公开仓库里就有（* and pack structures differ between distribution channels), and users should not have to study unpacking: Mojang publishes）
+   * 官方示例资源包，按名字取那张 16×16 的小图就行。（* an official sample resource pack, so just fetch that 16x16 image by name.）
+   * 垫在最底下，用户自己的材质包优先级仍然最高。（* Sits at the very bottom; the user's own resource packs still win.） */
   let __remotePack = null;
   async function tryRemoteFill(onStep) {
     const R = window.MCBE && window.MCBE.RemotePack;

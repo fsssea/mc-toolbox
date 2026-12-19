@@ -1,6 +1,6 @@
 /* 基岩版原版指令知识库。 (Vanilla command knowledge base for Bedrock.)
- * Fields: n name / c category / v since version / s syntax / p parameters / e example / m notes
- * Bedrock parameter names carry a type suffix (such as <tileName: Block>), kept here in the spelling the official completion uses. */
+ * 字段：n 名称 / c 分类 / v 起始版本 / s 语法 / p 参数 / e 示例 / m 备注（* Fields: n name / c category / v since version / s syntax / p parameters / e example / m notes）
+ * 基岩的参数名带类型后缀（如 <tileName: Block>），这里按官方补全提示的写法保留。（* Bedrock parameter names carry a type suffix (such as <tileName: Block>), kept here in the spelling the official completion uses.） */
 window.MCT_CMD_BEDROCK = [
 /* ---------------- 世界 ---------------- (---------------- world ----------------) */
 {n:'fill',c:'世界',v:'0.16',s:[

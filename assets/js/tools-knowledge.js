@@ -1,5 +1,5 @@
 /* 原版知识讲解专区：主界面弹出的全屏面板，内容全在 tools/knowledge 里。 (Vanilla knowledge zone: a full-screen panel opened from the main UI, all content in tools/knowledge.)
- * It only handles opening / closing and the iframe and never touches data. */
+ * 只负责开/关和 iframe，不碰数据。（* It only handles opening / closing and the iframe and never touches data.） */
 (function () {
   if (window.mctOpenKnowledge) return;
 

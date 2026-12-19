@@ -1,7 +1,7 @@
 /* 区块视图：不再单独做入口，而是在 LevelDB 查看器里点任意「区块 / 子区块」行直接展开。 (Chunk view: no separate entry any more; clicking any "chunk / subchunk" row in the LevelDB viewer expands it in place.)
- * The expanded area grows inside that viewer page (#structureView) with a back button to the key list.
- * The editor itself is still tools/chunkedit; the whole save's bytes are posted in via postMessage,
- * so the user never picks a file again and no copy of the save is made. */
+ * 展开的区域就长在查看器那一页里（#structureView 内），带返回键回到键列表。（* The expanded area grows inside that viewer page (#structureView) with a back button to the key list.）
+ * 编辑器本体仍是 tools/chunkedit，通过 postMessage 把当前存档的整包字节递进去，（* The editor itself is still tools/chunkedit; the whole save's bytes are posted in via postMessage,）
+ * 所以不需要用户再选一次文件，也不会复制一份存档。（* so the user never picks a file again and no copy of the save is made.） */
 (function () {
   if (window.mctOpenChunkEdit) return;
 

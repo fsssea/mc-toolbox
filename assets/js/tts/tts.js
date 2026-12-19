@@ -1,5 +1,5 @@
 /* MC工具箱 · 语音合成门面：音色档案、韵律、播放、缓存 (MC Toolbox · speech synthesis facade: voice profiles, prosody, playback, caching)
- * The public surface is a few methods: ensureVoice / speak / synthesize / wavBlob / stop
+ * 对外只有几个方法：ensureVoice / speak / synthesize / wavBlob / stop（* The public surface is a few methods: ensureVoice / speak / synthesize / wavBlob / stop）
  */
 (function (global) {
   'use strict';
@@ -16,11 +16,11 @@
   };
 
   /* ---------- 发音引擎 ---------- (---------- speech engine ----------)
-   * auto   prefer the phone's / system voice packs (clear, human-like), fall back to our own synthesis only when absent
-   * system use the system voice pack only
-   * synth  use our own synthesis only (the pure-JS waveform engine)
-   * Our own synthesis is the offline, zero-asset fallback, but formant synthesis is inherently less clear than professional voice packs,
-   * so never force it where a system voice is available.
+   * auto   优先用手机/系统自带的语音包（清楚、像真人），没有才退回自研合成（* auto   prefer the phone's / system voice packs (clear, human-like), fall back to our own synthesis only when absent）
+   * system 只用系统语音包（* system use the system voice pack only）
+   * synth  只用自研合成（纯 JS 算波形的那个）（* synth  use our own synthesis only (the pure-JS waveform engine)）
+   * 自研合成是离线、零素材兜底，但共振峰合成的清晰度天生比不过专业语音包，（* Our own synthesis is the offline, zero-asset fallback, but formant synthesis is inherently less clear than professional voice packs,）
+   * 所以在能用到系统语音的地方就别硬用自研的。（* so never force it where a system voice is available.）
    */
   var EKEY = 'mctTtsEngine', ENGINE = 'auto';
   try {
@@ -123,7 +123,7 @@
   /* ---------- 韵律 ---------- (---------- prosody ----------) */
   var RATE = { ja_JP: 0.80, zh_CN: 1.00, zh_TW: 1.00, ko_KR: 0.96, vi_VN: 0.94, th_TH: 1.00, ar_SA: 1.00, he_IL: 1.02, hi_IN: 1.00 };
   /* 语速：数值越大越慢（音素时长按倍数放大）。默认 1.28，比原速慢两成多。 (Speed: larger is slower (phoneme durations scaled). Default 1.28, a fifth slower than natural.)
-     The UI speed dropdown drives this and writes it to localStorage for the next start. */
+     界面上的「语速」下拉会调这里，并写进 localStorage，下次启动沿用。（The UI speed dropdown drives this and writes it to localStorage for the next start.） */
   var SPEED = 1.28;
   try { var sp0 = parseFloat(localStorage.getItem('mct_tts_speed')); if (sp0 >= 0.7 && sp0 <= 2.2) SPEED = sp0; } catch (e) { }
   T.speed = function () { return SPEED; };
@@ -200,7 +200,7 @@
         // 句末降调 + 拉长 (Falling, lengthened sentence end)
         if (k2 === phrase.length - 1 && type === 'v') { ms *= 1.28; f0b *= 0.92; }
         /* 重音：一句话第一个音节最重、末音节收轻，中间平。 (Stress: the first syllable of a sentence is heaviest, the last lightest, the middle flat.)
-           Every syllable used to have equal loudness, so the ear found no word boundaries and it sounded like beads on a string. */
+           以前所有音节等响度，耳朵抓不到词边界，听感是一串珠子。（Every syllable used to have equal loudness, so the ear found no word boundaries and it sounded like beads on a string.） */
         var acc = 1;
         if (type === 'v') {
           var rel = phrase.length > 1 ? k2 / (phrase.length - 1) : 0;
@@ -221,7 +221,7 @@
     var synth = new CORE.Synth(v, { breathy: /^(zh|ja|ko|vi|th|hi)/.test(code) });
     var voiced = 0, nPhon = 0;
     /* 长文本按句切分逐句合成，句间插静音： (Long text is split into sentences and synthesised one at a time with silence in between:)
-       The old build read everything in one run with no pauses between sentences, sounding like one unbroken strange noise. */
+       以前整段连读，句子之间没有停顿，听感是一口气不断的怪声。（The old build read everything in one run with no pauses between sentences, sounding like one unbroken strange noise.） */
     var parts = [], cur = '', txtAll = String(text || '');
     for (var ci = 0; ci < txtAll.length; ci++) {
       var ch = txtAll.charAt(ci);
@@ -307,9 +307,9 @@
   };
 
   /* ---------------- 分段播放 ---------------- (---------------- segmented playback ----------------)
-   * Long text such as the update log, synthesised in one go, becomes ten-odd minutes of audio and tens of MB of WAV:
-   * on a phone that is tens of seconds of computation and stuttering playback -- which sounds like "mumbling plus noise".
-   * Synthesising and playing sentence by sentence instead: the first sentence sounds within a second and memory holds one sentence at a time.
+   * 更新日志这种长文本如果一次性合成，会得到十几分钟音频、几十 MB 的 WAV：（* Long text such as the update log, synthesised in one go, becomes ten-odd minutes of audio and tens of MB of WAV:）
+   * 手机上光算就要卡几十秒，播放时还一顿一顿 —— 听感就是「含糊 + 全是噪声」。（* on a phone that is tens of seconds of computation and stuttering playback -- which sounds like "mumbling plus noise".）
+   * 改成一句一句合成、一句一句播：第一句一秒内出声，内存只占一句。（* Synthesising and playing sentence by sentence instead: the first sentence sounds within a second and memory holds one sentence at a time.）
    */
   function splitText(text) {
     var t = String(text || '').replace(/\s+/g, ' ').trim();
@@ -470,7 +470,7 @@
       var vox = pickVox(code);
       if (vox) { speakSystem(text, code, vox, idx, total, my, then); return; }
       /* 有些 WebView 明明能播，getVoices() 却是空的（安卓上很常见）。 (Some WebViews can play but return an empty getVoices() (very common on Android).)
-         Do not give up yet in that case: let the system pick a voice first and fall back to our own synthesis only on a real error. */
+         这种情况别急着判死刑：先不带 voice 让系统自己挑，真报错再退回自研。（Do not give up yet in that case: let the system pick a voice first and fall back to our own synthesis only on a real error.） */
       if (SS && ENGINE === 'auto') {
         speakSystem(text, code, null, idx, total, my, then, function () {
           if (my !== Q.token) return;
