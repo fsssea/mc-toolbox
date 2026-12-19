@@ -34,8 +34,11 @@
 - **最新 1.2.9.7 正式版下载**：https://mctoolbox.pages.dev/dl/ （五端 + 网页版，含 SHA-256 与分卷校验）
 - 已归档版本：https://github.com/fsssea/mc-toolbox/releases
 
-> **语言 / Language**：官网与反馈站支持 简体中文 · 繁體中文 · English · 日本語 · 한국어，默认跟随系统语言，页面右上角可手动切换（也可用 `?lang=en` 这类参数固定语言）。
-> [简体中文](https://mctoolbox.pages.dev/?lang=zh-Hans) · [繁體中文](https://mctoolbox.pages.dev/?lang=zh-Hant) · [English](https://mctoolbox.pages.dev/?lang=en) · [日本語](https://mctoolbox.pages.dev/?lang=ja) · [한국어](https://mctoolbox.pages.dev/?lang=ko)
+> **语言 / Languages**：官网、下载页、扩展文档、反馈站与 5 个工具页都支持 **33 种语言**。首页和反馈站在导航栏切换，其余页面在右下角切换；也可以用 `?lang=xx_XX` 固定，例如 `https://mctoolbox.pages.dev/?lang=ja_JP`。
+>
+> [简体中文](https://mctoolbox.pages.dev/?lang=zh_CN) · [繁體中文](https://mctoolbox.pages.dev/?lang=zh_TW) · [English](https://mctoolbox.pages.dev/?lang=en_US) · [English (UK)](https://mctoolbox.pages.dev/?lang=en_GB) · [日本語](https://mctoolbox.pages.dev/?lang=ja_JP) · [한국어](https://mctoolbox.pages.dev/?lang=ko_KR) · [Français](https://mctoolbox.pages.dev/?lang=fr_FR) · [Deutsch](https://mctoolbox.pages.dev/?lang=de_DE) · [Español](https://mctoolbox.pages.dev/?lang=es_ES) · [Español (Latinoamérica)](https://mctoolbox.pages.dev/?lang=es_MX) · [Português (Brasil)](https://mctoolbox.pages.dev/?lang=pt_BR) · [Português (Portugal)](https://mctoolbox.pages.dev/?lang=pt_PT) · [Русский](https://mctoolbox.pages.dev/?lang=ru_RU) · [Italiano](https://mctoolbox.pages.dev/?lang=it_IT) · [Polski](https://mctoolbox.pages.dev/?lang=pl_PL) · [Türkçe](https://mctoolbox.pages.dev/?lang=tr_TR) · [Nederlands](https://mctoolbox.pages.dev/?lang=nl_NL) · [Svenska](https://mctoolbox.pages.dev/?lang=sv_SE) · [Dansk](https://mctoolbox.pages.dev/?lang=da_DK) · [Norsk bokmål](https://mctoolbox.pages.dev/?lang=nb_NO) · [Suomi](https://mctoolbox.pages.dev/?lang=fi_FI) · [Čeština](https://mctoolbox.pages.dev/?lang=cs_CZ) · [Magyar](https://mctoolbox.pages.dev/?lang=hu_HU) · [Română](https://mctoolbox.pages.dev/?lang=ro_RO) · [Български](https://mctoolbox.pages.dev/?lang=bg_BG) · [Ελληνικά](https://mctoolbox.pages.dev/?lang=el_GR) · [Українська](https://mctoolbox.pages.dev/?lang=uk_UA) · [Bahasa Indonesia](https://mctoolbox.pages.dev/?lang=id_ID) · [Tiếng Việt](https://mctoolbox.pages.dev/?lang=vi_VN) · [ไทย](https://mctoolbox.pages.dev/?lang=th_TH) · [العربية](https://mctoolbox.pages.dev/?lang=ar_SA) · [עברית](https://mctoolbox.pages.dev/?lang=he_IL) · [हिन्दी](https://mctoolbox.pages.dev/?lang=hi_IN)
+>
+> 各语言的词表文件、键数与 RTL 见 [LANGUAGES.md](LANGUAGES.md)；英文说明见 [README.en.md](README.en.md)。
 
 ![Verify](https://github.com/fsssea/mc-toolbox/actions/workflows/verify.yml/badge.svg)
 
