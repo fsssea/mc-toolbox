@@ -10,7 +10,7 @@ All 33 UI locales ship as hand-written packs under `assets/lang/`; keys are the 
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `zh_CN` | 简体中文 | [`lang/zh_CN_language.js`](assets/lang/zh_CN_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=zh_CN) |
 | 2 | `zh_TW` | 繁體中文 | [`lang/zh_TW_language.js`](assets/lang/zh_TW_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=zh_TW) |
-| 3 | `en_US` | English | [`lang/en_US_language.js`](assets/lang/en_US_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=en_US) |
+| 3 | `en_US` | English | [`lang/en_US_language.js`](assets/lang/en_US_language.js) | 981 | — | [打开](https://mctoolbox.pages.dev/?lang=en_US) |
 | 4 | `en_GB` | English (UK) | [`lang/en_GB_language.js`](assets/lang/en_GB_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=en_GB) |
 | 5 | `ja_JP` | 日本語 | [`lang/ja_JP_language.js`](assets/lang/ja_JP_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=ja_JP) |
 | 6 | `ko_KR` | 한국어 | [`lang/ko_KR_language.js`](assets/lang/ko_KR_language.js) | 427 | — | [打开](https://mctoolbox.pages.dev/?lang=ko_KR) |
@@ -47,3 +47,19 @@ All 33 UI locales ship as hand-written packs under `assets/lang/`; keys are the 
 - 软件界面：33 种语言全部覆盖（427 键 × 33 份词表）。
 - 官网、下载页、扩展文档、反馈站、5 个工具页：33 种语言的切换器与词表都已接入；其中导航、按钮、页签等短标签按词表翻译，长段正文目前完整译文是简体中文、繁體中文、English、日本語、한국어 5 种，其余 28 种语言的正文回退英文（官网首页）或保留中文（下载页 / 文档 / 反馈站 / 工具页的长句）。
 - App UI: all 33 locales (427 keys each). Website: switcher and dictionary wired on every page; short UI labels follow the dictionary, long-form body copy is complete in zh-Hans / zh-Hant / en / ja / ko and falls back to English (home) or Chinese (downloads, docs, feedback, tool pages) for the other 28.
+
+## 站内正文的回退链 / Runtime fallback for site copy
+
+九页官网（首页、下载页、文档、反馈站、5 个工具页）的可见文字比界面词条多，英文键已全部补齐：
+
+- `en_US` 额外收了 **556 条**正文与短标签（`assets/lang/en_US_language.js` 末尾的「站内九页正文与短标签」段），合计 981 键；
+- 其余 32 种语言仍是 427 条界面词条；
+- 运行时 `site-lang.js` 的顺序是「当前语言 → en_US → 简体中文原文」，所以任何语言下都不会再露出中文原句；
+- 查表时空白与换行会被折叠，标签被 `<b>` 切开也不会漏翻。
+
+The nine site pages carry more visible copy than UI labels. All of it is now keyed in English:
+
+- `en_US` holds **556 extra** body/label strings (the "站内九页正文与短标签" block at the end of `en_US_language.js`), 981 keys in total;
+- the other 32 locales keep their 427 UI keys;
+- `site-lang.js` resolves each string as **locale → en_US → Simplified Chinese source**, so no Chinese source text leaks through;
+- lookups collapse whitespace, so text split by inline tags still resolves.

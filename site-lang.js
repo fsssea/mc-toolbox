@@ -58,7 +58,17 @@
     return null;
   }
 
+  function urlLang() {
+    try {
+      var q = new URLSearchParams(location.search).get("lang");
+      if (q) return norm(String(q).toLowerCase());
+    } catch (e) {}
+    return null;
+  }
+
   function detect() {
+    var fromUrl = urlLang();
+    if (fromUrl) return fromUrl;
     var saved = norm(localStorage.getItem(KEY) || localStorage.getItem("mcbox-lang") || "");
     if (saved) return saved;
     var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || "en"];
@@ -80,6 +90,7 @@
     s.async = true;
     s.onload = s.onerror = function () {
       DICT[code] = (window.MCBE_LANG || {})[code] || {};
+      delete NORM[code];
       var q = LOADING[code] || [];
       delete LOADING[code];
       for (var i = 0; i < q.length; i++) { try { q[i] && q[i](); } catch (e) {} }
@@ -87,12 +98,29 @@
     document.head.appendChild(s);
   }
 
+  /* 空格/换行差异不该导致查不到：词表按「折叠空白后的键」再建一张索引 */
+  var NORM = {};        // locale -> { 折叠空白后的中文键: 译文 }
+  function nk(s) { return String(s).replace(/\s+/g, " ").trim(); }
+  function normDict(code) {
+    if (NORM[code]) return NORM[code];
+    var src = DICT[code] || {}, out = {};
+    for (var k in src) { if (src[k] !== undefined && src[k] !== "") out[nk(k)] = src[k]; }
+    NORM[code] = out;
+    return out;
+  }
+
   function t(zh) {
     if (!zh) return zh;
     var d = DICT[cur] || {};
     if (d[zh] !== undefined && d[zh] !== "") return d[zh];
+    var k1 = nk(zh), dn = normDict(cur);
+    if (dn[k1] !== undefined) return dn[k1];
     var e = DICT["en_US"] || {};
-    if (cur !== "en_US" && e[zh] !== undefined && e[zh] !== "") return e[zh];
+    if (cur !== "en_US") {
+      if (e[zh] !== undefined && e[zh] !== "") return e[zh];
+      var en = normDict("en_US");
+      if (en[k1] !== undefined) return en[k1];
+    }
     return zh;
   }
 
