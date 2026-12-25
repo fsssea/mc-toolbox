@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.pack-doctor",
+  "name": "Add-on Doctor",
+  "description": "Picks a package and lists the usual reasons it will not install or show up right: duplicate manifest UUIDs, missing script dependency, duplicate lang keys, illegal paths, non power-of-two textures. Read only.",
+  "author": "MC工具箱",
+  "tools": {
+    "pack-doctor": "Add-on Doctor"
+  },
+  "toolDesc": {
+    "pack-doctor": "Pick a package and list what is likely wrong"
+  }
+}

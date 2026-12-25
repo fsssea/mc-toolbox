@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.mcfunc-lint",
+  "name": "函数体检",
+  "description": "基岩版函数里行首写 /、用 // 注释、命令名拼错，都不会报错，只是那行不执行。这个扩展按文件和行号把这类问题列出来。只读。",
+  "author": "MC工具箱",
+  "tools": {
+    "mcfunc-lint": "函数体检"
+  },
+  "toolDesc": {
+    "mcfunc-lint": "检查 .mcfunction 里不会生效的写法：行首 /、// 注释、拼错的命令"
+  }
+}

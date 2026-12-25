@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.pack-doctor",
+  "name": "アドオンドクター",
+  "description": "パッケージを選ぶと、インストールできない・表示がおかしい原因を一覧します。UUID の重複、スクリプト依存の欠落、言語ファイルの重複キー、不正なパス、2 の累乗でないテクスチャ。読み取りのみ。",
+  "author": "MC工具箱",
+  "tools": {
+    "pack-doctor": "アドオンドクター"
+  },
+  "toolDesc": {
+    "pack-doctor": "パッケージを選び、問題点を一覧"
+  }
+}

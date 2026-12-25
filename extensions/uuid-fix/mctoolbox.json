@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.uuid-fix",
+  "name": "UUID 冲突修复",
+  "version": "1.0.0",
+  "author": "MC工具箱",
+  "description": "两个包用了同一个 UUID 会互相顶掉。这个扩展保留第一个，把重复的换成新 UUID，导出为新包，原包不动。",
+  "entry": "main.lua",
+  "permissions": [
+    "ui.tool",
+    "archive.read",
+    "archive.write",
+    "archive.export"
+  ],
+  "license": "MIT",
+  "minAppVersion": "1.2.9"
+}

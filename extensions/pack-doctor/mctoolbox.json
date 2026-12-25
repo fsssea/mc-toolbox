@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.pack-doctor",
+  "name": "附加包体检",
+  "version": "1.0.0",
+  "author": "MC工具箱",
+  "description": "挑一个包，把装不上或显示不对的常见原因列出来：清单 UUID 重复、模块缺依赖、语言文件重复键、路径非法、贴图不是 2 的幂。只读，不改包。",
+  "entry": "main.lua",
+  "permissions": [
+    "ui.tool",
+    "archive.read"
+  ],
+  "license": "MIT",
+  "minAppVersion": "1.2.9"
+}

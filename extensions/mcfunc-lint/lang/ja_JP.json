@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.mcfunc-lint",
+  "name": "ファンクション点検",
+  "description": "統合版ファンクションでは行頭の /、// コメント、コマンド名の誤りはエラーにならず黙って無視されます。ファイルと行番号で一覧します。読み取りのみ。",
+  "author": "MC工具箱",
+  "tools": {
+    "mcfunc-lint": "ファンクション点検"
+  },
+  "toolDesc": {
+    "mcfunc-lint": ".mcfunction の無効な書き方を検査：行頭 /、// コメント、誤ったコマンド"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.uuid-fix",
+  "name": "UUID Conflict Fix",
+  "description": "Two packs sharing a UUID overwrite each other. This keeps the first one, gives the duplicates fresh UUIDs and exports a new package. The original stays untouched.",
+  "author": "MC工具箱",
+  "tools": {
+    "uuid-fix": "UUID conflict fix"
+  },
+  "toolDesc": {
+    "uuid-fix": "Replace duplicate UUIDs and export a new package"
+  }
+}

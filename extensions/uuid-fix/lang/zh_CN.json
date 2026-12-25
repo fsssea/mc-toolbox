@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.uuid-fix",
+  "name": "UUID 冲突修复",
+  "description": "两个包用了同一个 UUID 会互相顶掉。这个扩展保留第一个，把重复的换成新 UUID，导出为新包，原包不动。",
+  "author": "MC工具箱",
+  "tools": {
+    "uuid-fix": "UUID 冲突修复"
+  },
+  "toolDesc": {
+    "uuid-fix": "把包里重复的 UUID 换成新的，导出为新包"
+  }
+}

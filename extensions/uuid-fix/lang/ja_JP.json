@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.uuid-fix",
+  "name": "UUID 競合修復",
+  "description": "同じ UUID を持つ 2 つのパックは競合します。最初の 1 つを残し、重複に新しい UUID を振って別パッケージとして書き出します。元のパックは変更しません。",
+  "author": "MC工具箱",
+  "tools": {
+    "uuid-fix": "UUID 競合修復"
+  },
+  "toolDesc": {
+    "uuid-fix": "重複 UUID を置き換えて新しいパッケージを書き出す"
+  }
+}

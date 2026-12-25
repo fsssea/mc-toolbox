@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.mcfunc-lint",
+  "name": "Function Lint",
+  "description": "In Bedrock functions, a leading slash, // comments or a misspelled command fail silently. This lists them per file and line. Read only.",
+  "author": "MC工具箱",
+  "tools": {
+    "mcfunc-lint": "Function lint"
+  },
+  "toolDesc": {
+    "mcfunc-lint": "Check .mcfunction for silent no-ops: leading slash, // comments, misspelled commands"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.uuid-fix",
+  "name": "UUID 衝突修復",
+  "description": "兩個包用了同一個 UUID 會互相覆蓋。此擴充保留第一個，把重複的換成新 UUID，匯出為新包，原包不動。",
+  "author": "MC工具箱",
+  "tools": {
+    "uuid-fix": "UUID 衝突修復"
+  },
+  "toolDesc": {
+    "uuid-fix": "把包裡重複的 UUID 換成新的，匯出為新包"
+  }
+}

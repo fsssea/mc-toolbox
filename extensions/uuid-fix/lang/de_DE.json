@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.uuid-fix",
+  "name": "UUID-Konflikt beheben",
+  "description": "Zwei Pakete mit gleicher UUID überschreiben sich. Das erste bleibt, Duplikate bekommen neue UUIDs, Export als neues Paket. Original unverändert.",
+  "author": "MC工具箱",
+  "tools": {
+    "uuid-fix": "UUID-Konflikt beheben"
+  },
+  "toolDesc": {
+    "uuid-fix": "Doppelte UUIDs ersetzen und neues Paket exportieren"
+  }
+}

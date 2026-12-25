@@ -1,223 +1,398 @@
 {
- "schemaVersion": 1,
- "app": "mctoolbox",
- "updated": "2026-12-09T12:00:00Z",
- "generator": "MC工具箱 1.2.9.4",
- "ratingNote": "rating.avg 为编辑推荐分（source=editor）；source=none 表示暂无评分。用户本机评分保存在本地，参与本机排序。",
- "items": [
-  {
-   "id": "com.mctoolbox.text-replace",
-   "kind": "extension",
-   "name": {
-    "zh_CN": "文本批量替换",
-    "zh_TW": "文字批次取代",
-    "en_US": "Text Batch Replace",
-    "ja_JP": "テキスト一括置換",
-    "ko_KR": "텍스트 일괄 치환"
-   },
-   "desc": {
-    "zh_CN": "在附加包里批量查找替换文字，改完另存新包；全程内存处理，不碰系统文件。",
-    "zh_TW": "在附加包裡批次尋找取代文字，改完另存新包；全程記憶體處理，不碰系統檔案。",
-    "en_US": "Find and replace text across a package and export a new one. Everything stays in memory; no system files touched.",
-    "ja_JP": "パッケージ内の文字を一括置換して別名で保存。処理はすべてメモリ内で、システムファイルには触れません。",
-    "ko_KR": "패키지 안의 텍스트를 일괄 치환해 새 패키지로 저장합니다. 전부 메모리에서 처리하며 시스템 파일은 건드리지 않습니다."
-   },
-   "author": "MC工具箱",
-   "version": "1.0.0",
-   "license": "MIT",
-   "minApp": "1.2.9.0",
-   "maxApp": null,
-   "file": "packages/com.mctoolbox.text-replace-1.0.0.mctoolbox",
-   "size": 7070,
-   "sha256": "9d983bff4176ad97fc46bfdb891aa9ba8ff7af27ebbc2c82e9d37dccaf8855c4",
-   "cover": "covers/text-replace.png",
-   "shots": [
-    "covers/text-replace-shot1.png"
-   ],
-   "rating": {
-    "avg": 4.7,
-    "count": 0,
-    "source": "editor"
-   },
-   "downloads": 0,
-   "added": "2026-12-09"
-  },
-  {
-   "id": "com.example.dual",
-   "kind": "extension",
-   "name": {
-    "zh_CN": "双引擎扩展示例",
-    "zh_TW": "雙引擎擴充範例",
-    "en_US": "Dual-engine Sample",
-    "ja_JP": "デュアルエンジンのサンプル",
-    "ko_KR": "듀얼 엔진 예제"
-   },
-   "desc": {
-    "zh_CN": "同时用 Lua 与 JS 写一个扩展的模板，含语言包与菜单注册，可直接改成自己的工具。",
-    "zh_TW": "同時用 Lua 與 JS 寫擴充的範本，含語言包與選單註冊，可直接改成自己的工具。",
-    "en_US": "A template that uses both Lua and JS, with language packs and menu registration — start from it and rename your own tool.",
-    "ja_JP": "Lua と JS の両方を使うテンプレート。言語パックとメニュー登録の例付きで、そのまま自分のツールに改変できます。",
-    "ko_KR": "Lua와 JS를 함께 쓰는 템플릿입니다. 언어 팩과 메뉴 등록 예제가 들어 있어 그대로 자기 도구로 바꿀 수 있습니다."
-   },
-   "author": "MC工具箱",
-   "version": "1.0.0",
-   "license": "MIT",
-   "minApp": "1.2.9.0",
-   "maxApp": null,
-   "file": "packages/com.example.dual-1.0.0.mctoolbox",
-   "size": 3455,
-   "sha256": "54e4bc57830432e02db2f878ec68dd6f41adea3d3eaec3f4fb77554f2be2d599",
-   "cover": "covers/dual-engine.png",
-   "shots": [],
-   "rating": {
-    "avg": 4.5,
-    "count": 0,
-    "source": "editor"
-   },
-   "downloads": 0,
-   "added": "2026-12-09"
-  },
-  {
-   "id": "update-log-33",
-   "kind": "data",
-   "name": {
-    "zh_CN": "更新日志归档 · 33 语言",
-    "zh_TW": "更新日誌歸檔 · 33 語言",
-    "en_US": "Release Notes Archive · 33 languages",
-    "ja_JP": "リリースノート書庫 · 33 言語",
-    "ko_KR": "업데이트 노트 아카이브 · 33개 언어"
-   },
-   "desc": {
-    "zh_CN": "1.2.9.3.3 与 1.2.9.4 两版更新日志的纯文本全文，每种语言一份，可直接放进自己的项目。",
-    "zh_TW": "1.2.9.3.3 與 1.2.9.4 兩版更新日誌的純文字全文，每種語言一份，可直接放進自己的專案。",
-    "en_US": "Plain-text release notes for 1.2.9.3.3 and 1.2.9.4, one file per language, reusable in your own project.",
-    "ja_JP": "1.2.9.3.3 と 1.2.9.4 のリリースノート全文（プレーンテキスト）。言語ごとに 1 ファイルで、自分のプロジェクトにも使えます。",
-    "ko_KR": "1.2.9.3.3 과 1.2.9.4 업데이트 노트 전문(일반 텍스트)입니다. 언어마다 한 파일이며 다른 프로젝트에 그대로 쓸 수 있습니다."
-   },
-   "author": "MC工具箱",
-   "version": "1.0.0",
-   "license": "MIT",
-   "minApp": "1.2.9.0",
-   "maxApp": null,
-   "file": "packages/update-log-33.zip",
-   "size": 69271,
-   "sha256": "47f5efa7a5d2fcf45c4ef752d3670295f6ae1c414693e507b0c7cb22796d0f15",
-   "cover": "covers/update-log.png",
-   "shots": [
-    "covers/update-log-shot1.png"
-   ],
-   "rating": {
-    "avg": 4.3,
-    "count": 0,
-    "source": "editor"
-   },
-   "downloads": 0,
-   "added": "2026-12-09"
-  },
-  {
-   "id": "vanilla-names-1907x33",
-   "kind": "data",
-   "name": {
-    "zh_CN": "原版译名表 · 1907×33",
-    "zh_TW": "原版譯名表 · 1907×33",
-    "en_US": "Vanilla Names · 1907×33",
-    "ja_JP": "バニラ名表 · 1907×33",
-    "ko_KR": "바닐라 이름표 · 1907×33"
-   },
-   "desc": {
-    "zh_CN": "1907 条物品 / 方块 / 生物 ID 与 33 种官方译名，CSV 带表头，Excel 与脚本都能直接读。",
-    "zh_TW": "1907 條物品 / 方塊 / 生物 ID 與 33 種官方譯名，CSV 帶表頭，Excel 與腳本都能直接讀。",
-    "en_US": "1907 item, block and entity IDs with official names in 33 languages, as a CSV with a header row — opens in Excel or any script.",
-    "ja_JP": "物品・ブロック・エンティティ 1907 件の ID と 33 言語の公式名。ヘッダー付き CSV で Excel でもスクリプトでも読めます。",
-    "ko_KR": "아이템·블록·엔티티 1907개 ID와 33개 언어 공식 이름입니다. 헤더가 있는 CSV라 Excel이나 스크립트에서 바로 읽습니다."
-   },
-   "author": "MC工具箱",
-   "version": "1.0.0",
-   "license": "MIT",
-   "minApp": "1.2.9.0",
-   "maxApp": null,
-   "file": "packages/vanilla-names-1907x33.csv",
-   "size": 1502965,
-   "sha256": "c8ecba8a3e72a6dff1133902d5fa9ec540d05ac83d71fa1a0eb174e87419f594",
-   "cover": "covers/vanilla-csv.png",
-   "shots": [],
-   "rating": {
-    "avg": 4.6,
-    "count": 0,
-    "source": "editor"
-   },
-   "downloads": 0,
-   "added": "2026-12-09"
-  },
-  {
-   "id": "dialect-pitch-chart",
-   "kind": "asset",
-   "name": {
-    "zh_CN": "六种口径基频对比图",
-    "zh_TW": "六種口徑基頻對比圖",
-    "en_US": "Six-voice Pitch Chart",
-    "ja_JP": "6 音声のピッチ比較図",
-    "ko_KR": "6가지 음성 피치 비교도"
-   },
-   "desc": {
-    "zh_CN": "同一句话在普通话与五种方言下的波形与基频轨迹，2160×900 PNG，可作方言合成效果的说明图。",
-    "zh_TW": "同一句話在標準普通話與五種方言下的波形與基頻軌跡，2160×900 PNG，可作方言合成效果的說明圖。",
-    "en_US": "Waveform and pitch track of one sentence in standard Mandarin plus five dialects. 2160×900 PNG, handy as an illustration of how the dialect voices differ.",
-    "ja_JP": "同じ一文を標準中国語と 5 方言で読んだ波形とピッチ軌跡。2160×900 の PNG で、方言合成の違いを示す図として使えます。",
-    "ko_KR": "같은 문장을 표준 중국어와 방언 5종으로 읽은 파형과 피치 궤적입니다. 2160×900 PNG로 방언 합성 차이를 설명하는 그림으로 쓸 수 있습니다."
-   },
-   "author": "MC工具箱",
-   "version": "1.0.0",
-   "license": "MIT",
-   "minApp": "1.2.9.4",
-   "maxApp": null,
-   "file": "packages/dialect-pitch-chart.png",
-   "size": 404457,
-   "sha256": "4ae14307545d46c51d15cebbbf2dc8275b6ac0feeb7ce984bdf401b7a4a93251",
-   "cover": "covers/dialect-pitch.png",
-   "shots": [],
-   "rating": {
-    "avg": 4.4,
-    "count": 0,
-    "source": "editor"
-   },
-   "downloads": 0,
-   "added": "2026-12-09"
-  },
-  {
-   "id": "screenshots-1294",
-   "kind": "asset",
-   "name": {
-    "zh_CN": "1.2.9.4 界面截图包",
-    "zh_TW": "1.2.9.4 介面截圖包",
-    "en_US": "1.2.9.4 Screenshot Pack",
-    "ja_JP": "1.2.9.4 画面キャプチャ集",
-    "ko_KR": "1.2.9.4 화면 캡처 모음"
-   },
-   "desc": {
-    "zh_CN": "本版 20 张真实运行截图，含方言朗读、33 语言界面与扩展安装流程，可作发布素材。",
-    "zh_TW": "本版 20 張真實執行截圖，含方言朗讀、33 語言介面與擴充安裝流程，可作發布素材。",
-    "en_US": "Twenty real screenshots from this build — dialect reading, the 33-language UI and the extension install flow. Usable as release material.",
-    "ja_JP": "この版の実画面 20 枚。方言読み上げ、33 言語 UI、拡張のインストール手順を含み、リリース素材に使えます。",
-    "ko_KR": "이번 버전의 실제 화면 20장입니다. 방언 낭독, 33개 언어 UI, 확장 설치 과정이 담겨 있어 배포 자료로 쓸 수 있습니다."
-   },
-   "author": "MC工具箱",
-   "version": "1.0.0",
-   "license": "MIT",
-   "minApp": "1.2.9.4",
-   "maxApp": null,
-   "file": "packages/screenshots-1294.zip",
-   "size": 6321134,
-   "sha256": "092909db719faea2b1a8e939d7d0961e0218659e2de55b8776c534ab6eef38b0",
-   "cover": "covers/screenshots.png",
-   "shots": [],
-   "rating": {
-    "avg": 0,
-    "count": 0,
-    "source": "none"
-   },
-   "downloads": 0,
-   "added": "2026-12-09"
-  }
- ]
+  "schemaVersion": 1,
+  "app": "1.3.0",
+  "updated": "2026-12-25",
+  "generator": "MC工具箱 1.2.9.4",
+  "ratingNote": "rating.avg 为编辑推荐分（source=editor）；source=none 表示暂无评分。用户本机评分保存在本地，参与本机排序。",
+  "items": [
+    {
+      "id": "com.mctoolbox.pack-doctor",
+      "kind": "extension",
+      "name": {
+        "zh_CN": "附加包体检",
+        "zh_TW": "附加包體檢",
+        "en_US": "Add-on Doctor",
+        "ja_JP": "アドオンドクター",
+        "ko_KR": "애드온 검진"
+      },
+      "desc": {
+        "zh_CN": "挑一个包，把装不上、显示不对的常见原因列出来：UUID 重复、缺脚本依赖、语言文件重复键、路径非法、贴图尺寸。只读，不改包。",
+        "zh_TW": "挑一個包，把裝不上、顯示不對的常見原因列出來：UUID 重複、缺腳本依賴、語言檔重複鍵、路徑不合法、貼圖尺寸。唯讀，不改包。",
+        "en_US": "Pick a package and list what is likely wrong: duplicate UUIDs, missing script dependency, duplicate lang keys, illegal paths, texture sizes. Read only.",
+        "ja_JP": "パッケージの問題点を一覧：UUID の重複、スクリプト依存の欠落、言語ファイルの重複キー、不正なパス、テクスチャサイズ。読み取りのみ。",
+        "ko_KR": "패키지에서 흔한 문제를 나열합니다: UUID 중복, 스크립트 의존성 누락, 언어 파일 중복 키, 잘못된 경로, 텍스처 크기. 읽기 전용."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.0",
+      "maxApp": null,
+      "file": "packages/com.mctoolbox.pack-doctor-1.0.0.mctoolbox",
+      "size": 8238,
+      "sha256": "4538620fb811256159994466e822c0da48bce19b93e0133aa0474a09820746ac",
+      "cover": "covers/pack-doctor.png",
+      "shots": [],
+      "rating": {
+        "avg": 4.8,
+        "count": 0,
+        "source": "editor"
+      },
+      "downloads": 0,
+      "added": "2026-12-25"
+    },
+    {
+      "id": "com.mctoolbox.uuid-fix",
+      "kind": "extension",
+      "name": {
+        "zh_CN": "UUID 冲突修复",
+        "zh_TW": "UUID 衝突修復",
+        "en_US": "UUID Conflict Fix",
+        "ja_JP": "UUID 競合修復",
+        "ko_KR": "UUID 충돌 수정"
+      },
+      "desc": {
+        "zh_CN": "两个包共用同一个 UUID 时只生效一个。保留第一个，把重复的换成新 UUID，导出为新包，原包不动。",
+        "zh_TW": "兩個包共用同一個 UUID 時只生效一個。保留第一個，把重複的換成新 UUID，匯出為新包，原包不動。",
+        "en_US": "Two packs sharing a UUID: only one works. Keeps the first, gives duplicates fresh UUIDs, exports a new package. Original untouched.",
+        "ja_JP": "UUID が重複したパックは片方しか効きません。最初を残し、重複に新しい UUID を振って別パッケージとして書き出します。",
+        "ko_KR": "UUID가 겹친 패키지는 하나만 동작합니다. 첫 번째를 유지하고 중복에 새 UUID를 부여해 새 패키지로 저장합니다."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.0",
+      "maxApp": null,
+      "file": "packages/com.mctoolbox.uuid-fix-1.0.0.mctoolbox",
+      "size": 6803,
+      "sha256": "e8becc4d36090786710b5b038c371fa957a96360f4390736b4ea84452c62e62c",
+      "cover": "covers/uuid-fix.png",
+      "shots": [],
+      "rating": {
+        "avg": 4.7,
+        "count": 0,
+        "source": "editor"
+      },
+      "downloads": 0,
+      "added": "2026-12-25"
+    },
+    {
+      "id": "com.mctoolbox.mcfunc-lint",
+      "kind": "extension",
+      "name": {
+        "zh_CN": "函数体检",
+        "zh_TW": "函數體檢",
+        "en_US": "Function Lint",
+        "ja_JP": "ファンクション点検",
+        "ko_KR": "펑션 점검"
+      },
+      "desc": {
+        "zh_CN": "基岩版函数里行首写 /、用 // 注释、命令名拼错都不会报错，只是那行不执行。按文件和行号列出来，还带可疑命令排行。只读。",
+        "zh_TW": "基岩版函數裡行首寫 /、用 // 註解、指令名拼錯都不會報錯，只是那一行不執行。按檔案與行號列出，附可疑指令排行。唯讀。",
+        "en_US": "In Bedrock functions a leading slash, // comments or a misspelled command fail silently. Listed per file and line, plus a suspicious-command ranking. Read only.",
+        "ja_JP": "統合版ファンクションの行頭 /、// コメント、コマンド名の誤りは黙って無視されます。ファイルと行番号で一覧、疑わしいコマンドの集計付き。",
+        "ko_KR": "베드락 펑션의 행 첫 /, // 주석, 명령어 오타는 조용히 무시됩니다. 파일·줄 번호로 정리하고 의심 명령어 순위도 보여줍니다."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.0",
+      "maxApp": null,
+      "file": "packages/com.mctoolbox.mcfunc-lint-1.0.0.mctoolbox",
+      "size": 7262,
+      "sha256": "0c8dd1292a98367bfa1aea2996a61c67db75d1df7226f9bdf44dc01ae487b307",
+      "cover": "covers/mcfunc-lint.png",
+      "shots": [],
+      "rating": {
+        "avg": 4.6,
+        "count": 0,
+        "source": "editor"
+      },
+      "downloads": 0,
+      "added": "2026-12-25"
+    },
+    {
+      "id": "com.mctoolbox.text-replace",
+      "kind": "extension",
+      "name": {
+        "zh_CN": "文本批量替换",
+        "zh_TW": "文字批次取代",
+        "en_US": "Text Batch Replace",
+        "ja_JP": "テキスト一括置換",
+        "ko_KR": "텍스트 일괄 치환"
+      },
+      "desc": {
+        "zh_CN": "在附加包里批量查找替换文字，改完另存新包；全程内存处理，不碰系统文件。",
+        "zh_TW": "在附加包裡批次尋找取代文字，改完另存新包；全程記憶體處理，不碰系統檔案。",
+        "en_US": "Find and replace text across a package and export a new one. Everything stays in memory; no system files touched.",
+        "ja_JP": "パッケージ内の文字を一括置換して別名で保存。処理はすべてメモリ内で、システムファイルには触れません。",
+        "ko_KR": "패키지 안의 텍스트를 일괄 치환해 새 패키지로 저장합니다. 전부 메모리에서 처리하며 시스템 파일은 건드리지 않습니다."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.0",
+      "maxApp": null,
+      "file": "packages/com.mctoolbox.text-replace-1.0.0.mctoolbox",
+      "size": 7070,
+      "sha256": "9d983bff4176ad97fc46bfdb891aa9ba8ff7af27ebbc2c82e9d37dccaf8855c4",
+      "cover": "covers/text-replace.png",
+      "shots": [
+        "covers/text-replace-shot1.png"
+      ],
+      "rating": {
+        "avg": 4.7,
+        "count": 0,
+        "source": "editor"
+      },
+      "downloads": 0,
+      "added": "2026-12-09"
+    },
+    {
+      "id": "com.example.dual",
+      "kind": "extension",
+      "name": {
+        "zh_CN": "双引擎扩展示例",
+        "zh_TW": "雙引擎擴充範例",
+        "en_US": "Dual-engine Sample",
+        "ja_JP": "デュアルエンジンのサンプル",
+        "ko_KR": "듀얼 엔진 예제"
+      },
+      "desc": {
+        "zh_CN": "同时用 Lua 与 JS 写一个扩展的模板，含语言包与菜单注册，可直接改成自己的工具。",
+        "zh_TW": "同時用 Lua 與 JS 寫擴充的範本，含語言包與選單註冊，可直接改成自己的工具。",
+        "en_US": "A template that uses both Lua and JS, with language packs and menu registration — start from it and rename your own tool.",
+        "ja_JP": "Lua と JS の両方を使うテンプレート。言語パックとメニュー登録の例付きで、そのまま自分のツールに改変できます。",
+        "ko_KR": "Lua와 JS를 함께 쓰는 템플릿입니다. 언어 팩과 메뉴 등록 예제가 들어 있어 그대로 자기 도구로 바꿀 수 있습니다."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.0",
+      "maxApp": null,
+      "file": "packages/com.example.dual-1.0.0.mctoolbox",
+      "size": 3455,
+      "sha256": "54e4bc57830432e02db2f878ec68dd6f41adea3d3eaec3f4fb77554f2be2d599",
+      "cover": "covers/dual-engine.png",
+      "shots": [],
+      "rating": {
+        "avg": 4.5,
+        "count": 0,
+        "source": "editor"
+      },
+      "downloads": 0,
+      "added": "2026-12-09"
+    },
+    {
+      "id": "update-log-33",
+      "kind": "data",
+      "name": {
+        "zh_CN": "更新日志归档 · 33 语言",
+        "zh_TW": "更新日誌歸檔 · 33 語言",
+        "en_US": "Release Notes Archive · 33 languages",
+        "ja_JP": "リリースノート書庫 · 33 言語",
+        "ko_KR": "업데이트 노트 아카이브 · 33개 언어"
+      },
+      "desc": {
+        "zh_CN": "1.2.9.3.3 与 1.2.9.4 两版更新日志的纯文本全文，每种语言一份，可直接放进自己的项目。",
+        "zh_TW": "1.2.9.3.3 與 1.2.9.4 兩版更新日誌的純文字全文，每種語言一份，可直接放進自己的專案。",
+        "en_US": "Plain-text release notes for 1.2.9.3.3 and 1.2.9.4, one file per language, reusable in your own project.",
+        "ja_JP": "1.2.9.3.3 と 1.2.9.4 のリリースノート全文（プレーンテキスト）。言語ごとに 1 ファイルで、自分のプロジェクトにも使えます。",
+        "ko_KR": "1.2.9.3.3 과 1.2.9.4 업데이트 노트 전문(일반 텍스트)입니다. 언어마다 한 파일이며 다른 프로젝트에 그대로 쓸 수 있습니다."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.0",
+      "maxApp": null,
+      "file": "packages/update-log-33.zip",
+      "size": 69271,
+      "sha256": "47f5efa7a5d2fcf45c4ef752d3670295f6ae1c414693e507b0c7cb22796d0f15",
+      "cover": "covers/update-log.png",
+      "shots": [
+        "covers/update-log-shot1.png"
+      ],
+      "rating": {
+        "avg": 4.3,
+        "count": 0,
+        "source": "editor"
+      },
+      "downloads": 0,
+      "added": "2026-12-09"
+    },
+    {
+      "id": "vanilla-names-1907x33",
+      "kind": "data",
+      "name": {
+        "zh_CN": "原版译名表 · 1907×33",
+        "zh_TW": "原版譯名表 · 1907×33",
+        "en_US": "Vanilla Names · 1907×33",
+        "ja_JP": "バニラ名表 · 1907×33",
+        "ko_KR": "바닐라 이름표 · 1907×33"
+      },
+      "desc": {
+        "zh_CN": "1907 条物品 / 方块 / 生物 ID 与 33 种官方译名，CSV 带表头，Excel 与脚本都能直接读。",
+        "zh_TW": "1907 條物品 / 方塊 / 生物 ID 與 33 種官方譯名，CSV 帶表頭，Excel 與腳本都能直接讀。",
+        "en_US": "1907 item, block and entity IDs with official names in 33 languages, as a CSV with a header row — opens in Excel or any script.",
+        "ja_JP": "物品・ブロック・エンティティ 1907 件の ID と 33 言語の公式名。ヘッダー付き CSV で Excel でもスクリプトでも読めます。",
+        "ko_KR": "아이템·블록·엔티티 1907개 ID와 33개 언어 공식 이름입니다. 헤더가 있는 CSV라 Excel이나 스크립트에서 바로 읽습니다."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.0",
+      "maxApp": null,
+      "file": "packages/vanilla-names-1907x33.csv",
+      "size": 1502965,
+      "sha256": "c8ecba8a3e72a6dff1133902d5fa9ec540d05ac83d71fa1a0eb174e87419f594",
+      "cover": "covers/vanilla-csv.png",
+      "shots": [],
+      "rating": {
+        "avg": 4.6,
+        "count": 0,
+        "source": "editor"
+      },
+      "downloads": 0,
+      "added": "2026-12-09"
+    },
+    {
+      "id": "dialect-pitch-chart",
+      "kind": "asset",
+      "name": {
+        "zh_CN": "六种口径基频对比图",
+        "zh_TW": "六種口徑基頻對比圖",
+        "en_US": "Six-voice Pitch Chart",
+        "ja_JP": "6 音声のピッチ比較図",
+        "ko_KR": "6가지 음성 피치 비교도"
+      },
+      "desc": {
+        "zh_CN": "同一句话在普通话与五种方言下的波形与基频轨迹，2160×900 PNG，可作方言合成效果的说明图。",
+        "zh_TW": "同一句話在標準普通話與五種方言下的波形與基頻軌跡，2160×900 PNG，可作方言合成效果的說明圖。",
+        "en_US": "Waveform and pitch track of one sentence in standard Mandarin plus five dialects. 2160×900 PNG, handy as an illustration of how the dialect voices differ.",
+        "ja_JP": "同じ一文を標準中国語と 5 方言で読んだ波形とピッチ軌跡。2160×900 の PNG で、方言合成の違いを示す図として使えます。",
+        "ko_KR": "같은 문장을 표준 중국어와 방언 5종으로 읽은 파형과 피치 궤적입니다. 2160×900 PNG로 방언 합성 차이를 설명하는 그림으로 쓸 수 있습니다."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.4",
+      "maxApp": null,
+      "file": "packages/dialect-pitch-chart.png",
+      "size": 404457,
+      "sha256": "4ae14307545d46c51d15cebbbf2dc8275b6ac0feeb7ce984bdf401b7a4a93251",
+      "cover": "covers/dialect-pitch.png",
+      "shots": [],
+      "rating": {
+        "avg": 4.4,
+        "count": 0,
+        "source": "editor"
+      },
+      "downloads": 0,
+      "added": "2026-12-09"
+    },
+    {
+      "id": "screenshots-1294",
+      "kind": "asset",
+      "name": {
+        "zh_CN": "1.2.9.4 界面截图包",
+        "zh_TW": "1.2.9.4 介面截圖包",
+        "en_US": "1.2.9.4 Screenshot Pack",
+        "ja_JP": "1.2.9.4 画面キャプチャ集",
+        "ko_KR": "1.2.9.4 화면 캡처 모음"
+      },
+      "desc": {
+        "zh_CN": "本版 20 张真实运行截图，含方言朗读、33 语言界面与扩展安装流程，可作发布素材。",
+        "zh_TW": "本版 20 張真實執行截圖，含方言朗讀、33 語言介面與擴充安裝流程，可作發布素材。",
+        "en_US": "Twenty real screenshots from this build — dialect reading, the 33-language UI and the extension install flow. Usable as release material.",
+        "ja_JP": "この版の実画面 20 枚。方言読み上げ、33 言語 UI、拡張のインストール手順を含み、リリース素材に使えます。",
+        "ko_KR": "이번 버전의 실제 화면 20장입니다. 방언 낭독, 33개 언어 UI, 확장 설치 과정이 담겨 있어 배포 자료로 쓸 수 있습니다."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.4",
+      "maxApp": null,
+      "file": "packages/screenshots-1294.zip",
+      "size": 6321134,
+      "sha256": "092909db719faea2b1a8e939d7d0961e0218659e2de55b8776c534ab6eef38b0",
+      "cover": "covers/screenshots.png",
+      "shots": [],
+      "rating": {
+        "avg": 0,
+        "count": 0,
+        "source": "none"
+      },
+      "downloads": 0,
+      "added": "2026-12-09"
+    },
+    {
+      "id": "mctoolbox-server-templates",
+      "kind": "data",
+      "name": {
+        "zh_CN": "服务器配置模板 5 套",
+        "zh_TW": "伺服器設定範本 5 套",
+        "en_US": "Server Config Templates (5)",
+        "ja_JP": "サーバー設定テンプレート 5 種",
+        "ko_KR": "서버 설정 템플릿 5종"
+      },
+      "desc": {
+        "zh_CN": "生存、创造建筑、好友小服、公共 50 人、活动竞速五套 server.properties，配好权限与白名单样例，解压丢进服务端目录就能开。",
+        "zh_TW": "生存、創造建築、好友小服、公共 50 人、活動競速五套 server.properties，附權限與白名單範例，解壓丟進伺服端目錄就能開。",
+        "en_US": "Five server.properties presets: survival, creative build, small friends, 50-player public, event race. With permission and allowlist samples.",
+        "ja_JP": "サバイバル・クリエイティブ建築・身内サーバー・公開 50 人・イベント用の server.properties 5 種。権限と許可リストのサンプル付き。",
+        "ko_KR": "생존, 크리에이티브 건축, 친구 서버, 공개 50인, 이벤트용 server.properties 5종. 권한·허용 목록 예시 포함."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.0",
+      "maxApp": null,
+      "file": "packages/com.mctoolbox.server-templates-1.0.0.zip",
+      "size": 11259,
+      "sha256": "05852e9df010c0ea19311f52adbb7f0f46cf39b81499138bcfb1e93ccbb9649a",
+      "cover": "covers/server-templates.png",
+      "shots": [],
+      "rating": {
+        "avg": 4.6,
+        "count": 0,
+        "source": "editor"
+      },
+      "downloads": 0,
+      "added": "2026-12-25"
+    },
+    {
+      "id": "screenshots-130",
+      "kind": "asset",
+      "name": {
+        "zh_CN": "1.3.0 界面截图包",
+        "zh_TW": "1.3.0 介面截圖包",
+        "en_US": "1.3.0 UI Screenshots",
+        "ja_JP": "1.3.0 画面キャプチャ集",
+        "ko_KR": "1.3.0 화면 캡처 모음"
+      },
+      "desc": {
+        "zh_CN": "11 张手机尺寸原图：服务器模块、控制台、明暗主题与英文界面。做教程、视频封面、文章配图都能直接用。",
+        "zh_TW": "11 張手機尺寸原圖：伺服器模組、控制台、明暗主題與英文介面。做教學、影片封面、文章配圖都能直接用。",
+        "en_US": "11 phone-sized PNGs: server module, console, light and dark themes, English UI. Free to use in tutorials and videos.",
+        "ja_JP": "スマホサイズの原図 11 枚：サーバーモジュール、コンソール、ライト/ダーク、英語 UI。解説や動画サムネにどうぞ。",
+        "ko_KR": "휴대폰 크기 원본 11장: 서버 모듈, 콘솔, 라이트/다크 테마, 영어 UI. 강좌·영상 썸네일에 사용 가능."
+      },
+      "author": "MC工具箱",
+      "version": "1.0.0",
+      "license": "MIT",
+      "minApp": "1.2.9.0",
+      "maxApp": null,
+      "file": "packages/screenshots-130.zip",
+      "size": 2244047,
+      "sha256": "c3af6466eedda01f0f63156f43faf3d459ece75893ec5ecf1df12fa8a66d777c",
+      "cover": "covers/screenshots-130.png",
+      "shots": [],
+      "rating": {
+        "avg": 4.5,
+        "count": 0,
+        "source": "editor"
+      },
+      "downloads": 0,
+      "added": "2026-12-25"
+    }
+  ]
 }

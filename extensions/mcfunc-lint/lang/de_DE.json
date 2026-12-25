@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.mcfunc-lint",
+  "name": "Funktions-Prüfer",
+  "description": "In Bedrock-Funktionen scheitern führender /, //-Kommentare oder Tippfehler still. Dies listet sie pro Datei und Zeile. Nur lesend.",
+  "author": "MC工具箱",
+  "tools": {
+    "mcfunc-lint": "Funktions-Prüfer"
+  },
+  "toolDesc": {
+    "mcfunc-lint": ".mcfunction auf still wirkungslose Stellen prüfen: führender /, //-Kommentare, Tippfehler"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.mcfunc-lint",
+  "name": "函數體檢",
+  "description": "基岩版函數裡行首寫 /、用 // 註解、指令名拼錯，都不會報錯，只是那一行不執行。此擴充按檔案與行號列出。唯讀。",
+  "author": "MC工具箱",
+  "tools": {
+    "mcfunc-lint": "函數體檢"
+  },
+  "toolDesc": {
+    "mcfunc-lint": "檢查 .mcfunction 裡不會生效的寫法：行首 /、// 註解、拼錯的指令"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "com.mctoolbox.pack-doctor",
+  "name": "附加包體檢",
+  "description": "挑一個包，把裝不上或顯示不對的常見原因列出來：清單 UUID 重複、模組缺依賴、語言檔重複鍵、路徑不合法、貼圖不是 2 的次方。唯讀，不改包。",
+  "author": "MC工具箱",
+  "tools": {
+    "pack-doctor": "附加包體檢"
+  },
+  "toolDesc": {
+    "pack-doctor": "挑一個包，列出裝不上或顯示不對的常見原因"
+  }
+}
