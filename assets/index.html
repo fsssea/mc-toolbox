@@ -3,9 +3,10 @@
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta charset="utf-8">
-<title>MC工具箱 1.2.9.7 正式版</title>
+<title>MC工具箱 内测版 1.3.0</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="codeedit.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0f15">
 <!-- 功能开关防丢：必须最先加载，其它脚本读到的就是恢复后的值 (Feature-switch persistence: must load first so every other script reads the restored values)-->
@@ -36,7 +37,7 @@
 <body>
 <header>
   <div class="hdrtop">
-    <h1>MC工具箱<span style="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;background:#1f9d55;color:#eafff2;font-size:11px;font-weight:700;vertical-align:middle;letter-spacing:.04em">正式版</span></h1>
+    <h1>MC工具箱<span style="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;background:#b45309;color:#fff3e0;font-size:11px;font-weight:700;vertical-align:middle;letter-spacing:.04em">内测版</span></h1>
     <div class="hdrctl">
       <button id="btnExt" class="ghost extbtn" title="扩展中心：.mctoolbox + Lua 扩展">扩展</button>
       <button id="btnSfx" class="ghost sfxbtn" title="按钮音效开关">音效开</button>
@@ -129,7 +130,10 @@
 <script src="js/ext/fengari-web.js"></script>
 <script src="js/ext/jszip.min.js"></script>
 <script src="js/ext/mctoolbox-ext.js"></script>
+<script src="js/codeedit.js"></script>
 <script src="js/script-studio.js"></script>
 <script src="tools/devtools.js?v=1.2.9.7b35"></script>
+<script src="js/console-cmd.js?v=1.3.0-beta11"></script>
+<script src="js/server-panel.js?v=1.3.0-beta11"></script>
 </body>
 </html>
