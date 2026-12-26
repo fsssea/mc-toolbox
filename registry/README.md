@@ -1,4 +1,4 @@
-# 公共服务器名录（`registry/servers.json`）
+# 公共服务器名录（`registry/list.json`）
 
 MC工具箱 1.3.0 起，建服务器时会先拉这份名录，**名字全局唯一**：别人已经占了，你这边保存直接失败。
 
@@ -37,7 +37,7 @@ MC工具箱 1.3.0 起，建服务器时会先拉这份名录，**名字全局唯
 3. 提交推送 `main`，清一下 jsDelivr 缓存：
 
 ```bash
-curl -s "https://purge.jsdelivr.net/gh/fsssea/mc-toolbox@main/registry/servers.json"
+curl -s "https://purge.jsdelivr.net/gh/fsssea/mc-toolbox@main/registry/list.json"
 ```
 
 客户端按 jsDelivr → pages.dev → github.io → raw 的顺序读，第一个成功的就用。
