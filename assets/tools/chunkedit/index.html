@@ -105,6 +105,8 @@
           </select>
         </label>
         <label class="gl-field">时刻 <input id="glTime" type="range" min="0" max="24" step="0.05" value="9.5"><output id="glTimeOut">09:30</output></label>
+        <button id="glFlow" class="ghost" type="button" aria-pressed="false" title="时间按游戏速度往前走：1 秒 20 刻，一整天 20 分钟；走到 24:00 回到 0 重新循环">流逝</button>
+        <button id="glSpd" class="ghost" type="button" title="流逝倍速：1× 就是游戏里的速度">1×</button>
         <label class="gl-field" title="自动 = 先量这台机器的显卡和内存再定；手动选就钉死那一档">画质
           <select id="glTier">
             <option value="auto">自动</option>

@@ -1201,6 +1201,57 @@
     fxLabel();
   }
 
+  /* ---------- 时刻流逝 ---------- */
+  const GFLOW = { on: false, spd: 1, last: 0, timer: 0 };
+  const GFLOW_SPDS = [1, 4, 16];
+
+  /* 走时钟用定时器而不是只靠 rAF：没有画面伤害时浏览器可能压根不产帧，rAF 就停在那儿
+     (Drive the clock with a timer, not just rAF: with nothing else drawing, the browser may not produce frames at all and rAF stalls)
+     1 秒 20 刻 = 每小时 50 秒，一天 20 分钟，到 24 点回到 0 */
+  function flowTick() {
+    if (!GFLOW.on) return;
+    const now = (window.performance || Date).now();
+    const dt = GFLOW.last ? Math.min(0.5, (now - GFLOW.last) / 1000) : 0;
+    GFLOW.last = now;
+    if (dt <= 0) return;
+    V3FX.time = (V3FX.time + dt * 0.02 * GFLOW.spd) % 24;
+    /* 引擎可能还没建好（刚切 3D、网格还在建），有了就同步；没有也不影响钟点本身 (The engine may still be building; sync it if present, but the clock advances either way) */
+    const p = V3.preview && V3.preview.state.engine;
+    if (p) p.time = V3FX.time;
+    stampTime();
+    requestGlDraw();
+  }
+  function setFlow(on) {
+    GFLOW.on = !!on;
+    GFLOW.last = 0;
+    if (GFLOW.on) {
+      if (!GFLOW.timer) GFLOW.timer = setInterval(flowTick, 40);
+    } else {
+      if (GFLOW.timer) { clearInterval(GFLOW.timer); GFLOW.timer = 0; }
+    }
+    flowLabel();
+    if (GFLOW.on && window.MCBE && window.MCBE.startGlLoop) window.MCBE.startGlLoop();
+  }
+  function flowLabel() {
+    const btn = $('glFlow'), spd = $('glSpd');
+    if (btn) {
+      btn.textContent = GFLOW.on ? '暂停' : '流逝';
+      btn.setAttribute('aria-pressed', GFLOW.on ? 'true' : 'false');
+    }
+    if (spd) spd.textContent = GFLOW.spd + '×';
+  }
+  /* 钟点读数：滑杆和数字一起刷 (Clock readout: slider and number refresh together) */
+  function stampTime() {
+    const t = ((V3FX.time % 24) + 24) % 24;
+    let h = Math.floor(t);
+    let m = Math.round((t - h) * 60);
+    if (m >= 60) { m = 0; h = (h + 1) % 24; }
+    const out = $('glTimeOut');
+    if (out) out.textContent = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    const inp = $('glTime');
+    if (inp) inp.value = String(t);
+  }
+
   /* 桌面端 Java 那边算完一帧会回调这里，把「谁算的」刷新一下 (On desktop the Java side calls back here after computing a frame so "who computed it" can be refreshed) */
   if (typeof window !== 'undefined') window.__mcLumenJava = function () { fxLabel(); };
 
@@ -2102,18 +2153,27 @@
       });
     }
     if (timeIn) {
-      const stamp = function () {
-        const h = Math.floor(V3FX.time), m = Math.round((V3FX.time - h) * 60);
-        $('glTimeOut').textContent = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
-      };
       timeIn.value = String(V3FX.time);
-      stamp();
+      stampTime();
       timeIn.addEventListener('input', function () {
         V3FX.time = +timeIn.value;
-        stamp();
+        stampTime();
         applyEngine();
       });
     }
+    /* 时刻流逝：按钮在「流逝 / 暂停」之间切，倍速循环 1× → 4× → 16× (Time flow: the button toggles, the speed button cycles 1x/4x/16x) */
+    const flowBtn = $('glFlow'), spdBtn = $('glSpd');
+    if (flowBtn) {
+      flowBtn.addEventListener('click', function () { setFlow(!GFLOW.on); });
+    }
+    if (spdBtn) {
+      spdBtn.addEventListener('click', function () {
+        const i = GFLOW_SPDS.indexOf(GFLOW.spd);
+        GFLOW.spd = GFLOW_SPDS[(i + 1) % GFLOW_SPDS.length];
+        flowLabel();
+      });
+    }
+    flowLabel();
     /* 导出贴图：把现在正在用的整张图集 + 方块对应关系打成一个几十 KB 的小文件， (Export textures: pack the atlas currently in use plus the block mapping into a small file of a few tens of KB,)
        发给别人（或发回给我们）就能用同一份真实贴图复现画面，不用传整个安装包 */
     const atlasBtn = $('glAtlasBtn');
@@ -3229,6 +3289,11 @@
     else dialog.removeAttribute('open');
   });
   $('blockQ').addEventListener('input', renderBlockList);
+  /* 译名是从官方语言文件现取的，取到了就刷新一次已打开的方块列表 (names arrive asynchronously; refresh the open picker) */
+  document.addEventListener('mcvanilla:ready', function () {
+    const dlg = $('picker');
+    if (dlg && (dlg.open || dlg.hasAttribute('open'))) renderBlockList();
+  });
   $('blockList').addEventListener('click', function (event) {
     const row = event.target.closest('.block-row');
     if (!row || !row.dataset.id) return;

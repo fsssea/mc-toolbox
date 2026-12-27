@@ -1,7 +1,9 @@
-/* Official names for block and item IDs, read from the vanilla tables in
- * assets/lang/vanilla (the same files the 原版物品表 page uses).（* assets/lang/vanilla (the same files the vanilla item table page uses).）
- * Inside the toolbox the parent window already holds the tables, so nothing is
- * loaded here. Opened on its own, the two files are fetched from ../../lang/vanilla.
+/* Official names for block and item IDs. The ID list lives in
+ * assets/lang/vanilla/ids.js; the names are fetched for the chosen language from
+ * the official language file (Mojang/bedrock-samples resource_pack/texts/<locale>.lang)
+ * through js/vanilla-lang.js, so no per-language table ships with the app.
+ * Inside the toolbox the parent window may already hold everything; opened on its
+ * own, this loads the two small scripts it needs from ../../js.
  * No online translation and no dictionary written by hand.
  */
 (function (root, factory) {
@@ -45,6 +47,13 @@
         return '../../lang/vanilla/';
     }
 
+    function net() { return (typeof window !== 'undefined' && window.MCVanillaLang) || null; }
+
+    function rootBase() {
+        /* 这个文件在 tools/worldtext/src/ 下，assets 根目录要往上三层 (this file sits in tools/worldtext/src/; assets root is three levels up) */
+        return '../../../';
+    }
+
     function loadScript(src) {
         return new Promise(function (resolve) {
             const tag = document.createElement('script');
@@ -67,6 +76,12 @@
     }
 
     function table(loc) {
+        if (cache[loc]) return cache[loc];
+        const live = net();
+        if (live) {
+            const arr = live.names(loc);
+            if (arr && arr.length) cache[loc] = arr;
+        }
         if (cache[loc]) return cache[loc];
         const host = hostWindow();
         const names = host ? host.MCBE_VANILLA_NAMES : window.MCBE_VANILLA_NAMES;
@@ -104,23 +119,37 @@
         const want = setLocale(loc || locale);
         if (table(want) && idList().length) return Promise.resolve(true);
         if (pending[want]) return pending[want];
-        const steps = [];
-        if (!idList().length) steps.push(loadScript(base() + 'ids.js'));
-        if (!table(want)) steps.push(loadScript(base() + want + '_items.js'));
-        if (!steps.length) return Promise.resolve(true);
-        pending[want] = Promise.all(steps).then(function () {
+        /* 译名改成运行时从官方语言文件取（js/vanilla-lang.js），本地不再存 <locale>_items.js
+           (names now come from the official .lang at runtime; no per-language table ships) */
+        if (!net()) {
+            pending[want] = loadScript('../../js/vanilla-keys.js')
+                .then(function () { return loadScript('../../js/vanilla-lang.js'); })
+                .then(function () { return !!(net() && net().ready); })
+                .then(function (ok) {
+                    delete pending[want];
+                    if (!ok) return false;
+                    return load(want);
+                });
+            return pending[want];
+        }
+        pending[want] = net().ready(want).then(function (entry) {
             delete pending[want];
-            if (ids) { /* a fresh parent table may need indexing */ }
-            ids = null;
+            if (ids) { ids = null; }
             idList();
-            return !!table(want);
-        });
+            cache[want] = null;
+            return !!(entry && entry.arr && entry.src !== 'none');
+        }, function () { delete pending[want]; return false; });
         return pending[want];
     }
 
     function has(loc) { return !!table(loc || locale); }
 
     function nameFor(raw, loc) {
+        const live = net();
+        if (live) {
+            const hit = live.nameOf(raw, loc || locale);
+            if (hit) return hit;
+        }
         const list = table(loc || locale);
         if (!list) return '';
         const at = idList().length ? index.get(key(raw)) : undefined;

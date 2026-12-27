@@ -47,6 +47,7 @@
     zoom: 1,
     panX: 0, panZ: 0,       /* 3D 里双指平移出来的视点偏移（方块） (View offset (in blocks) produced by two-finger panning in 3D) */
     cut: 0,                 /* 3D 剖切高度，0 = 不剖 (3D cut height, 0 = no cut) */
+    td3: 'chunk',           /* 3D 模式：chunk 区块级体素 / far 远景高度图 (3D mode: chunk = chunk-level voxels / far = wide height map) */
     interacting: false,
     dragging: false,
     sel: -1,
@@ -203,6 +204,130 @@
   function resetView3D() {
     st.panX = 0; st.panZ = 0;
     TD.built = false;
+    tdSync.key = '';
+  }
+
+  /* ---------- 3D 区块模式 ---------- (---------- 3D chunk mode ----------)
+   * 远景那套是「整片地形压成一张高度图」；区块这套是「只画眼前 2×2 区块的真实体素」。（* The wide mode squashes the whole terrain into one height map; chunk mode draws real voxels for the 2x2 chunks in front of you.）
+   * 两套共用一个渲染器，切换只是换喂进去的数据。（* Both share one renderer; switching only changes the data fed in.） */
+  var tdSync = { key: '' };
+
+  /* 3D 视图刚起来时，把已经拿到的图集补喂一次（顺序反了会只剩色块） (When the 3D view comes up, hand it any atlas already available; otherwise it stays on flat colours) */
+  function tdFeedAtlas() {
+    if (!window.TDView || !TDView.ready() || !ATLAS) return;
+    try { TDView.setAtlas(ATLAS.canvas, ATLAS.tiles); } catch (e) {}
+  }
+
+  function tdChunkOn() {
+    return st.view === '3d' && st.td3 === 'chunk' && !st.focus && !!(window.TDView && TDView.ready());
+  }
+  function tdKey() {
+    return [st.edition, st.version, st.dim, st.cx, st.cz,
+      st.seed ? st.seed.input : '', st.list.length].join('|');
+  }
+  function tdSyncNow() {
+    if (!window.TDView || !TDView.ready()) return false;
+    var k = tdKey();
+    if (k === tdSync.key) return false;
+    var javaSeed = st.seed ? st.seed.java : 0n;
+    var bedrockSeed = st.seed ? BigInt(st.seed.bedrock) : 0;
+    TDView.configure({
+      seed: st.edition === 'java' ? javaSeed : bedrockSeed,
+      seedKey: st.seed ? String(st.edition === 'java' ? st.seed.java : st.seed.bedrock) : '0',
+      version: st.version, dim: st.dim, cx: st.cx, cz: st.cz, list: st.list,
+    });
+    /* 窗口档位一起还原，免得切走再回来又变回 2×2 (Restore the window size so switching away and back does not reset it to 2x2) */
+    var ws = $('tdWin');
+    if (ws && TDView.setWindow) TDView.setWindow(Number(ws.value) | 0 || 2);
+    tdFeedAtlas();
+    tdSync.key = k;
+    return true;
+  }
+  /* 三个画布叠在同一个舞台里，谁显示谁不显示都在这里定 (Three canvases share one stage; this decides which is visible) */
+  function showGl(on) {
+    var gl = $('glcv'), ov = $('ovcv'), cv = $('cv'), wrap = $('stageWrap');
+    if (!gl || !ov || !cv) return;
+    gl.style.display = on ? 'block' : 'none';
+    ov.style.display = on ? 'block' : 'none';
+    cv.style.display = on ? 'none' : 'block';
+    if (!on) wrap.style.height = '';
+  }
+  function glSize() {
+    /* 区块模式里 #cv 是隐藏的，取宽度要用舞台本身，不能取 0 (In chunk mode #cv is hidden, so read the stage width instead of a zero) */
+    var w = $('stageWrap').clientWidth || 320;
+    var h = Math.min(Math.round(w * 0.98), Math.round(window.innerHeight * 0.56));
+    return { w: w, h: h };
+  }
+  /* 底栏文案跟着当前窗口的区块号走 (The bottom bar text follows the chunk numbers of the current window) */
+  function tdTagSync() {
+    var tag = $('stageTag');
+    if (!tag || !window.TDView || !TDView.ready()) return;
+    var inf = TDView.info();
+    tag.textContent = inf
+      ? ('区块 3D · 区块 ' + inf.chunkX + '~' + (inf.chunkX + inf.nx - 1) + ' / ' + inf.chunkZ + '~' + (inf.chunkZ + inf.nz - 1) +
+        ' · ' + (inf.nx * inf.nz) + ' 块 · ' + matText())
+      : '区块 3D · 先填种子并查询';
+  }
+
+  /* 光影那两排只在区块 3D 用得上，地图 / 远景 / 结构细看都藏起来 (The two lighting rows only matter in chunk 3D; hide them in map, wide and structure views) */
+  function syncFxBar() {
+    var show = !!(st.view === '3d' && st.td3 === 'chunk' && !st.focus && window.TDView && TDView.ready());
+    ['tdWinBar', 'tdFxBar', 'tdFxQuick', 'tdFxChips'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.classList.toggle('on', show);
+    });
+    /* 离开区块 3D 就把流逝停掉，别在看不见的地方空转 (Leaving the chunk 3D view stops the time flow instead of spinning unseen) */
+    if (!show && window.TDView && TDView.flow && TDView.flow().on) {
+      TDView.setFlow(false);
+      flowLabel();
+    }
+    if (show) { fxTickOut(); flowLabel(); }
+  }
+
+  /* 流逝按钮上直接写「流逝 / 暂停」，倍速按钮循环 1× → 4× → 16× (The flow button reads 流逝/暂停 and the speed button cycles 1x -> 4x -> 16x) */
+  var FLOW_SPDS = [1, 4, 16];
+  function flowLabel() {
+    var btn = $('tdFlow'), spd = $('tdSpd');
+    if (!btn || !window.TDView || !TDView.flow) return;
+    var f = TDView.flow();
+    btn.textContent = f.on ? '暂停' : '流逝';
+    btn.setAttribute('aria-pressed', f.on ? 'true' : 'false');
+    if (spd) spd.textContent = f.spd + '×';
+  }
+
+  /* 时间读数：钟点 + 游戏刻，外加一句这是白天还是夜里 (Time readout: clock + tick, plus a plain day/night note) */
+  /* 按刻说个时间段，别只说白天黑夜 (Name the part of the day from the tick) */
+  function phaseOf(t) {
+    if (t < 1000) return '刚日出';
+    if (t < 11000) return '白天，太阳按刻走';
+    if (t < 13500) return '黄昏，太阳落西边';
+    if (t < 22500) return '夜里，看得见星星';
+    return '快天亮了';
+  }
+
+  function fxTickOut() {
+    var out = $('tdTickOut');
+    if (!out || !window.TDView) return;
+    var tk = TDView.state ? TDView.state.ticks : 6000;
+    var c = TDView.clockOf(tk);
+    out.textContent = c.text + ' · ' + c.tick + ' 刻';
+    var hint = $('tdFxHint');
+    if (hint) {
+      var dim = st.dim === 'overworld' ? '' : '（' + (st.dim === 'nether' ? '下界' : '末地') + '没有天空光，这里只画地形阴影）';
+      hint.textContent = TDView.state.preset === 'off'
+        ? '光影关着，时间不影响画面' + dim
+        : (phaseOf(c.tick) + '，月亮在太阳对面') + dim;
+    }
+  }
+
+  function tdDrawChunk() {
+    var box = glSize();
+    var gl = $('glcv'), ov = $('ovcv'), wrap = $('stageWrap');
+    gl.style.height = box.h + 'px';
+    ov.style.height = box.h + 'px';
+    wrap.style.height = box.h + 'px';
+    tdSyncNow();
+    TDView.draw();
   }
 
   function doQuery() {
@@ -527,7 +652,7 @@
       if (!db.objectStoreNames.contains('atlas')) db.createObjectStore('atlas');
     };
     req.onerror = function () {
-      ATLAS = false; ATLAS_LOADING = false;
+      ATLAS = false; ATLAS_LOADING = false; netAtlas();
       if (st.view === '3d') drawStage();
     };
     req.onsuccess = function () {
@@ -537,7 +662,7 @@
         var q = tx.objectStore('atlas').get('atlas-v3');
         tx.oncomplete = function () {
           var rec = q.result;
-          if (!rec || !rec.bytes) { ATLAS = false; ATLAS_LOADING = false; return; }
+          if (!rec || !rec.bytes) { ATLAS = false; ATLAS_LOADING = false; netAtlas(); return; }
           var blob = new Blob([rec.bytes], { type: 'image/png' });
           var img = new Image();
           img.onload = function () {
@@ -552,21 +677,204 @@
             };
             TILE_CACHE = {};
             ATLAS_LOADING = false;
-            if (st.view === '3d') drawStage();
-            else updateHint();
+            applyAtlasToViews();
           };
           img.onerror = function () {
-            ATLAS = false; ATLAS_LOADING = false;
+            ATLAS = false; ATLAS_LOADING = false; netAtlas();
             if (st.view === '3d') drawStage();
           };
           img.src = URL.createObjectURL(blob);
         };
         tx.onerror = function () {
-          ATLAS = false; ATLAS_LOADING = false;
+          ATLAS = false; ATLAS_LOADING = false; netAtlas();
           if (st.view === '3d') drawStage();
         };
-      } catch (e) { ATLAS = false; ATLAS_LOADING = false; }
+      } catch (e) { ATLAS = false; ATLAS_LOADING = false; netAtlas(); }
     };
+  }
+
+  /* ---------- 自己从官方开源仓库取贴图 ---------- (---------- fetching the textures ourselves from the official repo ----------)
+   * 以前这里只借区块查看器的图集缓存：没打开过区块页，缓存就是空的，3D 便只剩色块。
+     (This used to only borrow the chunk viewer's atlas cache; if the chunk page had never been opened the cache was empty and 3D fell back to flat colours.)
+   * 现在走和区块查看器完全同一条路：官方示例资源包（Mojang/bedrock-samples）→ terrain_texture.json → 按需下那一张 16×16，
+     拼成图集，既喂 2D 远景，也喂 3D 渲染器，顺便写回同一份 IndexedDB 缓存给区块页复用。
+     (Now it takes exactly the chunk viewer's route: official sample pack -> terrain_texture.json -> fetch that one 16x16 image -> stitch an atlas,
+      feeding both the 2D far view and the 3D renderer, and writing the same IndexedDB cache back for the chunk page to reuse.)
+   */
+  var NET = { tried: false, busy: false, note: '' };
+
+  /* 「top_群系名」不是真方块，按最近的原版方块贴图顶上 (Biome surface "top_<biome>" entries are not real blocks, so map them to the nearest vanilla block) */
+  function topAlias(biome) {
+    if (st.dim === 'nether') {
+      if (biome === '绯红森林') return 'crimson_nylium';
+      if (biome === '诡异森林') return 'warped_nylium';
+      if (biome === '灵魂沙峡谷') return 'soul_sand';
+      if (biome === '玄武岩三角洲') return 'blackstone';
+      return 'netherrack';
+    }
+    if (biome === '沙漠' || biome === '海滩 / 浅海') return 'sand';
+    if (biome === '海洋') return 'gravel';
+    if (biome === '深海') return 'sand';
+    if (biome === '雪原 / 冰刺' || biome === '雪山') return 'snow_block';
+    if (biome === '山地 / 尖峰') return 'stone';
+    if (biome === '荒原') return 'red_sand';
+    if (biome === '红树林沼泽') return 'mud';
+    if (biome === '苍白之园') return 'pale_moss_block';
+    if (biome === '沼泽') return 'mud';
+    return 'grass_block';
+  }
+
+  /* 这一页可能用到的方块名：色表里全部真实方块 + 群系表层借用的别名 (Every block name this page may use: all real blocks in the palette plus the aliases borrowed by biome surfaces) */
+  function atlasWanted() {
+    var pal = (window.SeedVoxel && SeedVoxel.palette) ? SeedVoxel.palette() : {};
+    var real = [], tops = [], seen = {};
+    for (var k in pal) {
+      if (k.indexOf('top_') === 0) { tops.push(k); continue; }
+      if (seen[k]) continue;
+      seen[k] = 1; real.push(k);
+    }
+    tops.forEach(function (t) {
+      var a = topAlias(t.slice(4));
+      if (!seen[a]) { seen[a] = 1; real.push(a); }
+    });
+    return { real: real, tops: tops };
+  }
+
+  /* 图集换新以后，2D 远景和 3D 都跟着换 (Once the atlas changes, the 2D far view and 3D both follow) */
+  function applyAtlasToViews() {
+    if (window.TDView && TDView.setAtlas && TDView.ready() && ATLAS) {
+      try { TDView.setAtlas(ATLAS.canvas, ATLAS.tiles); } catch (e) {}
+    }
+    if (st.view === '3d') drawStage();
+    else updateHint();
+  }
+
+  /* 草地该染什么色：原版草地是绿的，不是群系地图上的那片色（樱花林在地图上是粉的，草地上还是绿的）
+     (What colour grass gets: vanilla grass is green, not the colour the biome map shows (a cherry grove is pink on the map but its grass is still green)) */
+  var GRASS_TINT = {
+    '沼泽': '#6a7039', '红树林沼泽': '#6a7039',
+    '樱花林': '#a8d48a',
+    '冷原': '#80b497', '针叶林': '#80b497', '雪山': '#80b497',
+    '丛林': '#59c93c',
+    '萨凡纳': '#bfb755',
+  };
+  function grassTint(biome) { return GRASS_TINT[biome] || '#91bd59'; }
+
+  /* 草类贴图在原版里是灰度的，靠群系色染上去；这里按群系把那张灰度图染一遍，另存一格
+     (Grass-like textures are greyscale in vanilla and get tinted per biome; here each biome's surface gets its own tinted copy in a spare cell)
+     判断依据就是「这张图本身有没有颜色」：沙子、雪本来就带色，直接借用不再染 (The test is whether the image already has colour: sand and snow are already coloured, so they are borrowed as-is) */
+  function tintBiomeTiles(a, tops) {
+    var g = a.canvas.getContext('2d');
+    var grid = a.grid, cell = a.cell, maxCell = grid * grid;
+    var used = new Set();
+    a.tiles.forEach(function (t) {
+      [t.up, t.down, t.side].forEach(function (i) { if (i >= 0) used.add(i); });
+    });
+    var next = maxCell - 1, tinted = 0;
+    tops.forEach(function (tn) {
+      var src = a.tiles.get(tn);
+      if (!src || src.up < 0) return;
+      var sx = (src.up % grid) * cell, sy = Math.floor(src.up / grid) * cell;
+      var img;
+      try { img = g.getImageData(sx, sy, cell, cell); } catch (e) { return; }
+      var d = img.data, sat = 0, n = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        var mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+        sat += mx - mn; n++;
+      }
+      if (n && sat / n > 14) return;          /* 本身有颜色就别染 (Already coloured, leave it) */
+      var rgb = hex2rgb(grassTint(tn.slice(4)));
+      while (next >= 0 && used.has(next)) next--;
+      if (next < 0) return;
+      var id = next--;
+      used.add(id);
+      var out = g.createImageData(cell, cell);
+      for (var j = 0; j < d.length; j += 4) {
+        out.data[j] = Math.min(255, d[j] * rgb[0] / 165);
+        out.data[j + 1] = Math.min(255, d[j + 1] * rgb[1] / 165);
+        out.data[j + 2] = Math.min(255, d[j + 2] * rgb[2] / 165);
+        out.data[j + 3] = d[j + 3];
+      }
+      g.putImageData(out, (id % grid) * cell, Math.floor(id / grid) * cell);
+      a.tiles.set(tn, { up: id, down: id, side: id });
+      tinted++;
+    });
+    return tinted;
+  }
+
+  /* 写回和区块查看器同一个键，下次开页、去区块页都能直接用 (Write back to the same key the chunk viewer uses, so the next open and the chunk page both reuse it) */
+  function saveAtlasRecord(a) {
+    try {
+      if (!window.indexedDB || !a.canvas.toBlob) return;
+      a.canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var rd = new FileReader();
+        rd.onload = function () {
+          var req = indexedDB.open('mctoolbox-gl', 1);
+          req.onupgradeneeded = function () {
+            var db = req.result;
+            if (!db.objectStoreNames.contains('atlas')) db.createObjectStore('atlas');
+          };
+          req.onsuccess = function () {
+            try {
+              var db = req.result;
+              var tx = db.transaction('atlas', 'readwrite');
+              tx.objectStore('atlas').put({
+                bytes: new Uint8Array(rd.result), w: a.canvas.width, h: a.canvas.height,
+                cell: a.cell, grid: a.grid, tiles: Array.from(a.tiles.entries()),
+                packs: a.packs || [], ts: Date.now(),
+              }, 'atlas-v3');
+            } catch (e) {}
+          };
+        };
+        rd.readAsArrayBuffer(blob);
+      }, 'image/png');
+    } catch (e) {}
+  }
+
+  function netAtlas() {
+    if (NET.tried) return;
+    NET.tried = true;
+    var RP = window.MCBE && window.MCBE.RemotePack;
+    var RS = window.MCBE && window.MCBE.ResPack;
+    if (!RP || !RS) { NET.note = '取图模块没加载'; return; }
+    NET.busy = true;
+    var want = atlasWanted();
+    if (ATLAS === null) ATLAS = false;   /* 先占位，别让画面在这几秒里空着又重画 (Reserve it so the view does not sit empty and then repaint) */
+    updateHint();
+    RP.open(function (t) { NET.note = t; updateHint(); }).then(function (pack) {
+      if (!pack) throw new Error('offline');
+      return RS.buildAtlas([pack], want.real, { cell: RS.CELL || 32, grid: RS.GRID || 16 });
+    }).then(function (a) {
+      if (!a || !a.tiles || !a.tiles.size) throw new Error('empty');
+      want.tops.forEach(function (tn) {
+        var hit = a.tiles.get(topAlias(tn.slice(4)));
+        if (hit) a.tiles.set(tn, hit);
+      });
+      /* 再给每个群系染一张自己的表层 (Then give every biome its own tinted surface) */
+      tintBiomeTiles(a, want.tops);
+      ATLAS = {
+        canvas: a.canvas, cell: a.cell || 32, grid: a.grid || 16,
+        tiles: a.tiles, packs: [RP.NAME], ts: Date.now(), net: true,
+      };
+      TILE_CACHE = {};
+      NET.busy = false; NET.note = '';
+      saveAtlasRecord(ATLAS);
+      applyAtlasToViews();
+    }).catch(function () {
+      NET.busy = false;
+      NET.note = '在线贴图没取到（可能没网）';
+      if (!ATLAS) ATLAS = false;
+      applyAtlasToViews();
+    });
+  }
+
+  /* 材质状态一行字，底栏和提示都用它 (One line of material status, shared by the bottom bar and the hint) */
+  function matText() {
+    if (NET.busy) return '材质 取官方贴图' + (NET.note ? '·' + NET.note : '…');
+    if (ATLAS) return '材质 原版贴图 · ' + ATLAS.tiles.size + ' 格' + (ATLAS.net ? '（官方仓库）' : '（本机缓存）');
+    if (NET.note) return '材质 ' + NET.note + '，先用色块';
+    return ATLAS === null ? '材质读取中…' : '材质 色块';
   }
 
   /* ---------- 3D ----------
@@ -1361,17 +1669,32 @@
   function drawStage() {
     var tag = $('stageTag');
     if (st.view === 'map') {
+      showGl(false);
+      syncFxBar();
       buildMapCacheIfNeeded();
       drawMap();
       tag.textContent = '地图 · 中心 X ' + st.cx + ' Z ' + st.cz + ' · ' + (st.radius * 32) + ' 方块见方';
     } else if (st.view === '3d') {
-      draw3D();
-      var mat = ATLAS === null ? '材质读取中…'
-        : (ATLAS ? '材质：' + ((ATLAS.packs && ATLAS.packs.length) ? ATLAS.packs[ATLAS.packs.length - 1] : '区块查看器缓存') + ' · ' + ATLAS.tiles.size + ' 格'
-          : '没找到材质缓存，先用色块');
-      tag.textContent = st.focus
-        ? ('结构细看 · ' + st.focus.name + ' · 单指转 · 双指缩放')
-        : ('3D · 单指转 · 双指平移/缩放 · 点结构柱看里外 · ' + mat);
+      if (st.focus) {
+        /* 结构细看还是 2D 那套：体素视图只管地形，不掺进结构模型 (Structure inspection stays on the 2D path: the voxel view only handles terrain, not structure models) */
+        showGl(false);
+        syncFxBar();
+        drawStructView();
+        tag.textContent = '结构细看 · ' + st.focus.name + ' · 单指转 · 双指缩放';
+        return;
+      }
+      if (st.td3 === 'chunk' && window.TDView && TDView.ready()) {
+        showGl(true);
+        syncFxBar();
+        tdDrawChunk();
+        tdTagSync();
+      } else {
+        showGl(false);
+        syncFxBar();
+        draw3D();
+        var farMat = matText();
+        tag.textContent = '远景 · 单指转 · 双指平移/缩放 · 点结构柱看里外 · ' + farMat;
+      }
     }
   }
   function buildMapCacheIfNeeded() {
@@ -1525,10 +1848,123 @@
     });
   }
 
+  /* ---------- 3D 区块模式的触摸 / 鼠标 ---------- (---------- touch / mouse for 3D chunk mode ----------)
+   * 单指转视角、双指捏合缩放、双指拖平移换区块；（* One finger orbits, pinch zooms, two-finger drag pans and swaps chunks;）
+   * 点屏幕边缘的箭头 = 去那个结构细看。（* tapping an edge arrow opens that structure.） */
+  function bindGL() {
+    var gl = $('glcv');
+    if (!gl) return;
+    var mode = 0;
+    var last = null;
+    var downAt = null;
+
+    function loc(clientX, clientY) {
+      var r = gl.getBoundingClientRect();
+      return { x: clientX - r.left, y: clientY - r.top };
+    }
+    function tap(p) {
+      var idx = TDView.hit(p.x, p.y);
+      if (idx >= 0 && st.list[idx]) {
+        openStruct(st.list[idx], idx);
+        setTimeout(function () { showGl(false); }, 0);
+      }
+    }
+
+    gl.addEventListener('touchstart', function (e) {
+      if (!tdChunkOn()) return;
+      var t = e.touches;
+      if (t.length === 1) {
+        mode = 1;
+        var p = loc(t[0].clientX, t[0].clientY);
+        last = { x: p.x, y: p.y };
+        downAt = { x: p.x, y: p.y };
+      } else if (t.length >= 2) {
+        mode = 2;
+        var a = loc(t[0].clientX, t[0].clientY), b = loc(t[1].clientX, t[1].clientY);
+        last = {
+          d: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+          mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2,
+        };
+        downAt = null;
+      }
+    }, { passive: true });
+
+    gl.addEventListener('touchmove', function (e) {
+      if (!tdChunkOn() || !last) return;
+      e.preventDefault();
+      var t = e.touches;
+      if (mode === 1 && t.length === 1) {
+        var p = loc(t[0].clientX, t[0].clientY);
+        TDView.orbit(p.x - last.x, p.y - last.y);
+        last = { x: p.x, y: p.y };
+      } else if (mode === 2 && t.length >= 2) {
+        var a = loc(t[0].clientX, t[0].clientY), b = loc(t[1].clientX, t[1].clientY);
+        var d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        TDView.zoomBy(d / last.d);
+        TDView.pan(mx - last.mx, my - last.my);
+        last = { d: d, mx: mx, my: my };
+      }
+    }, { passive: false });
+
+    gl.addEventListener('touchend', function (e) {
+      if (!tdChunkOn()) return;
+      if (mode === 1 && downAt && e.changedTouches && e.changedTouches[0]) {
+        var p = loc(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        if (Math.hypot(p.x - downAt.x, p.y - downAt.y) < 10) tap(p);
+      }
+      if (!e.touches || !e.touches.length) { mode = 0; last = null; downAt = null; }
+    });
+    gl.addEventListener('touchcancel', function () { mode = 0; last = null; downAt = null; });
+
+    /* 桌面：左键拖动转视角，Shift + 拖动平移，滚轮缩放，双击复位 (Desktop: left-drag orbits, Shift-drag pans, wheel zooms, double-click resets) */
+    var drag = null;
+    gl.addEventListener('pointerdown', function (e) {
+      if (!tdChunkOn() || e.pointerType !== 'mouse') return;
+      var p = loc(e.clientX, e.clientY);
+      drag = { x: p.x, y: p.y, sx: p.x, sy: p.y, pan: e.shiftKey, moved: 0 };
+      gl.setPointerCapture && gl.setPointerCapture(e.pointerId);
+    });
+    gl.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerType !== 'mouse') return;
+      var p = loc(e.clientX, e.clientY);
+      var dx = p.x - drag.x, dy = p.y - drag.y;
+      drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (drag.pan) TDView.pan(dx, dy); else TDView.orbit(dx, dy);
+      drag.x = p.x; drag.y = p.y;
+    });
+    gl.addEventListener('pointerup', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      if (drag && drag.moved < 8) tap({ x: drag.sx, y: drag.sy });
+      drag = null;
+    });
+    gl.addEventListener('pointercancel', function () { drag = null; });
+    gl.addEventListener('wheel', function (e) {
+      if (!tdChunkOn()) return;
+      e.preventDefault();
+      TDView.zoomBy(e.deltaY > 0 ? 0.9 : 1.11);
+    }, { passive: false });
+    gl.addEventListener('dblclick', function () {
+      if (!tdChunkOn()) return;
+      TDView.reset();
+      tdSync.key = '';
+    });
+  }
+
   /* ---------- 初始化 ---------- (---------- initialisation ----------) */
   function boot() {
     load();
+    /* 先试 WebGL：能开就默认区块级 3D，开不了就退回远景，不把报错糊到用户脸上 (Try WebGL first: chunk-level 3D when it works, the wide view otherwise, without shoving an error at the user) */
+    if (window.TDView) {
+      if (!TDView.init($('glcv'), $('ovcv'))) st.td3 = 'far';
+      else TDView.state.onDraw = tdTagSync;
+    } else {
+      st.td3 = 'far';
+    }
     renderVersions();
+    /* 图集一开机就去取：先看本机缓存，没有就去官方仓库拉（以前这个函数压根没被调用过，所以一直是色块）
+       (Fetch the atlas at boot: local cache first, the official repo otherwise. This function was never called before, which is why everything stayed flat colours) */
+    loadAtlasOnce();
 
     Array.prototype.forEach.call(document.querySelectorAll('#editionTabs button'), function (b) {
       b.onclick = function () {
@@ -1641,16 +2077,24 @@
       st.cut = Number(this.value) | 0;
       $('cutVal').textContent = st.cut > 0 ? ('y≤' + st.cut) : '关';
       TD.built = false;
-      draw3D();
+      if (tdChunkOn()) { TDView.setCut(st.cut); tdSync.key = ''; }
+      drawStage();
     };
     $('tdSec').onclick = function () {
       /* 一键剖面：压低视角 + 削掉地面，直接看见地层和矿 (One-click section: lower the view and shave the ground to see strata and ore directly) */
-      st.tilt = 0.20;
       st.cut = 48;
-      st.zoom = Math.max(st.zoom, 1.6);
       var r = $('cutRange'); if (r) r.value = 48;
       var v = $('cutVal'); if (v) v.textContent = 'y≤48';
-      draw3D();
+      if (tdChunkOn()) {
+        TDView.state.pitch = 0.34;
+        TDView.setCut(48);
+        TDView.zoomBy(1);
+        tdSync.key = '';
+      } else {
+        st.tilt = 0.20;
+        st.zoom = Math.max(st.zoom, 1.6);
+      }
+      drawStage();
     };
 
     $('tdReset').onclick = function () {
@@ -1658,8 +2102,124 @@
       st.yaw = Math.PI / 4; st.tilt = 0.55; st.cut = 0;
       $('cutRange').value = '0';
       $('cutVal').textContent = '关';
-      draw3D();
+      TD.built = false;
+      if (window.TDView && TDView.ready()) { TDView.setCut(0); TDView.reset(); tdSync.key = ''; }
+      drawStage();
     };
+
+    /* 区块 3D / 远景 切换 (Chunk 3D / wide view switch) */
+    function sync3dModeBtns() {
+      $('tdChunk').classList.toggle('on', st.td3 === 'chunk');
+      $('tdFar').classList.toggle('on', st.td3 !== 'chunk');
+    }
+    $('tdChunk').onclick = function () {
+      if (st.td3 === 'chunk') return;
+      st.td3 = 'chunk';
+      if (!window.TDView || !TDView.ready()) {
+        toast('这台设备的浏览器不支持 WebGL，只能用远景');
+        st.td3 = 'far';
+      }
+      sync3dModeBtns();
+      tdSync.key = '';
+      drawStage();
+    };
+    $('tdFar').onclick = function () {
+      if (st.td3 === 'far') return;
+      st.td3 = 'far';
+      sync3dModeBtns();
+      drawStage();
+    };
+    sync3dModeBtns();
+
+    /* 3D 窗口大小：2×2 / 4×4 / 8×8 区块 (3D window size: 2x2 / 4x4 / 8x8 chunks) */
+    var winSel = $('tdWin');
+    if (winSel) {
+      winSel.onchange = function () {
+        var n = Number(winSel.value) | 0;
+        if (!window.TDView || !TDView.ready()) return;
+        TDView.setWindow(n);
+        tdSync.key = '';          /* 窗口变了，底栏和舞台标签跟着重算 (The window changed, so refresh the labels) */
+        tdTagSync();
+        winHint(n);
+      };
+      winHint(Number(winSel.value) | 0 || 2);
+    }
+    function winHint(n) {
+      var h = $('tdWinHint');
+      if (!h) return;
+      h.textContent = n <= 2 ? '2×2 看细节 · 8×8 看一整片'
+        : (n === 4 ? '4×4 = 16 块，看地形走向' : '8×8 = 64 块，一整片存档');
+    }
+
+    /* 光影模式 + 游戏刻时间 (Lighting preset + game tick time) */
+    var fxSel = $('tdFx'), tickIn = $('tdTick');
+    if (fxSel) {
+      fxSel.onchange = function () {
+        var ok = !!(window.TDView && TDView.setPreset(fxSel.value));
+        if (!ok) {
+          toast('这台设备的浏览器跑不动光影，先关着');
+          fxSel.value = 'off';
+          return;
+        }
+        fxTickOut();
+        if (tdChunkOn()) tdDrawChunk();
+      };
+    }
+    if (tickIn) {
+      tickIn.oninput = function () {
+        if (!window.TDView || !TDView.ready()) return;
+        TDView.setTime(+tickIn.value);
+        fxTickOut();
+        if (tdChunkOn()) tdDrawChunk();
+      };
+    }
+    var flowBtn = $('tdFlow'), spdBtn = $('tdSpd');
+    if (flowBtn) {
+      flowBtn.onclick = function () {
+        if (!window.TDView || !TDView.ready()) return;
+        var f = TDView.flow();
+        var want = !f.on;
+        if (want && TDView.state.preset === 'off') {
+          toast('光影先挑一档，不然时间流逝看不出变化');
+        }
+        TDView.setFlow(want);
+        flowLabel();
+      };
+    }
+    if (spdBtn) {
+      spdBtn.onclick = function () {
+        if (!window.TDView || !TDView.flow) return;
+        var f = TDView.flow();
+        var i = FLOW_SPDS.indexOf(f.spd);
+        TDView.setFlow(f.on, FLOW_SPDS[(i + 1) % FLOW_SPDS.length]);
+        flowLabel();
+      };
+    }
+    [['tdT0', 0], ['tdT6', 6000], ['tdT12', 12000], ['tdT18', 18000]].forEach(function (pair) {
+      var el = $(pair[0]);
+      if (!el) return;
+      el.onclick = function () {
+        if (tickIn) tickIn.value = String(pair[1]);
+        if (window.TDView && TDView.ready()) {
+          TDView.setTime(pair[1]);
+          fxTickOut();
+          if (tdChunkOn()) tdDrawChunk();
+        }
+      };
+    });
+    if (window.TDView && TDView.state) {
+      if (fxSel) fxSel.value = TDView.state.preset;
+      if (tickIn) tickIn.value = String(TDView.state.ticks);
+      fxTickOut();
+      flowLabel();
+    }
+    /* 不管时间是谁改的（按钮、滑杆、还是脚本/对镜），界面读数都跟着走 (Keep the readout in sync no matter who changed the time) */
+    window.addEventListener('tdclock', function (ev) {
+      var t = ev && ev.detail ? ev.detail.tick : null;
+      if (t == null) return;
+      if (tickIn) tickIn.value = String(t);
+      fxTickOut();
+    });
 
     $('stOut').onclick = function () { st.smode = 'out'; stSyncBtns(); drawStructView(); };
     $('stIn').onclick = function () { st.smode = 'in'; stSyncBtns(); drawStructView(); };
@@ -1677,6 +2237,7 @@
 
     renderChips();
     bindCanvas();
+    bindGL();
     window.addEventListener('resize', function () { st.mapCache = null; drawStage(); });
 
     if (st.seedText) {

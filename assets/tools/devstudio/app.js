@@ -396,4 +396,14 @@
   });
 
   renderList();
+
+  /* 代码页挂语法高亮 / 补全 / 报错（这里写的是 JS 函数体） (Attach highlight, completion and error strip to the code box) */
+  if (window.CodeEdit) {
+    try {
+      window.__devCe = CodeEdit.attach(document.getElementById('code'), {
+        lang: 'js',
+        errHost: document.getElementById('codeBox')
+      });
+    } catch (e) { }
+  }
 })();

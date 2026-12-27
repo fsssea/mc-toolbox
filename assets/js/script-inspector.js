@@ -55,7 +55,7 @@
     .btn.pri{background:#2f7df6;border-color:#2f7df6;color:#fff}
     .btn.g{background:rgba(67,197,138,.14);border-color:#43c58a;color:#7ee0b0}
     .body{flex:1;overflow:auto;padding:0 16px 14px}
-    textarea{width:100%;height:120px;resize:vertical;border:1px solid var(--line,#2c3340);border-radius:10px;background:var(--input,#10141c);color:var(--fg,#e8edf5);padding:10px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;outline:none}
+    textarea{width:100%;height:180px;resize:vertical;border:1px solid var(--line,#2c3340);border-radius:10px;background:var(--input,#10141c);color:var(--fg,#e8edf5);padding:10px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;outline:none}
     .score{display:flex;gap:10px;align-items:center;margin:8px 0 12px;flex-wrap:wrap}
     .num{font:700 30px/1 ui-monospace,Menlo,Consolas,monospace}
     .num.good{color:#43c58a}.num.mid{color:#ffcf7a}.num.bad{color:#ff8a8a}
@@ -93,6 +93,25 @@
   var mask = $('mask');
   var current = { text: '', source: '' };
 
+  /* 这个面板在 Shadow DOM 里，外面的样式进不来，单独把代码编辑器接上 (The panel lives in a shadow root, so bring the editor in here)
+     体检器自己有检查报告，所以只开着色 + 补全，不再叠一条红色报错条 (It has its own report, so highlight + completion only) */
+  var ce = null;
+  function attachEditor(left) {
+    if (ce) return;
+    try {
+      if (window.CodeEdit && window.CodeEdit.attachDeep) {
+        ce = window.CodeEdit.attachDeep($('code'), { lang: 'js', lint: false, noclip: true });
+        return;
+      }
+    } catch (e) { ce = null; }
+    /* 本文件比 codeedit.js 先加载，等它上来再接 (We load before codeedit.js, so wait for it) */
+    if ((left || 0) > 0) setTimeout(function () { attachEditor((left || 0) - 1); }, 120);
+  }
+  attachEditor(50);
+  function paintCode() {
+    if (ce) { try { ce.refresh(); } catch (e) { } }
+  }
+
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -113,6 +132,7 @@
     current.ta = ta;
     current.source = '编辑器内脚本';
     $('code').value = ta.value;
+    paintCode();
     $('src').textContent = '已读取编辑器：' + ta.value.length + ' 字符';
     toast('已读取当前编辑器');
   }

@@ -747,8 +747,24 @@
       consoleSys('画布已清空。');
     });
 
+    /* 代码页挂上语法高亮 / 补全 / 报错，语言跟着下拉走 (Attach highlight, completion and error strip; language follows the dropdown) */
+    if (window.CodeEdit) {
+      var cePane = root.querySelector('.ms-code');
+      view.ce = CodeEdit.attach($('#msCodeArea'), {
+        lang: ($('#msCodeLang', root).value || 'js'),
+        errHost: cePane,
+        gutter: false /* 这一页本来就有自己的行号栏，别叠两条 (This page already ships its own gutter) */
+      });
+      /* 报错条放在代码区下面、控制台上面 (Put the error strip under the editor and above the console) */
+      if (view.ce && view.ce.err) {
+        var consoleEl = cePane.querySelector('.ms-console');
+        if (consoleEl) cePane.insertBefore(view.ce.err, consoleEl);
+      }
+    }
+
     $('#msCodeLang', root).addEventListener('change', function () {
       loadCodeLang(this.value);
+      if (view.ce) { view.ce.setLang(this.value); view.ce.check(); }
     });
     $('#msCodeRun', root).addEventListener('click', function () {
       var lang = $('#msCodeLang').value;
@@ -822,6 +838,7 @@
       : (lang === 'lua' ? 'Lua 5.3 引擎已内置（fengari）' : 'JavaScript 直接运行在当前页面');
     var cl = $('#msCodeConsole');
     if (cl) cl.textContent = '';
+    if (view.ce) { view.ce.setLang(lang); view.ce.refresh(); view.ce.check(); }
   }
   function saveCode() {
     try { localStorage.setItem(CODE_KEY, JSON.stringify(codeStore)); } catch (e) { }
@@ -842,6 +859,11 @@
   function updateGutter() {
     var area = $('#msCodeArea'), g = $('#msGutter');
     if (!area || !g) return;
+    /* 行号的行高必须跟代码区一模一样，不然长文件里数字会一行行往下漂 (The gutter must use the very same line height or numbers drift) */
+    var lh = getComputedStyle(area).lineHeight;
+    if (lh && g.style.lineHeight !== lh) g.style.lineHeight = lh;
+    /* 行号必须一行一个，不能被折成两列 (One number per line; never re-wrap them into columns) */
+    g.style.whiteSpace = 'pre';
     var lines = area.value.split('\n').length;
     var out = [];
     for (var i = 1; i <= Math.max(lines, 1); i++) out.push(i);

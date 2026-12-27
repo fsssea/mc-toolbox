@@ -115,7 +115,7 @@
 .ms-code-toolbar .spacer { flex: 1 1 auto; }
 .ms-code-toolbar select { background: var(--btnbg,#20252d); color: var(--fg,#e8e8e8); border: 1px solid var(--btnbd,#303744); border-radius: 8px; padding: 7px 9px; font-size: 12.5px; }
 .ms-editor-wrap { flex: 1 1 auto; min-height: 0; display: flex; background: #0f1115; }
-.ms-gutter { width: 42px; flex: 0 0 42px; padding: 10px 6px 10px 0; text-align: right; color: #4e5766; font: 12px/1.6 ui-monospace,Menlo,Consolas,monospace; overflow: hidden; border-right: 1px solid #20252d; user-select: none; }
+.ms-gutter { width: 42px; flex: 0 0 42px; padding: 10px 6px 10px 0; text-align: right; color: #4e5766; font: 12px/1.6 ui-monospace,Menlo,Consolas,monospace; overflow: hidden; border-right: 1px solid #20252d; user-select: none; white-space: pre; }
 .ms-codearea {
   flex: 1 1 auto; width: 100%; min-height: 0; resize: none; border: 0; outline: none;
   background: #0f1115; color: #dbe5f0; padding: 10px 12px;

@@ -1,0 +1,169 @@
+/* 代码高亮 / 补全 / 报错的样式 (styles for highlight, completion and error strip) */
+
+.ce-box {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #0f1115;
+}
+.ce-box.ce-noclip { overflow: visible; } /* 矮输入框（体检器那种 120px 的）别把补全弹层切掉 (Short boxes must not clip the popup) */
+.ce-box > .ce-hl {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #dbe5f0;
+  background: transparent;
+  z-index: 0;
+}
+.ce-box > .ce-hl > code {
+  display: block;
+  will-change: transform;
+}
+.ce-box > .ce-hl.wrap,
+.ce-box > .ce-hl.wrap > code { white-space: pre-wrap; word-break: break-word; }
+.ce-box > textarea.ce-ta {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  flex: 1 1 auto;
+}
+.ce-box > textarea.ce-ta::selection { background: rgba(90, 140, 235, .38); }
+
+/* 行号栏：每一行前面显示自己的行数 (Line-number gutter) */
+.ce-box > .ce-gut {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 2; /* 横向滚动的代码从下面滑过去，别盖住数字 (Cover code that scrolls underneath) */
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #0b0e13;
+  border-right: 1px solid rgba(255, 255, 255, .06);
+}
+.ce-gut > .ce-gut-in {
+  margin: 0;
+  padding: 0 7px 0 5px;
+  text-align: right;
+  white-space: pre;
+  color: #5b6a80;
+  opacity: .95;
+  will-change: transform;
+}
+/* 折行模式：每个数字单独定位 (Wrapped mode: every number is positioned on its own) */
+.ce-gut-abs > .ce-gut-in { position: relative; padding: 0; }
+.ce-gut-abs > .ce-gut-in > span { position: absolute; right: 7px; line-height: inherit; }
+.ce-light > .ce-gut { border-right-color: rgba(0, 0, 0, .08); }
+.ce-light .ce-gut-in { color: #a09a8c; }
+
+/* 出错那一行的底色 (Tint the line with the error) */
+.ce-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(255, 86, 86, .13);
+  border-top: 1px solid rgba(255, 86, 86, .26);
+  border-bottom: 1px solid rgba(255, 86, 86, .26);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 报错条：第几行第几列 + 说明，点一下跳过去 (Error strip: line/column + message, click to jump) */
+.ce-err {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #ffd9d9;
+  background: rgba(95, 22, 26, .55);
+  border-top: 1px solid rgba(255, 96, 96, .35);
+  cursor: pointer;
+}
+.ce-err[hidden] { display: none; }
+.ce-err b { color: #ff9b9b; font-weight: 600; }
+.ce-err span { color: #ffdede; opacity: .92; }
+.ce-err i { color: #b7a6a6; font-style: normal; margin-left: auto; opacity: .8; }
+
+/* 补全弹层 (Completion popup) */
+.ce-pop {
+  position: absolute;
+  z-index: 6;
+  min-width: 132px;
+  max-width: 82%;
+  max-height: 168px; /* 刚好六行，不把半行切一半 (Six whole rows, never a half row) */
+  overflow: auto;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid #2f3a49;
+  background: #151b24;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .55);
+}
+.ce-pop[hidden] { display: none; }
+.ce-item {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace;
+  color: #cfdaea;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ce-item i {
+  font-style: normal;
+  font-size: 9.5px;
+  color: #6f8098;
+  min-width: 22px;
+}
+.ce-item.on { background: #23324a; color: #fff; }
+.ce-item.on i { color: #9ec0ff; }
+
+/* ---------------- 配色 (token colours) ---------------- */
+.t-cmt { color: #6b7c92; font-style: italic; }
+.t-str { color: #9fd77a; }
+.t-num { color: #f3c069; }
+.t-kw { color: #7fa8ff; font-weight: 600; }
+.t-lit { color: #d79bff; }
+.t-fn { color: #ffd479; }
+.t-prop { color: #8fd3ff; }
+.t-id { color: #dbe5f0; }
+.t-op { color: #a9b7c9; }
+.t-p { color: #93a2b6; }
+.t-key { color: #8fd3ff; }
+.t-var { color: #ff9fb0; }
+.t-dec { color: #ffb86b; }
+
+/* ---------------- 浅色底（文字索引的 .lang 窗口）(light background palette) ---------------- */
+.ce-light .t-cmt { color: #8b8b7a; }
+.ce-light .t-str { color: #24803a; }
+.ce-light .t-num { color: #b2660a; }
+.ce-light .t-kw { color: #1c4fd0; }
+.ce-light .t-lit { color: #8b35b8; }
+.ce-light .t-fn { color: #9a5b00; }
+.ce-light .t-prop { color: #0d6f99; }
+.ce-light .t-id { color: #1c1915; }
+.ce-light .t-op { color: #5c5c50; }
+.ce-light .t-p { color: #6b6b5e; }
+.ce-light .t-key { color: #0d6f99; }
+.ce-light .t-var { color: #c02a52; }
+.ce-light .t-dec { color: #a14d00; }
+.ce-light > .ce-hl { color: #1c1915; }
+.ce-light .ce-err { color: #6b1116; background: #fdeaea; border-top-color: #f3c2c4; }
+.ce-light .ce-err b { color: #b3212a; }
+.ce-light .ce-err i { color: #8a6b6b; }
+.ce-light .ce-pop { background: #fffdf8; border-color: #ddd6c8; box-shadow: 0 12px 26px rgba(60, 50, 35, .18); }
+.ce-light .ce-item { color: #2a2620; }
+.ce-light .ce-item.on { background: #e8e1d2; color: #14110d; }
+.ce-light .ce-band { background: rgba(200, 40, 50, .09); border-color: rgba(200, 40, 50, .22); }
+.ce-light > textarea.ce-ta::selection { background: rgba(90, 140, 235, .25); }

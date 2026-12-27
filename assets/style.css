@@ -242,7 +242,8 @@ body.immersive{padding-bottom:12px}
 body.immersive header{padding-top:10px}
 .fullbtn{white-space:nowrap;padding:7px 10px;font-size:12px;border-radius:8px}
 .hdrctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.fsexit{position:fixed;left:14px;right:auto;bottom:16px;z-index:30;background:rgba(20,24,31,.88);border:1px solid var(--line);color:var(--fg);padding:8px 12px;border-radius:10px;font-size:12px;backdrop-filter:blur(6px)}
+/* 退出全屏：放屏幕正下方居中，避开左边 DEV 球和右边三个浮球，不会再被压住 (Exit-fullscreen: bottom centre, clear of the DEV ball on the left and the three balls on the right) */
+.fsexit{position:fixed;left:50%;right:auto;transform:translateX(-50%);bottom:18px;z-index:30;background:rgba(20,24,31,.88);border:1px solid var(--line);color:var(--fg);padding:8px 14px;border-radius:999px;font-size:12px;white-space:nowrap;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 body.bigscreen{font-size:16px;padding-bottom:24px}
 body.bigscreen header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:14px 3vw 6px;max-width:1680px;margin:0 auto;width:100%}
 body.bigscreen header .sub{margin-bottom:0;padding-top:3px}

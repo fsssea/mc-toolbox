@@ -14,6 +14,11 @@
   const TILE = 16;          /* 每个方块图案 16×16 像素 (16x16 pixels per block pattern) */
   const ATLAS = 16;         /* 图集 16×16 格 → 256×256 像素 (Atlas 16x16 cells -> 256x256 pixels) */
 
+  /* 可选调色板：方块名 → [r,g,b]。（* Optional palette: block name -> [r,g,b].）
+   * 不传就是原来的中性灰——区块查看器靠材质包和光照看形状；（* Passing nothing keeps the original neutral grey: the chunk viewer reads shape from resource packs and lighting.）
+   * 种子查询器没有逐方块材质，只有群系，所以由它传一张群系色表进来。（* The seed viewer has no per-block textures, only biomes, so it hands in a table of biome colours.） */
+  let PALETTE = null;
+
   /* 面顺序：0 +X, 1 -X, 2 +Y(顶), 3 -Y(底), 4 +Z, 5 -Z (Face order: 0 +X, 1 -X, 2 +Y (top), 3 -Y (bottom), 4 +Z, 5 -Z) */
   const FACES = [
     { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], light: 0.86 },
@@ -43,12 +48,22 @@
     const W = 256;
     const ox = tileX * TILE, oy = tileY * TILE;
     const r = rng(hash(String(name || '') + '|' + face));
+    const base = PALETTE ? PALETTE[String(name || '')] : null;
     for (let y = 0; y < TILE; y++) {
       for (let x = 0; x < TILE; x++) {
-        /* 灰度里掺一点点像素噪声，避免大片死平看起来像没画 (A little pixel noise in the grey keeps large flat areas from looking unpainted) */
-        const v = Math.round(126 * (0.95 + r() * 0.1));
+        /* 每格掺一点点像素噪声，避免大片死平看起来像没画 (A little pixel noise per tile keeps large flat areas from looking unpainted) */
+        const n = 0.93 + r() * 0.14;
+        let cr, cg, cb;
+        if (base) {
+          cr = Math.min(255, Math.round(base[0] * n));
+          cg = Math.min(255, Math.round(base[1] * n));
+          cb = Math.min(255, Math.round(base[2] * n));
+        } else {
+          const v = Math.round(126 * (0.95 + r() * 0.1));
+          cr = v; cg = v; cb = Math.min(255, v + 6);
+        }
         const o = ((oy + y) * W + (ox + x)) * 4;
-        px[o] = v; px[o + 1] = v; px[o + 2] = Math.min(255, v + 6); px[o + 3] = 255;
+        px[o] = cr; px[o + 1] = cg; px[o + 2] = cb; px[o + 3] = 255;
       }
     }
   }
@@ -406,6 +421,8 @@
         'uniform vec3 uEye, uSunDir, uSkyTop, uSkyHor, uSunCol, uFwd, uRight, uUp;',
         'uniform float uBloom, uCloudK, uFogK;',
         'uniform float uSunPower, uNight, uTime, uTan, uAspect;',
+        'uniform vec3 uSkySun;',          /* 天球上的真实太阳方向 (real sun direction on the celestial sphere) */
+        'uniform float uDisk;',           /* 0 不画天体 / 1 灵动视效 / 2 光线追踪 (0 none / 1 Vibrant Visuals / 2 ray tracing) */
         'varying vec2 vNdc;',
         'float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
         'float vnoise(vec2 p) {',
@@ -421,23 +438,89 @@
         '  /* The background is a smooth vertical gradient with no hard edge near the horizon */',
         '  float k = clamp((hv + 0.55) / 1.10, 0.0, 1.0);',
         '  vec3 col = mix(uSkyHor * 0.86, uSkyTop, pow(k, 1.15));',
+        '  /* 黄昏时天空不是整片一样亮：太阳那一侧暖亮，背后那半天要暗下去，不然整屏糊成白的 (Dusk is not uniformly bright: the sun side glows warm and the opposite half of the sky falls dark, otherwise the whole screen washes out) */',
+        '  {',
+        '    vec3 sflat = normalize(vec3(uSkySun.x, 0.0, uSkySun.z) + vec3(0.0001, 0.0, 0.0001));',
+        '    float az = max(dot(normalize(vec3(dir.x, 0.0, dir.z) + vec3(0.0001, 0.0, 0.0001)), sflat), 0.0);',
+        '    float duskW = (1.0 - uNight) * clamp(1.0 - abs(hv) * 2.2, 0.0, 1.0);',
+        '    col *= mix(vec3(1.0), vec3(0.42, 0.47, 0.72), (1.0 - pow(az, 1.4)) * duskW * 0.85);',
+        '  }',
         '  float sd = max(dot(dir, uSunDir), 0.0);',
         '  col += uSunCol * (pow(sd, 3000.0) * 6.0 + pow(sd, 20.0) * 0.22 + pow(sd, 4.0) * (0.05 + uBloom * 0.35)) * uSunPower;',
         '  col += uSunCol * pow(sd, 3.0) * uFogK * 0.05;',
-        '  if (hv > 0.12 && uCloudK > 0.02) {',
+        '  /* 太阳 / 月亮：挂在游戏刻算出来的真实天球位置上，两种高级模式各有自己的外观 (Sun and moon sit at the real celestial position derived from game ticks; each advanced mode has its own look) */',
+        '  if (uDisk > 0.5) {',
+        '    vec3 sd = normalize(uSkySun);',
+        '    /* 用切平面上的归一化半径判定圆盘，别去比余弦：两个只差 1e-4 的余弦在中等精度下分不出来，圆盘会糊满整片天 (Test the disc with a normalised tangent-plane radius instead of comparing cosines: two cosines 1e-4 apart are indistinguishable at medium precision and the disc smears over the whole sky) */',
+        '    vec3 sRight = cross(sd, vec3(0.0, 1.0, 0.0));',
+        '    if (length(sRight) < 0.001) sRight = vec3(1.0, 0.0, 0.0);',
+        '    sRight = normalize(sRight);',
+        '    vec3 sUp = cross(sRight, sd);',
+        '    float sunR = 0.0349;',
+        '    vec2 sN = vec2(dot(dir, sRight), dot(dir, sUp)) / sunR;',
+        '    float sD2 = dot(sN, sN);',
+        '    float sunEdge = (uDisk > 1.5) ? 0.86 : 0.55;',
+        '    float sunMask = (dot(dir, sd) > 0.0) ? (1.0 - smoothstep(sunEdge, 1.0, sD2)) : 0.0;',
+        '    float sunUp = smoothstep(-0.10, 0.02, sd.y);',
+        '    vec3 warm = mix(vec3(1.0, 0.47, 0.20), vec3(1.0, 0.98, 0.92), smoothstep(-0.02, 0.34, sd.y));',
+        '    float lowK = mix(0.45, 1.0, smoothstep(-0.02, 0.32, sd.y));',
+        '    /* 两档差别做在光晕上：灵动视效是大范围软光，光线追踪是一圈紧贴的亮边 (The two modes differ in the glow: the vibrant mode has a wide soft bloom, the ray-traced one a tight bright rim) */',
+        '    float halo = (uDisk > 1.5)',
+        '      ? (exp(-sD2 * 4.2) * 0.20 + exp(-sD2 * 0.30) * 0.055)',
+        '      : (exp(-sD2 * 1.35) * 0.34 + exp(-sD2 * 0.10) * 0.16);',
+        '    float rim = (uDisk > 1.5) ? (smoothstep(0.74, 0.94, sD2) * (1.0 - smoothstep(0.94, 1.0, sD2)) * 0.85) : 0.0;',
+        '    col += warm * (sunMask * ((uDisk > 1.5) ? 2.2 : 1.7) + rim + halo) * sunUp * lowK;',
+        '    /* 月亮永远在太阳正对面——这是游戏里那条真实关系，不是随手画一个 (The moon always sits exactly opposite the sun: the real in-game relationship, not an arbitrary placement) */',
+        '    vec3 md = -sd;',
+        '    vec3 mRight = cross(md, vec3(0.0, 1.0, 0.0));',
+        '    if (length(mRight) < 0.001) mRight = vec3(1.0, 0.0, 0.0);',
+        '    mRight = normalize(mRight);',
+        '    vec3 mUp = cross(mRight, md);',
+        '    float moonR = 0.0300;',
+        '    vec2 mN = vec2(dot(dir, mRight), dot(dir, mUp)) / moonR;',
+        '    float mD2 = dot(mN, mN);',
+        '    if (dot(dir, md) > 0.0 && mD2 < 1.4) {',
+        '      float moonEdge = (uDisk > 1.5) ? 0.90 : 0.58;',
+        '      float moonMask = 1.0 - smoothstep(moonEdge, 1.0, mD2);',
+        '      /* 太阳照在月亮球面上，背光那半边自然黑掉，月相是算出来的 (The sun lights the moon sphere and the far side goes dark by itself, so the phase is computed, not painted) */',
+        '      vec3 nrm = normalize(mRight * mN.x + mUp * mN.y + md * sqrt(max(0.0, 1.0 - mD2)));',
+        '      float lit = smoothstep(-0.04, 0.14, dot(nrm, sd));',
+        '      float cr = vnoise(mN * 4.5 + 2.3) * 0.55 + vnoise(mN * 10.5 + 8.1) * 0.32;',
+        '      /* 光线追踪那档把环形山对比拉高、边缘更利，灵动视效那档偏柔偏奶白 (The ray-traced mode pushes crater contrast up with a crisper edge; the vibrant mode stays soft and milky) */',
+        '      vec3 moonCol = (uDisk > 1.5)',
+        '        ? mix(vec3(0.42, 0.45, 0.52), vec3(1.02, 1.00, 0.96), clamp(cr * 1.35 - 0.06, 0.0, 1.0))',
+        '        : mix(vec3(0.66, 0.68, 0.74), vec3(1.0, 0.99, 0.96), cr * 0.72 + 0.14);',
+        '      float mUpK = smoothstep(-0.06, 0.03, md.y);',
+        '      float mGlow = (uDisk > 1.5) ? (exp(-mD2 * 3.4) * 0.14) : (exp(-mD2 * 1.5) * 0.30);',
+        '      col += (moonCol * moonMask * (0.30 + 1.05 * lit) + vec3(0.60, 0.68, 0.92) * mGlow) * mUpK;',
+        '    }',
+        '  }',
+        '  if (hv > 0.30 && uCloudK > 0.02) {',
         '    /* Vanilla clouds are large blocks drifting slowly */',
         '    vec2 cp = dir.xz / max(hv, 0.30) * 0.62 + vec2(uTime * 0.010, uTime * 0.003);',
         '    vec2 cell = floor(cp), f = fract(cp);',
         '    float cover = step(mix(0.96, 0.34, uCloudK), hash21(cell));',
         '    float edge = smoothstep(0.06, 0.26, f.x) * smoothstep(0.94, 0.74, f.x) * smoothstep(0.06, 0.26, f.y) * smoothstep(0.94, 0.74, f.y);',
-        '    float cl = cover * edge * smoothstep(0.10, 0.30, hv);',
+        '    float cl = cover * edge * smoothstep(0.30, 0.62, hv);',
         '    vec3 cloudCol = mix(vec3(1.04, 1.04, 1.02), vec3(0.50, 0.57, 0.78), uNight);',
-        '    col = mix(col, cloudCol, cl * 0.85);',
+        '    /* 夜里云不该跟白天一样亮，否则整片天糊成灰白 (At night clouds must not stay as bright as by day, otherwise the whole sky smears into grey) */',
+        '    cloudCol *= max(0.10, 1.0 - 1.15 * uNight);',
+        '    col = mix(col, cloudCol, cl * (0.85 - 0.72 * uNight));',
         '  }',
         '  if (uNight > 0.05) {',
-        '    vec2 sp = floor(dir.xz / max(hv, 0.02) * 220.0);',
-        '    float st = step(0.9975, hash21(sp));',
-        '    col += vec3(0.85, 0.9, 1.0) * st * uNight * 0.8 * smoothstep(0.0, 0.25, hv);',
+        '    /* 星星只在抬头看得见的天空段画，贴着地平线那圈频率高、会糊成噪点 (Stars are only drawn where you actually look up; near the horizon the pattern gets too dense and smears into noise) */',
+        '    float starBand = smoothstep(-0.02, 0.09, hv);',
+        '    if (starBand > 0.01) {',
+        '      /* 星空按方向切立方格再取到格心的距离画圆点。以前用 xz 平面投影，格子越靠地平线拉得越长，星星会变成一根根竖线 (Stars are small round dots inside a cube grid over the direction. The old xz-plane projection stretched cells near the horizon and turned stars into vertical dashes) */',
+        '      vec3 sg = dir * 128.0;',
+        '      vec3 sid = floor(sg);',
+        '      vec3 sfg = fract(sg) - 0.5;',
+        '      float h1 = hash21(vec2(sid.x + sid.z * 31.7, sid.y + sid.z * 17.3));',
+        '      /* 距离按「到格心方向的夹角」算，屏幕边缘也不会被透视拉成长条 (Measure the distance as the angle to the cell-centre direction so perspective cannot stretch stars into dashes at the screen edge) */',
+        '      float sang = 1.0 - dot(dir, normalize(sid + 0.5));',
+        '      float st = step(0.9860, h1) * smoothstep(2.5e-6, 5.0e-7, sang);',
+        '      col += vec3(0.86, 0.91, 1.0) * st * uNight * 1.25 * starBand;',
+        '    }',
         '  }',
         '  gl_FragColor = vec4(col, 1.0);',
         '}',
@@ -500,6 +583,8 @@
         aspect: gl.getUniformLocation(skyProg, 'uAspect'),
         eye: gl.getUniformLocation(skyProg, 'uEye'),
         sunDir: gl.getUniformLocation(skyProg, 'uSunDir'),
+        skySun: gl.getUniformLocation(skyProg, 'uSkySun'),
+        disk: gl.getUniformLocation(skyProg, 'uDisk'),
         top: gl.getUniformLocation(skyProg, 'uSkyTop'),
         hor: gl.getUniformLocation(skyProg, 'uSkyHor'),
         sunCol: gl.getUniformLocation(skyProg, 'uSunCol'),
@@ -669,7 +754,28 @@
         }
       }
 
-      function sunAndSky(p) {
+      /* 游戏刻 → 一天里的钟点：刻 0 是早上 6:00（日出），6000 正午，12000 日落，18000 午夜 (Game ticks -> clock time: tick 0 is 06:00 sunrise, 6000 noon, 12000 sunset, 18000 midnight)
+         灵迹原来按 0~24 小时算，这里统一换算，别的调用方不用改 (LumenTrail used to work in hours 0-24, so convert here and leave other callers untouched) */
+      function ticksToHour(p) {
+        if (p && p.ticks != null) {
+          const t = ((p.ticks % 24000) + 24000) % 24000;
+          return (t / 1000 + 6) % 24;
+        }
+        return p && p.time != null ? p.time : 9.5;
+      }
+
+      /* 天体在天球上的真实方向（不是打光用的方向）：刻 0 从东边升起，6000 正头顶，12000 落到西边 (The real celestial direction (not the light direction): rises in the east at tick 0, overhead at 6000, sets west at 12000) */
+      function skyDirOf(hour) {
+        const ang = hour / 24 * Math.PI * 2 - Math.PI / 2;
+        let d = [Math.cos(ang), Math.sin(ang), 0.28];
+        const l = Math.hypot(d[0], d[1], d[2]) || 1;
+        return [d[0] / l, d[1] / l, d[2] / l];
+      }
+
+      function sunAndSky(p0) {
+        const hour0 = ticksToHour(p0);
+        const p = (hour0 === p0.time) ? p0 : Object.assign({}, p0, { time: hour0 });
+        const skySun = skyDirOf(hour0);
         const jv = javaSun(p);
         if (jv) {
           /* Java 算的方向/光色/强度/天色直接拿来用； (The direction / light colour / intensity / sky colour computed in Java are used directly;)
@@ -684,6 +790,7 @@
             amb: jv.ambient,
             groundAmb: [jv.skyTop[0] * 0.35 + 0.06, jv.skyTop[1] * 0.33 + 0.05, jv.skyTop[2] * 0.30 + 0.04],
             night: jv.night,
+            skySun: skySun, elev0: skySun[1],
             fromJava: true,
           };
         }
@@ -699,12 +806,13 @@
 
         const dayTop = [0.31, 0.49, 0.93], dayHor = [0.62, 0.77, 0.99];
         const duskTop = [0.13, 0.17, 0.42], duskHor = [0.98, 0.58, 0.32];
-        const nightTop = [0.010, 0.016, 0.045], nightHor = [0.03, 0.05, 0.11];
+        const nightTop = [0.016, 0.026, 0.070], nightHor = [0.045, 0.062, 0.130];
 
-        const top = mix3([0, 0, 0], duskTop, dayTop, dayK);
-        const hor = mix3([0, 0, 0], duskHor, dayHor, dayK);
-        mix3(top, top, nightTop, nightK);
-        mix3(hor, hor, nightHor, nightK);
+        let top = mix3([0, 0, 0], duskTop, dayTop, dayK);
+        let hor = mix3([0, 0, 0], duskHor, dayHor, dayK);
+        /* 这里原来算完没接住，夜色一直没生效，天黑了天空还是黄昏的粉色 (This used to compute and throw the result away, so night colours never applied and the sky stayed dusk pink after dark) */
+        top = mix3(top, top, nightTop, nightK);
+        hor = mix3(hor, hor, nightHor, nightK);
 
         const sunDay = [1.0, 0.97, 0.90], sunDusk = [1.0, 0.52, 0.22];
         const sunCol = mix3([0, 0, 0], sunDusk, sunDay, dayK);
@@ -729,6 +837,7 @@
           amb: (p.ambient != null ? p.ambient : 0.45) * (0.62 + 0.38 * dayK) + 0.20 * (1 - dayK),
           groundAmb: [top[0] * 0.35 + 0.06, top[1] * 0.33 + 0.05, top[2] * 0.30 + 0.04],
           night: nightK,
+          skySun: skySun, elev0: skySun[1],
         };
       }
 
@@ -826,10 +935,24 @@
           gl.uniform1f(locSky.tan, Math.tan(0.72 / 2));
           gl.uniform1f(locSky.aspect, canvas.width / Math.max(1, canvas.height));
           gl.uniform3fv(locSky.eye, eye);
-          gl.uniform3fv(locSky.sunDir, sun.dir);
-          gl.uniform3fv(locSky.top, sun.skyTop);
-          gl.uniform3fv(locSky.hor, sun.skyHor);
-          gl.uniform3fv(locSky.sunCol, sun.col);
+          /* 开着天体时，天空里的光晕要跟着天体本身走，不能跟着「打光方向」走（黄昏时打光方向是被抬到地平线的假方向，会多出第二个太阳） (With celestial bodies on, the sky glow must follow the body itself, not the light direction (at dusk the light direction is a fake raised to the horizon, which would draw a second sun)) */
+          const diskK = (p.disk != null ? p.disk : 0) * (p.preset === 'off' ? 0 : 1);
+          /* 太阳在地平线下面时，画面上那个天体是月亮（永远在太阳正对面） (When the sun is below the horizon the body in view is the moon, which always sits opposite the sun) */
+          const moonBody = !!(sun.skySun && sun.skySun[1] <= -0.02);
+          const cdir = sun.skySun
+            ? (moonBody ? [-sun.skySun[0], -sun.skySun[1], -sun.skySun[2]] : sun.skySun)
+            : sun.dir;
+          gl.uniform3fv(locSky.sunDir, diskK > 0.5 ? cdir : sun.dir);
+          gl.uniform3fv(locSky.skySun, sun.skySun || sun.dir);
+          gl.uniform1f(locSky.disk, diskK);
+          /* 天色强度的「口味」参数：种子页可以整体压暗一点，不影响区块查看器 (A taste parameter for sky brightness: the seed page can dim the whole sky without touching the chunk viewer) */
+          const skyDim = p.skyDim != null ? p.skyDim : 1;
+          gl.uniform3fv(locSky.top, [sun.skyTop[0] * skyDim, sun.skyTop[1] * skyDim, sun.skyTop[2] * skyDim]);
+          gl.uniform3fv(locSky.hor, [sun.skyHor[0] * skyDim, sun.skyHor[1] * skyDim, sun.skyHor[2] * skyDim]);
+          gl.uniform3fv(locSky.sunCol, (diskK > 0.5 && moonBody)
+            /* 月光是冷的：那圈光晕换成月光色，不然月亮被渲染成一盏暖黄灯 (Moonlight is cool: give that glow a moonlight tint, otherwise the moon ends up looking like a warm yellow lamp) */
+            ? [0.30, 0.36, 0.55]
+            : sun.col);
           gl.uniform1f(locSky.sunPower, sun.power);
           gl.uniform1f(locSky.night, sun.night);
           gl.uniform1f(locSky.time, clock);
@@ -998,6 +1121,7 @@
       const id = nextTile++;
       paintTile(atlasPixels, id % ATLAS, Math.floor(id / ATLAS), name, face);
       tileMap.set(key, id);
+      atlasDirty = true;   /* 新画的图块还没上 GPU，不标脏就会一直是陈旧的图集 (A freshly painted tile is not on the GPU yet; without marking the atlas dirty it keeps sampling the stale one) */
       return id;
     }
 
@@ -1291,6 +1415,19 @@
       },
       setAtlas: setAtlas,
       clearAtlas: clearAtlas,
+      /* 换调色板：清掉已经画好的图集格，按新颜色重画（* Swap the palette: clear the painted atlas cells and repaint them in the new colours）
+       * 名字 → [r,g,b]；传 null 回到中性灰。（* name -> [r,g,b]; pass null to return to neutral grey.） */
+      setPalette: function (map) {
+        PALETTE = map || null;
+        tileMap.clear();
+        nextTile = 0;
+        atlasPixels.fill(0);
+        atlasDirty = true;
+        if (state.volume) rebuild();
+      },
+      hasPalette: function () { return !!PALETTE; },
+      /* 把光影预设表露出去，种子页要按同一份参数起引擎 (Expose the lighting preset table so the seed page can start the engine from the same parameters) */
+      fxPresets: FX_PRESETS,
       /* 换阴影贴图大小（档位切换 / 手动高画质时用） (Change the shadow map size (used by tier switches and manual high quality)) */
       /* 原生渲染要用的原始数据 (Raw data needed by native rendering) */
       meshRaw: function () { return state.meshRaw || null; },

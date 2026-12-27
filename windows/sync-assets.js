@@ -1,4 +1,4 @@
-// 把根目录的 Web 前端同步到 Electron 的 assets/
+// 把根目录的 Web 前端同步到 Electron 的 assets/ (Sync the root Web frontend into Electron's assets/)
 const fs = require('fs');
 const path = require('path');
 const src = path.join(__dirname, '..', 'assets');

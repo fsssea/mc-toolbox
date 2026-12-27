@@ -93,6 +93,9 @@ button.ghost {
   overflow: hidden; background: #070b11;
 }
 #cv { display: block; width: 100%; touch-action: none; }
+/* 区块级 3D：WebGL 画布 + 一层 2D 叠加（区块名 / 结构箭头 / 信息），叠加层不吃触摸 (Chunk-level 3D: a WebGL canvas plus a 2D overlay for chunk names, structure arrows and info; the overlay ignores touch) */
+#glcv, #ovcv { display: none; position: absolute; left: 0; top: 0; width: 100%; touch-action: none; }
+#ovcv { pointer-events: none; }
 .stage .tag {
   position: absolute; left: 7px; bottom: 7px; font-size: 10.5px; color: #9fb0c8;
   background: rgba(8, 12, 18, .78); padding: 3px 7px; border-radius: 6px;
@@ -136,6 +139,16 @@ button.ghost {
   accent-color: var(--accent); height: 22px; }
 .tdbar .tdv { flex: 0 0 52px; text-align: right; font-size: 11.5px; color: #cfe0ff; }
 .tdbar button { flex: 0 0 auto; padding: 5px 10px; font-size: 11.5px; }
+/* 光影那一排：下拉框 + 时间轴，(Lighting row: dropdown + time slider,) 宽度不够时允许换行 (wraps when narrow) */
+.tdbar.tdfx { flex-wrap: nowrap; }
+#tdFxQuick { padding: 2px 9px 6px; }
+#tdFxQuick input[type=range] { width: 100%; }
+.tdbar.tdfx .tdv { flex: 0 0 auto; min-width: 88px; margin-left: auto; text-align: right;
+  font-variant-numeric: tabular-nums; }
+.tdbar .tdsel { flex: 0 0 auto; max-width: 138px; padding: 4px 6px; font-size: 11.5px;
+  color: #dce8ff; background: #182338; border: 1px solid var(--line); border-radius: 8px; }
+.tdbar .tdhint { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--dim);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 .stage canvas { display: block; width: 100%; }
 
 /* 结构细看：外部 / 内部 (Structure inspection: exterior / interior) */
@@ -145,3 +158,9 @@ button.ghost {
   background:rgba(22,30,44,.86);color:#c8d6e8;font-size:13px;backdrop-filter:blur(6px)}
 .stbar button.on{background:rgba(66,132,220,.32);border-color:rgba(110,170,240,.7);color:#eaf3ff;font-weight:600}
 .stbar button.ghost{flex:.8;color:#9fb0c6}
+
+/* 漏逝那一排按钮挤一点，一行放得下 (The time-flow row is tighter so it fits on one line) */
+#tdFxChips { gap: 6px; }
+#tdFxChips button.ghost { padding: 6px 9px; font-size: 12px; flex: 0 0 auto; }
+#tdFlow[aria-pressed="true"] { background: #2a4a7a; border-color: #4d7fc4; color: #fff; }
+#tdSpd { min-width: 42px; color: #9fb0c6; }

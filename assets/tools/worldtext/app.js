@@ -1162,6 +1162,7 @@
 
     function renderLang() {
         langEditor.value = MCBE.TextIndex.langFile(langRows());
+        if (langEditor.__ce) { langEditor.__ce.refresh(); langEditor.__ce.check(); }
     }
 
     function langValues() {
@@ -1213,6 +1214,7 @@
         langFile.value = '';
         if (!file || !result) return;
         langEditor.value = await file.text();
+        if (langEditor.__ce) { langEditor.__ce.refresh(); langEditor.__ce.check(); }
         setStatus('已用文件替换编辑器里的 .lang。写回这些译文才会改世界文字。');
     });
     const editorResize = document.getElementById('editor-resize');
@@ -1278,4 +1280,14 @@
         fillBlockLocales();
         refreshNames();
     });
+
+  /* .lang 编辑器：键=值 语法高亮 + 键名补全 + 报重复键/缺等号 (Highlight key=value, complete keys, report duplicate keys and missing '=') */
+  try {
+    if (window.CodeEdit) {
+      window.__langCe = CodeEdit.attach(document.getElementById('lang-editor'), {
+        lang: 'lang',
+        errHost: document.querySelector('#lang-window') || undefined
+      });
+    }
+  } catch (e) { }
 })();

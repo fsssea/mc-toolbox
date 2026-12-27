@@ -15,9 +15,11 @@
     document.write('<script src="' + base + LOCALES[i] + '_language.js"><\/script>');
   }
   document.write('<script src="' + base + 'en_US_extended_language.js"><\/script>');
-  // 原版物品 / 方块 / 生物名：官方语言文件，ID 总表 + 每种语言一份 (Vanilla item / block / mob names: official language files, one ID table plus one file per language)
+  // 原版物品 / 方块 / 生物名：只带 ID 总表（56 KB），译文改成运行时按界面语言现取（js/vanilla-lang.js），
+  // 不再每种语言预存一份（33 份 × 36 KB ≈ 1.2 MB），省内存也省包体。 (Vanilla names: only the ID list is shipped; translations are fetched per UI language at runtime instead of shipping 33 baked arrays.)
   document.write('<script src="' + base + 'vanilla/ids.js"><\/script>');
-  for (var j = 0; j < LOCALES.length; j++) {
-    document.write('<script src="' + base + 'vanilla/' + LOCALES[j] + '_items.js"><\/script>');
-  }
+  var root = base.replace(/lang\/$/, '');
+  window.MCVL_ROOT = root;
+  document.write('<script src="' + root + 'js/vanilla-keys.js"><\/script>');
+  document.write('<script src="' + root + 'js/vanilla-lang.js"><\/script>');
 })();

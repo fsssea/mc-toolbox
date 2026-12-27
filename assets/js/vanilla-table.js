@@ -1,8 +1,8 @@
 /*!
  * MC工具箱 1.2.9.4 · 原版物品表（* MC Toolbox 1.2.9.4 · vanilla item table）
- * 数据：assets/lang/vanilla/（ids.js + 33 份 <locale>_items.js）（* Data: assets/lang/vanilla/ (ids.js + 33 <locale>_items.js files)）
- * 名称全部来自官方语言文件（Mojang/bedrock-samples；6 种基岩版未提供的语言用官方 Java 语言文件），（* All names come from the official language files (Mojang/bedrock-samples; the 6 languages Bedrock lacks use the official Java files)）
- * 不使用任何在线翻译。（* and no machine translation is used.）
+ * 数据：assets/lang/vanilla/ids.js（ID 总表）+ assets/js/vanilla-keys.js（ID → 官方翻译键），（* Data: assets/lang/vanilla/ids.js (ID list) + assets/js/vanilla-keys.js (ID -> official translation key),）
+ * 名称在打开时按所选语言从官方语言文件（Mojang/bedrock-samples 的 resource_pack/texts/<locale>.lang）现取，取过就缓存，（* names are fetched for the chosen language from the official Mojang/bedrock-samples resource_pack/texts/<locale>.lang when the dialog opens, then cached,）
+ * 不再随包预存 33 份译名表；不使用任何在线翻译。（* instead of shipping 33 baked name tables. No machine translation is used.）
  */
 (function () {
   if (window.mctOpenVanillaTable) return;
@@ -14,14 +14,29 @@
   }
 
   function table(loc) {
+    var net = window.MCVanillaLang;
     var N = window.MCBE_VANILLA_NAMES || {};
+    if (net) {
+      var arr = net.names(loc);
+      if (arr && arr.length) return arr;
+      /* 有在线层时不要拿别的语言顶替，否则界面会误以为这门语言已就绪 (no cross-language substitution while the online layer is present) */
+      return (N[loc] && N[loc].length) ? N[loc] : [];
+    }
     return N[loc] || N.en_US || [];
+  }
+
+  /* 名字从官方语言文件现取 (names come from the official language file, on demand) */
+  function ensure(loc) {
+    var net = window.MCVanillaLang;
+    if (!net) return Promise.resolve(false);
+    return net.ready(loc).then(function (e) { return !!(e && e.arr && e.src !== "none"); },
+      function () { return false; });
   }
 
   function uiLang() {
     try {
       var cur = window.MCBE_EXTRA_I18N && window.MCBE_EXTRA_I18N.current;
-      if (cur && table(cur).length) return cur;
+      if (cur) return cur;
     } catch (e) {}
     return "zh_CN";
   }
@@ -31,6 +46,11 @@
   }
 
   window.MCVanillaName = function (id, loc) {
+    var net = window.MCVanillaLang;
+    if (net) {
+      var n = net.nameOf(id, loc || uiLang());
+      if (n) return n;
+    }
     var i = ids().indexOf(id);
     if (i < 0) return "";
     return table(loc || uiLang())[i] || "";
@@ -73,8 +93,21 @@
       return '<option value="' + l + '"' + (l === loc ? " selected" : "") + ">" + (names[l] || l) + "</option>";
     }).join("");
 
+    var asked = {};
+
     function render() {
       var arr = table(loc);
+      /* 名字还没到位：先去官方语言文件取，取的过程中给个进度提示 (fetch on demand, with a small hint) */
+      if (!arr.length && window.MCVanillaLang && !asked[loc]) {
+        asked[loc] = true;
+        var list0 = box.querySelector("#vtList");
+        if (list0) list0.innerHTML = '<p class="muted" style="padding:10px">' + t("正在从官方语言文件取译名…") + '</p>';
+        ensure(loc).then(function (ok) {
+          if (!ok) asked[loc] = false;
+          render();
+        });
+        return;
+      }
       var hq = q.trim().toLowerCase();
       var hits = [];
       for (var i = 0; i < all.length; i++) {
@@ -105,7 +138,10 @@
       loc = e.target.value;
       render();
     });
+    var onReady = function () { render(); };
+    document.addEventListener("mcvanilla:ready", onReady);
     box.querySelector("#vtClose").addEventListener("click", function () {
+      document.removeEventListener("mcvanilla:ready", onReady);
       box.style.maxWidth = "";
       modal.style.display = "none";
     });
