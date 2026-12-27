@@ -1,6 +1,6 @@
 /* ===================================================================
- * server-panel.js —— 服务器档案 / 权限 / 世界设置（1.3.0-beta11）
- * server-panel.js -- server profiles, permissions and world settings (1.3.0-beta11)
+ * server-panel.js —— 服务器档案 / 权限 / 世界设置（1.3.0-beta12）
+ * server-panel.js -- server profiles, permissions and world settings (1.3.0-beta12)
  * -------------------------------------------------------------------
  * 干什么：
  *   在内测版里加一个「服务器」入口。建一份服务器档案（名称、端口、模式、
@@ -87,7 +87,26 @@
       importGo: '解析', importCancel: '取消', importFail: '没认出来，确认是这三个文件之一的内容',
       importedOk: '已导入', pastedEmpty: '先粘点内容', zipFail: '打包失败：',
       savedTo: '已保存到 ', downloaded: '已开始下载：',
-      over: '创建服务器 · 档案在本机，不上传', tabHint: '改完记得保存'
+      over: '创建服务器 · 档案在本机，不上传', tabHint: '改完记得保存',
+      packs: '附加包', fMinClient: '最低客户端版本', fMinClientPh: '请选择',
+      minClientHint: '低于这个版本的客户端进不来：老版本遇到新方块、新实体容易崩，或者渲染不出来',
+      minLocked: '已锁定（不能降级）', needMin: '先选一个最低客户端版本',
+      minLower: '最低客户端版本不能从 %s 往下调，只能升级',
+      minRaisable: '可以往上调；调低会被拦，防止老客户端进来崩',
+      minFloor: '不能低于服务端档位 %s（随包的行为包就跑在这个版本上）',
+      forcePack: '强制客户端安装资源包', forcePackNote: '打开后 server.properties 里 texturepack-required=true，玩家进服会先下载服务器资源包，不装不让进。',
+      packImport: '导入 .mcpack / .mcaddon', packEmpty: '还没有往这个服务器里加包',
+      packRule: '规则：UUID 和已装的包不冲突就直接加；同一个 UUID 只留版本最高的那个，装高版本会把旧包删掉覆盖；不允许装低版本（退级）。',
+      packOnly: '只吃 .mcpack（单包）和 .mcaddon（合集），一次可以选多个',
+      packNew: '已加入：%s', packUp: '已升级：%s %s → %s（旧包已替换）',
+      packDown: '「%s」已经装了 %s，不允许退级到 %s', packSame: '「%s」%s 已经装过了',
+      packBad: '这个文件不像附加包，找不到 manifest.json', packBadFile: '读不出来：%s',
+      packDel: '删除', packDelOk: '已从服务器删除：%s',
+      packConfirmDel: '从服务器里彻底删掉「%s」？导出包里也不会再有它。',
+      packTooBig: '包太大了（合计超过 6MB），本机存不下，换个小点的包',
+      packKindRes: '资源', packKindBeh: '行为', packKindMix: '资源+行为',
+      packCount: '个包', packVerShort: '版本', noPacksInExport: '这次没有附加包',
+      packNote2: '这些包会一起压进导出 zip 的 behavior_packs / resource_packs，并在世界中默认启用，跟着服务端跑。'
     },
     zh_TW: {
       title: '伺服器', close: '關閉', back: '返回', newSrv: '新建伺服器',
@@ -129,7 +148,26 @@
       importGo: '解析', importCancel: '取消', importFail: '沒認出來，確認是這三個檔案之一的內容',
       importedOk: '已匯入', pastedEmpty: '先貼點內容', zipFail: '打包失敗：',
       savedTo: '已儲存到 ', downloaded: '已開始下載：',
-      over: '建立伺服器 · 檔案在本機，不上傳', tabHint: '改完記得儲存'
+      over: '建立伺服器 · 檔案在本機，不上傳', tabHint: '改完記得儲存',
+      packs: '附加包', fMinClient: '最低用戶端版本', fMinClientPh: '請選擇',
+      minClientHint: '低於這個版本的用戶端進不來：舊版遇到新方塊、新實體容易崩，或畫面出不來',
+      minLocked: '已鎖定（不能降級）', needMin: '先選一個最低用戶端版本',
+      minLower: '最低用戶端版本不能從 %s 往下調，只能升級',
+      minRaisable: '可以往上調；調低會被攔，避免舊用戶端進來崩',
+      minFloor: '不能低於伺服端檔位 %s（隨包的行為包就跑在這個版本上）',
+      forcePack: '強制用戶端安裝資源包', forcePackNote: '打開後 server.properties 裡 texturepack-required=true，玩家進服會先下載伺服器資源包，不裝不讓進。',
+      packImport: '匯入 .mcpack / .mcaddon', packEmpty: '還沒有往這個伺服器加包',
+      packRule: '規則：UUID 和已裝的包不衝突就直接加；同一個 UUID 只留版本最高的，裝高版本會把舊包刪掉覆蓋；不允許裝低版本（退級）。',
+      packOnly: '只吃 .mcpack（單包）和 .mcaddon（合集），一次可以選多個',
+      packNew: '已加入：%s', packUp: '已升級：%s %s → %s（舊包已替換）',
+      packDown: '「%s」已經裝了 %s，不允許退級到 %s', packSame: '「%s」%s 已經裝過了',
+      packBad: '這個檔案不像附加包，找不到 manifest.json', packBadFile: '讀不出來：%s',
+      packDel: '刪除', packDelOk: '已從伺服器刪除：%s',
+      packConfirmDel: '從伺服器徹底刪掉「%s」？匯出包裡也不會再有它。',
+      packTooBig: '包太大了（合計超過 6MB），本機存不下，換個小一點的包',
+      packKindRes: '資源', packKindBeh: '行為', packKindMix: '資源+行為',
+      packCount: '個包', packVerShort: '版本', noPacksInExport: '這次沒有附加包',
+      packNote2: '這些包會一起壓進匯出 zip 的 behavior_packs / resource_packs，並在世界中預設啟用，跟著伺服端跑。'
     },
     en_US: {
       title: 'Servers', close: 'Close', back: 'Back', newSrv: 'New server',
@@ -172,6 +210,26 @@
       importedOk: 'Imported', pastedEmpty: 'Paste something first', zipFail: 'Could not build zip: ',
       savedTo: 'Saved to ', downloaded: 'Downloading: ',
       over: 'Create server · profiles stay on this device', tabHint: 'Remember to save'
+      ,
+      packs: 'Packs', fMinClient: 'Min client version', fMinClientPh: 'Pick one',
+      minClientHint: 'Clients older than this cannot join: they tend to crash on newer blocks and entities, or fail to render them',
+      minLocked: 'locked (no downgrade)', needMin: 'Pick a minimum client version first',
+      minLower: 'The minimum client version cannot go below %s; it can only be raised',
+      minRaisable: 'You can raise it; lowering is blocked so old clients cannot join and crash',
+      minFloor: 'Cannot go below the server tier %s (the bundled behaviour pack runs on it)',
+      forcePack: 'Force clients to install the resource pack', forcePackNote: 'Writes texturepack-required=true, so joining players download the server resource pack and cannot skip it.',
+      packImport: 'Import .mcpack / .mcaddon', packEmpty: 'No packs added to this server yet',
+      packRule: 'Rules: a UUID that does not clash is added; for the same UUID only the highest version is kept and the old pack is replaced; downgrades are refused.',
+      packOnly: '.mcpack (single) and .mcaddon (bundle) only; you can pick several at once',
+      packNew: 'Added: %s', packUp: 'Upgraded: %s %s -> %s (old pack replaced)',
+      packDown: '%s is already at %s; downgrading to %s is not allowed', packSame: '%s %s is already installed',
+      packBad: 'Not a pack: no manifest.json inside', packBadFile: 'Cannot read: %s',
+      packDel: 'Delete', packDelOk: 'Removed from the server: %s',
+      packConfirmDel: 'Delete %s from this server for good? It will not be in the export either.',
+      packTooBig: 'Too big (over 6MB in total); this device cannot store it, use a smaller pack',
+      packKindRes: 'Resource', packKindBeh: 'Behaviour', packKindMix: 'Resource + behaviour',
+      packCount: 'packs', packVerShort: 'version', noPacksInExport: 'no packs this time',
+      packNote2: 'These packs are packed into behavior_packs / resource_packs in the export zip and enabled in the world by default.'
     }
   };
   function lang() {
@@ -231,7 +289,8 @@
       gamemode: 'survival', difficulty: 'easy', online: true, cheats: false,
       whitelist: false, defaultPerm: 'member', level: 'Bedrock level', seed: '',
       viewDistance: 16, tickDistance: 4, players: [], world: defWorld(),
-      pack: true, srvVer: '126', at: Date.now(), up: Date.now()
+      pack: true, srvVer: '126', minClient: '', forcePacks: true, packs: [],
+      at: Date.now(), up: Date.now()
     };
   }
   var REG = { loaded: false, list: [], src: '', tried: false };
@@ -325,8 +384,54 @@
     '1210': { min: [1, 21, 0], srv: '1.11.0', ui: '1.2.0', label: '1.21.0' }
   };
 
+  /* 实际发布过的客户端版本（只列真版本，不给随便填的余地） */
+  /* Client versions that really shipped; nothing invented is on this list */
+  var CLIENT_VERS = ['1.21.0', '1.21.20', '1.21.30', '1.21.40', '1.21.50', '1.21.60', '1.21.70',
+    '1.21.80', '1.21.90', '1.21.100', '1.26.0', '1.26.20', '1.26.40', '1.26.71'];
+
+  function vnum(v) {
+    var a = String(v == null ? '' : v).trim().split('.');
+    var r = [0, 0, 0];
+    for (var i = 0; i < 3; i++) r[i] = parseInt(a[i], 10) || 0;
+    return r;
+  }
+  function vcmp(a, b) {
+    var x = (Array.isArray(a) ? a : vnum(a)), y = (Array.isArray(b) ? b : vnum(b));
+    for (var i = 0; i < 3; i++) {
+      var d = (x[i] || 0) - (y[i] || 0);
+      if (d) return d > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+  function vstr(v) { return (Array.isArray(v) ? v : vnum(v)).slice(0, 3).join('.'); }
+
+  /* 表里没有、但比最高的还新，按最高算；比最低的还老，按最低算 */
+  function knownMin(v) {
+    for (var i = 0; i < CLIENT_VERS.length; i++) if (vcmp(CLIENT_VERS[i], v) >= 0) return CLIENT_VERS[i];
+    return CLIENT_VERS[CLIENT_VERS.length - 1];
+  }
+
   /* ---------------- 生成文件 ---------------- */
   /* ---------------- generated files ---------------- */
+  function srvPacks(srv) { return (srv && Array.isArray(srv.packs)) ? srv.packs : []; }
+  function hasResPack(srv) {
+    return srvPacks(srv).some(function (p) { return p.kind === 'res' || p.kind === 'mix'; });
+  }
+  function hasBehPack(srv) {
+    return srvPacks(srv).some(function (p) { return p.kind === 'beh' || p.kind === 'mix'; });
+  }
+  /* 强制客户端装资源包：开关开着、且确实有资源包，才写 true */
+  /* Only force it when the switch is on and a resource pack is actually there */
+  function forceTexture(srv) {
+    return srv.forcePacks !== false && hasResPack(srv);
+  }
+  /* 世界行为包 manifest 的 min_engine_version：服务端档位与最低客户端版本取大 */
+  /* The world behaviour pack's min_engine_version: the larger of the server tier and the min client version */
+  function minEngine(srv) {
+    var base = (VER[srv.srvVer] || VER['126']).min;
+    var m = srv.minClient ? vnum(srv.minClient) : base;
+    return vcmp(m, base) > 0 ? m : base;
+  }
   function props(srv) {
     var w = srv.world || defWorld();
     return [
@@ -348,7 +453,7 @@
       'level-name=' + (srv.level || 'Bedrock level'),
       'level-seed=' + (srv.seed || ''),
       'default-player-permission-level=' + (srv.defaultPerm || 'member'),
-      'texturepack-required=false',
+      'texturepack-required=' + (forceTexture(srv) ? 'true' : 'false'),
       'content-log-file-enabled=false',
       'compression-threshold=1',
       'compression-algorithm=zlib',
@@ -493,7 +598,7 @@
       header: {
         name: 'MC工具箱 · 世界设置',
         description: '游戏内用 /scriptevent mct:settings 改世界设置（昼夜/天气/PVP/不掉落/坐标/生物/命令方块/火焰）',
-        uuid: uuid4(), version: [1, 0, 0], min_engine_version: v.min
+        uuid: uuid4(), version: [1, 0, 0], min_engine_version: minEngine(srv)
       },
       modules: [{ type: 'script', language: 'javascript', uuid: uuid4(), version: [1, 0, 0], entry: 'scripts/main.js' }],
       dependencies: [
@@ -514,7 +619,7 @@
     var v = VER[srv.srvVer] || VER['126'];
     var noX = (srv.players || []).filter(function (p) { return p.role === 'op' && !p.xuid; });
     var lines = [
-      'MC工具箱 1.3.0-beta11 · 服务器配置包',
+      'MC工具箱 1.3.0-beta12 · 服务器配置包',
       '服务器：' + srv.name + '　端口：' + srv.port + '　世界：' + (srv.level || 'Bedrock level'),
       '',
       '一、怎么用',
@@ -530,6 +635,7 @@
       'mct-op-levels.json     「几级 OP」的记录，服务端不读，工具箱导入时用它还原',
       'behavior_packs/mct_world_settings/   游戏内世界设置行为包',
       'worlds/' + (srv.level || 'Bedrock level') + '/world_behavior_packs.json   让上面那个包在世界里默认启用',
+      'mct-server-meta.json   这次导出的最低客户端版本、附加包清单（服务端不读，存档用）',
       '',
       '三、OP 名单',
       '服务端只认 operator / member / visitor 三档，「几级 OP」是工具箱里的记录，靠 mct-op-levels.json 和上面那个行为包体现（表单里能看到谁几级）。',
@@ -541,7 +647,11 @@
     });
     lines.push('', '四、行为包版本', '按服务端 ' + v.label + ' 生成：@minecraft/server ' + v.srv + '，@minecraft/server-ui ' + v.ui + '，min_engine_version ' + JSON.stringify(v.min) + '。');
     lines.push('开服日志如果报「找不到模块版本 / module version」，回工具箱把「服务端版本」换一档重新导出就行。');
-    lines.push('', '五、在游戏里加入');
+    lines.push('', '五、最低客户端版本');
+    lines.push('这次填的是 ' + (srv.minClient || '未填') + '。低于这个版本的客户端进不来：老版本碰到新方块、新实体容易崩，或者画面根本渲染不出来。');
+    lines.push('落地方式：世界行为包的 manifest 里 min_engine_version 已经写成 ' + JSON.stringify(minEngine(srv)) + '，引擎版本不够的客户端加载不了这个包，等于被挡在门外。');
+    lines.push('规则：只能往上调，不能往下调（防降级），可选值只有游戏真出过的版本。');
+    lines.push('', '六、在游戏里加入');
     var ad = addrOf(srv);
     if (ad) {
       lines.push('地址：' + ad);
@@ -552,8 +662,146 @@
     } else {
       lines.push('这次没填服务器地址，所以没生成 external_servers.txt。回工具箱「基础」里填上公网 IP 或域名再导出，就会带上地址和一键加入用的列表文件。');
     }
-    lines.push('', '六、改设置', '世界设置也可以直接在游戏里改：/scriptevent mct:settings（需要 OP）。改完立刻生效，并且存在世界数据里，重启不掉。');
+    lines.push('', '七、改设置', '世界设置也可以直接在游戏里改：/scriptevent mct:settings（需要 OP）。改完立刻生效，并且存在世界数据里，重启不掉。');
+    var pk = srvPacks(srv);
+    if (pk.length) {
+      lines.push('', '八、附加包');
+      lines.push('这次带了 ' + pk.length + ' 个包，已经铺进 behavior_packs / resource_packs，并在世界的启用清单里登记，开服就生效：');
+      pk.forEach(function (x) {
+        lines.push('  - ' + x.name + '（' + (x.kind === 'res' ? '资源' : (x.kind === 'mix' ? '资源+行为' : '行为')) + ' v' + vstr(x.version) + '，UUID ' + x.uuid + '）');
+      });
+      if (hasResPack(srv)) {
+        lines.push('强制客户端安装资源包：' + (forceTexture(srv) ? '开着' : '关着') +
+          (forceTexture(srv) ? '（server.properties 里 texturepack-required=true，玩家进服先下资源包，不装进不来）' : '（玩家可以不下）'));
+      }
+      lines.push('规则：同一个 UUID 只留版本最高的那个，装高版本会把旧包删掉覆盖；不允许装低版本。');
+    }
     return lines.join('\n') + '\n';
+  }
+
+  /* ---------------- 附加包：读文件 / 查 UUID / 升级 ---------------- */
+  /* ---------------- packs: read a file, match UUIDs, upgrade ---------------- */
+  var PACK_TOTAL = 6 * 1024 * 1024;   /* base64 合计上限，超了本机存不下 */
+
+  function packFolder(p) { return slug(p.name || 'pack').replace(/\s+/g, '_') + '-' + String(p.uuid || '').slice(0, 8); }
+  function packDir(p) { return (p.kind === 'res') ? 'resource_packs/' : 'behavior_packs/'; }
+  function packB64(p) {
+    return (p.files || []).reduce(function (n, f) { return n + String(f.b || '').length; }, 0);
+  }
+  function packTotal(srv) { return srvPacks(srv).reduce(function (n, p) { return n + packB64(p); }, 0); }
+  function kindLabel(k) { return t(k === 'res' ? 'packKindRes' : (k === 'mix' ? 'packKindMix' : 'packKindBeh')); }
+  function pickKind(mods) {
+    var res = false, beh = false;
+    (mods || []).forEach(function (m) {
+      var ty = String((m && m.type) || '').toLowerCase();
+      if (ty === 'resources') res = true;
+      else if (ty === 'data' || ty === 'script') beh = true;
+    });
+    return (res && beh) ? 'mix' : (res ? 'res' : 'beh');
+  }
+
+  /* 一个 .mcpack / .mcaddon 里可能有好几个包，全部读出来 */
+  /* One .mcpack / .mcaddon can hold several packs; read them all */
+  function readPackZip(buf) {
+    return new Promise(function (res, rej) {
+      if (!window.JSZip) { rej(new Error('zip engine missing')); return; }
+      window.JSZip.loadAsync(buf).then(function (z) {
+        var names = Object.keys(z.files);
+        var roots = [];
+        names.forEach(function (n) {
+          if (z.files[n].dir) return;
+          if (!/(^|\/)manifest\.json$/i.test(n)) return;
+          roots.push(n.slice(0, n.length - 'manifest.json'.length));
+        });
+        /* 只留最外层：subpacks 里的 manifest 不算独立包 */
+        roots = roots.filter(function (r) {
+          return !roots.some(function (o) { return o !== r && o.indexOf(r) === 0; });
+        });
+        if (!roots.length) { rej(new Error('no-manifest')); return; }
+        var jobs = roots.map(function (root) {
+          return z.file(root + 'manifest.json').async('string').then(function (txt) {
+            var man = JSON.parse(txt);
+            var head = man.header || {};
+            var uuid = String(head.uuid || '').toLowerCase();
+            if (!uuid) throw new Error('no-uuid');
+            var ver = Array.isArray(head.version) ? head.version.slice(0, 3).map(function (x) { return parseInt(x, 10) || 0; }) : [1, 0, 0];
+            var list = names.filter(function (n) {
+              if (z.files[n].dir) return false;
+              if (n.indexOf(root) !== 0) return false;
+              if (/(^|\/)subpacks\//i.test(n.slice(root.length))) return false;
+              return true;
+            });
+            var files = [];
+            return list.reduce(function (chain, n) {
+              return chain.then(function () {
+                return z.files[n].async('uint8array').then(function (u8) {
+                  files.push({ p: n.slice(root.length), b: bytesToB64(u8) });
+                });
+              });
+            }, Promise.resolve()).then(function () {
+              return {
+                uuid: uuid, version: ver,
+                name: String(head.name || 'pack'), desc: String(head.description || ''),
+                kind: pickKind(man.modules), files: files
+              };
+            });
+          });
+        });
+        Promise.all(jobs).then(res, rej);
+      }, rej);
+    });
+  }
+
+  /* 加一个包：UUID 不冲突直接加；同 UUID 高版本替换低的；低版本一律拒绝 */
+  /* Add one pack: new UUID is added, a higher version replaces the old one, downgrades are refused */
+  function applyPack(srv, pack) {
+    srv.packs = srv.packs || [];
+    var at = -1;
+    srv.packs.forEach(function (x, i) { if (String(x.uuid).toLowerCase() === pack.uuid) at = i; });
+    if (at < 0) { srv.packs.push(pack); return { ok: true, why: 'new' }; }
+    var old = srv.packs[at];
+    var c = vcmp(pack.version, old.version);
+    if (c < 0) return { ok: false, why: 'down', old: old };
+    if (c === 0) return { ok: false, why: 'same', old: old };
+    srv.packs[at] = pack;
+    return { ok: true, why: 'up', old: old };
+  }
+
+  function importPackFiles(fileList) {
+    if (!draft) return;
+    var arr = Array.prototype.slice.call(fileList || []);
+    if (!arr.length) return;
+    var i = 0, msgs = [], bad = false;
+    function flush() {
+      paintTab();
+      if (msgs.length) toast(msgs.join('；'), bad);
+    }
+    function step() {
+      if (i >= arr.length) { flush(); return; }
+      var f = arr[i++];
+      var reader = new FileReader();
+      reader.onload = function () {
+        readPackZip(reader.result).then(function (packs) {
+          packs.forEach(function (pk) {
+            if (packTotal(draft) + packB64(pk) > PACK_TOTAL) { toast(t('packTooBig'), true); return; }
+            var r = applyPack(draft, pk);
+            if (r.ok && r.why === 'new') msgs.push(t('packNew').replace('%s', pk.name + ' v' + vstr(pk.version)));
+            else if (r.ok && r.why === 'up') msgs.push(t('packUp').replace('%s', pk.name).replace('%s', 'v' + vstr(r.old.version)).replace('%s', 'v' + vstr(pk.version)));
+            else if (r.why === 'down') { bad = true; msgs.push(t('packDown').replace('%s', r.old.name).replace('%s', 'v' + vstr(r.old.version)).replace('%s', 'v' + vstr(pk.version))); }
+            else if (r.why === 'same') { bad = true; msgs.push(t('packSame').replace('%s', pk.name).replace('%s', 'v' + vstr(pk.version))); }
+          });
+          step();
+        }).catch(function (e) {
+          var m = String((e && e.message) || e);
+          bad = true;
+          msgs.push(m === 'no-manifest' ? t('packBad') : t('packBadFile').replace('%s', m));
+          step();
+        });
+      };
+      reader.onerror = function () { bad = true; msgs.push(t('packBadFile').replace('%s', f.name)); step(); };
+      reader.readAsArrayBuffer(f);
+    }
+    step();
   }
 
   function bundle(srv) {
@@ -565,17 +813,37 @@
     files.push({ path: '安装说明.txt', data: readme(srv) });
     var ad = addrOf(srv);
     if (ad) files.push({ path: 'external_servers.txt', data: srv.name + '|' + ad + '\n' });
+    var wdir = 'worlds/' + (srv.level || 'Bedrock level') + '/';
+    var beh = [], res = [];
     if (srv.pack) {
       var man = packManifest(srv);
       var id = JSON.parse(man).header.uuid;
       files.push({ path: 'behavior_packs/mct_world_settings/manifest.json', data: man });
       files.push({ path: 'behavior_packs/mct_world_settings/scripts/main.js', data: packScript(srv) });
       files.push({ path: 'behavior_packs/mct_world_settings/pack_icon.png', data: b64ToBytes(PACK_ICON) });
-      files.push({
-        path: 'worlds/' + (srv.level || 'Bedrock level') + '/world_behavior_packs.json',
-        data: JSON.stringify([{ pack_id: id, version: [1, 0, 0] }], null, 2) + '\n'
-      });
+      beh.push({ pack_id: id, version: [1, 0, 0] });
     }
+    /* 自己导入的包：原样铺进 behavior_packs / resource_packs，并在世界里默认启用 */
+    /* Imported packs go into behavior_packs / resource_packs untouched and are enabled in the world */
+    srvPacks(srv).forEach(function (p) {
+      var folder = packDir(p) + packFolder(p) + '/';
+      (p.files || []).forEach(function (f) {
+        files.push({ path: folder + String(f.p).replace(/^\/+/, ''), data: b64ToBytes(f.b) });
+      });
+      var ent = { pack_id: p.uuid, version: p.version };
+      if (p.kind === 'beh' || p.kind === 'mix') beh.push(ent);
+      if (p.kind === 'res' || p.kind === 'mix') res.push(ent);
+    });
+    if (beh.length) files.push({ path: wdir + 'world_behavior_packs.json', data: JSON.stringify(beh, null, 2) + '\n' });
+    if (res.length) files.push({ path: wdir + 'world_resource_packs.json', data: JSON.stringify(res, null, 2) + '\n' });
+    files.push({
+      path: 'mct-server-meta.json', data: JSON.stringify({
+        schemaVersion: 1, name: srv.name, minClient: srv.minClient || '', forcePacks: forceTexture(srv),
+        packs: srvPacks(srv).map(function (p) {
+          return { uuid: p.uuid, version: p.version, kind: p.kind, name: p.name };
+        })
+      }, null, 2) + '\n'
+    });
     return files;
   }
 
@@ -734,6 +1002,7 @@
     '<div class="sbody wide" id="sbody"></div>' +
     '<div class="acts" id="sacts" style="display:none"></div>' +
     '<div class="toast" id="stoast"></div>' +
+    '<input type="file" id="packFile" accept=".mcpack,.mcaddon,application/zip" multiple style="display:none">' +
     '</div>';
 
   var $r = function (id) { return root.getElementById(id); };
@@ -770,7 +1039,9 @@
           '<h3>' + esc(s.name) + '</h3>' +
           '<div class="meta">' + (s.host ? esc(addrOf(s)) : esc(s.port) + ' ' + esc(t('portUnit'))) + ' · ' + esc(t(s.gamemode)) + ' · ' + esc(t(s.difficulty)) +
           ' · ' + (s.players || []).length + ' 玩家 / ' + opN + '\u00a0' + esc(t('statOp')) +
-          (s.pack ? ' · 世界设置包' : '') + '</div>' +
+          (s.pack ? ' · 世界设置包' : '') +
+          (s.minClient ? ' · 最低 ' + esc(s.minClient) + '+' : '') +
+          (srvPacks(s).length ? ' · ' + srvPacks(s).length + ' ' + esc(t('packCount')) : '') + '</div>' +
           '<div class="row">' +
           '<button class="btn" data-act="edit" type="button">' + esc(t('edit')) + '</button>' +
           '<button class="btn ok" data-act="export" type="button">' + esc(t('exportShort')) + '</button>' +
@@ -808,12 +1079,13 @@
     if (!draft) return;
     var s = draft;
     var tabs = '<div class="tabs">' +
-      ['basic', 'players', 'world'].map(function (k) {
+      ['basic', 'players', 'world', 'packs'].map(function (k) {
         return '<button data-tab="' + k + '" type="button" class="' + (tab === k ? 'on' : '') + '">' + esc(t(k)) + '</button>';
       }).join('') + '</div>';
     var h = tabs;
     if (tab === 'basic') h += panelBasic(s);
     else if (tab === 'players') h += panelPlayers(s);
+    else if (tab === 'packs') h += panelPacks(s);
     else h += panelWorld(s);
     body.innerHTML = h;
     body.scrollTop = 0;
@@ -837,11 +1109,33 @@
   }
   function sw(f, on) { return '<div class="sw' + (on ? ' on' : '') + '" data-sw="' + f + '" role="switch"></div>'; }
 
+  /* 最低版本的下限：已保存的值与服务端档位取大，两个都不能破 */
+  /* Floor for the min client version: the larger of the saved value and the server tier */
+  function minClientFloor(s) {
+    var floor = (byId(s.id) || {}).minClient || '';
+    var tier = vstr((VER[s.srvVer] || VER['126']).min);
+    if (vcmp(tier, floor) > 0) floor = tier;
+    return floor;
+  }
+
+  function minClientSelect(s) {
+    var locked = minClientFloor(s);
+    var html = '';
+    if (!s.minClient) html += '<option value="" selected>' + esc(t('fMinClientPh')) + '</option>';
+    CLIENT_VERS.forEach(function (v) {
+      var dis = locked && vcmp(v, locked) < 0;
+      html += '<option value="' + esc(v) + '"' + (String(s.minClient) === v ? ' selected' : '') + (dis ? ' disabled' : '') + '>' +
+        esc(v + (dis ? ' · ' + t('minLocked') : '')) + '</option>';
+    });
+    return '<select data-f="minClient">' + html + '</select>';
+  }
+
   function panelBasic(s) {
     return '<div class="card">' +
       row(t('fName'), input('name', s.name)) +
       rowCol(t('fHost'), input('host', s.host || ''), t('fHostPh')) +
       row(t('fPort'), input('port', s.port, 'number'), '1024–65535') +
+      rowCol(t('fMinClient'), minClientSelect(s), t('minClientHint') + (minClientFloor(s) ? '；' + t('minFloor').replace('%s', minClientFloor(s)) : '')) +
       row(t('fMax'), input('maxPlayers', s.maxPlayers, 'number'), '1–100') +
       row(t('fMode'), select('gamemode', s.gamemode, [['survival', t('survival')], ['creative', t('creative')], ['adventure', t('adventure')]])) +
       row(t('fDiff'), select('difficulty', s.difficulty, [['peaceful', t('peaceful')], ['easy', t('easy')], ['normal', t('normal')], ['hard', t('hard')]])) +
@@ -915,6 +1209,25 @@
     return h;
   }
 
+  function panelPacks(s) {
+    var ps = srvPacks(s);
+    var h = '<div class="card">' +
+      row(t('forcePack'), sw('forcePacks', s.forcePacks !== false)) +
+      '<p class="note">' + esc(t('forcePackNote')) + '</p></div>';
+    h += '<div class="card">' +
+      '<div class="row"><button class="btn pri" data-act="packPick" type="button" style="width:100%">+ ' + esc(t('packImport')) + '</button></div>' +
+      '<p class="note" style="margin-top:8px">' + esc(t('packOnly')) + '</p>';
+    if (!ps.length) h += '<p class="note">' + esc(t('packEmpty')) + '</p>';
+    ps.forEach(function (p, i) {
+      h += '<div class="prow" data-pk="' + i + '">' +
+        '<div class="who">' + esc(p.name) +
+        '<i>' + esc(kindLabel(p.kind)) + ' · v' + esc(vstr(p.version)) + ' · ' + Math.max(1, Math.round(packB64(p) / 1024)) + ' KB</i></div>' +
+        '<button class="x" data-packdel="' + i + '" type="button">\u00d7</button></div>';
+    });
+    h += '</div><p class="note">' + esc(t('packRule')) + '<br>' + esc(t('packNote2')) + '</p>';
+    return h;
+  }
+
   /* ---------------- 事件 ---------------- */
   /* ---------------- wiring ---------------- */
   function bindCommon() {
@@ -931,7 +1244,19 @@
       var tabBtn = el.closest ? el.closest('[data-tab]') : null;
       if (tabBtn) { tab = tabBtn.getAttribute('data-tab'); paintTab(); return; }
       var act = el.closest ? el.closest('[data-act]') : null;
-      if (act) doAct(act.getAttribute('data-act'), act); return;
+      if (act) { doAct(act.getAttribute('data-act'), act); return; }
+      var pdel = el.closest ? el.closest('[data-packdel]') : null;
+      if (pdel) {
+        if (!draft) return;
+        var pi = parseInt(pdel.getAttribute('data-packdel'), 10);
+        var pk = (draft.packs || [])[pi];
+        if (!pk) return;
+        if (!confirm(t('packConfirmDel').replace('%s', pk.name))) return;
+        draft.packs.splice(pi, 1);
+        paintTab();
+        toast(t('packDelOk').replace('%s', pk.name));
+        return;
+      }
       var del = el.closest ? el.closest('[data-pdel]') : null;
       if (del) {
         if (!draft) return;
@@ -1012,6 +1337,7 @@
     if (act === 'saveExport') { saveDraft(true); return; }
     if (act === 'import') { importDialog(); return; }
     if (act === 'addP') { addPlayer(); return; }
+    if (act === 'packPick') { var inp = $r('packFile'); if (inp) inp.click(); return; }
     if (act === 'newSrv' || act === 'new') { createNew(); return; }
   }
 
@@ -1043,6 +1369,9 @@
     if (!(port >= 1024 && port <= 65535)) { toast(t('badPort'), true); return; }
     var mx = parseInt(draft.maxPlayers, 10);
     if (!(mx >= 1 && mx <= 100)) { toast(t('badMax'), true); return; }
+    if (!draft.minClient) { toast(t('needMin'), true); return; }
+    var floor = minClientFloor(draft);
+    if (floor && vcmp(draft.minClient, floor) < 0) { toast(t('minLower').replace('%s', floor), true); return; }
     var who = nameTaken(draft.name, draft.id);
     if (who) { toast(t('nameTaken').replace('%s', String(draft.name).trim()), true); return; }
     var reg = regFind(draft.name, true);
@@ -1202,6 +1531,15 @@
     var n = e.target.closest ? e.target.closest('#snew') : null;
     if (n) createNew();
   });
+  (function bindPackInput() {
+    var inp = $r('packFile');
+    if (!inp) return;
+    inp.addEventListener('change', function () {
+      var fs = inp.files;
+      importPackFiles(fs);
+      inp.value = '';
+    });
+  })();
   bindCommon();
   window.addEventListener('keydown', function (e) {
     if (openFlag && e.key === 'Escape') { e.preventDefault(); close(); }
@@ -1246,7 +1584,37 @@
     version: VERSION,
     open: open,
     close: close,
-    list: function () { loadDB(); return DB.list.map(function (s) { return { id: s.id, name: s.name, port: s.port, players: (s.players || []).length }; }); },
+    list: function () {
+      loadDB();
+      return DB.list.map(function (s) {
+        return {
+          id: s.id, name: s.name, port: s.port, players: (s.players || []).length,
+          minClient: s.minClient || '', packs: srvPacks(s).length
+        };
+      });
+    },
+    packs: function (id) {
+      var s = byId(id) || DB.list[0];
+      return s ? srvPacks(s).map(function (p) { return { uuid: p.uuid, version: p.version, kind: p.kind, name: p.name }; }) : [];
+    },
+    addPack: function (id, file) {
+      var s = byId(id) || DB.list[0];
+      if (!s) return Promise.reject(new Error('no server'));
+      return new Promise(function (res, rej) {
+        var rd = new FileReader();
+        rd.onload = function () {
+          readPackZip(rd.result).then(function (packs) {
+            var out = packs.map(function (pk) { return applyPack(s, pk); });
+            saveDB();
+            res(out);
+          }, rej);
+        };
+        rd.onerror = rej;
+        rd.readAsArrayBuffer(file);
+      });
+    },
+    forceTexture: function (id) { var s = byId(id) || DB.list[0]; return s ? forceTexture(s) : false; },
+    minEngine: function (id) { var s = byId(id) || DB.list[0]; return s ? minEngine(s) : null; },
     create: function (patch) {
       loadDB();
       var s = defSrv();
