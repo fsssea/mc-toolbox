@@ -1,6 +1,6 @@
 /* ===================================================================
- * server-panel.js —— 服务器档案 / 权限 / 世界设置（1.3.0-beta13）
- * server-panel.js -- server profiles, permissions and world settings (1.3.0-beta13)
+ * server-panel.js —— 服务器档案 / 权限 / 世界设置（1.3.0-beta14）
+ * server-panel.js -- server profiles, permissions and world settings (1.3.0-beta14)
  * -------------------------------------------------------------------
  * 干什么：
  *   在内测版里加一个「服务器」入口。建一份服务器档案（名称、端口、模式、
@@ -52,6 +52,7 @@
       title: '服务器', close: '关闭', back: '返回', newSrv: '新建服务器',
       empty: '还没有服务器档案',
       emptyHint: '填个名字和端口就能建一份。玩家的 OP 等级、白名单、世界设置都在这儿改，改完一键导出 zip，解压丢进服务端目录就能开服。',
+      simBtn: '体检',
       edit: '编辑', export: '导出 zip', dup: '复制', del: '删除',
       save: '保存', saveExport: '保存并导出', import: '导入',
       basic: '基础', players: '玩家权限', world: '世界设置',
@@ -112,6 +113,7 @@
       title: '伺服器', close: '關閉', back: '返回', newSrv: '新建伺服器',
       empty: '還沒有伺服器檔案',
       emptyHint: '填個名字和連接埠就能建一份。玩家的 OP 等級、白名單、世界設定都在這裡改，改完一鍵匯出 zip，解壓丟進伺服端目錄就能開服。',
+      simBtn: '健檢',
       edit: '編輯', export: '匯出 zip', dup: '複製', del: '刪除',
       save: '儲存', saveExport: '儲存並匯出', import: '匯入',
       basic: '基礎', players: '玩家權限', world: '世界設定',
@@ -173,6 +175,7 @@
       title: 'Servers', close: 'Close', back: 'Back', newSrv: 'New server',
       empty: 'No server profiles yet',
       emptyHint: 'A name and a port are enough. OP tiers, the allowlist and world settings all live here; export a zip and unpack it into the server folder.',
+      simBtn: 'Check',
       edit: 'Edit', export: 'Export zip', dup: 'Duplicate', del: 'Delete',
       save: 'Save', saveExport: 'Save & export', import: 'Import',
       basic: 'Basics', players: 'Players', world: 'World',
@@ -619,7 +622,7 @@
     var v = VER[srv.srvVer] || VER['126'];
     var noX = (srv.players || []).filter(function (p) { return p.role === 'op' && !p.xuid; });
     var lines = [
-      'MC工具箱 1.3.0-beta13 · 服务器配置包',
+      'MC工具箱 1.3.0-beta14 · 服务器配置包',
       '服务器：' + srv.name + '　端口：' + srv.port + '　世界：' + (srv.level || 'Bedrock level'),
       '',
       '一、怎么用',
@@ -1046,6 +1049,7 @@
           '<button class="btn" data-act="edit" type="button">' + esc(t('edit')) + '</button>' +
           '<button class="btn ok" data-act="export" type="button">' + esc(t('exportShort')) + '</button>' +
           '<button class="btn" data-act="addr" type="button"' + (s.host ? '' : ' disabled') + '>' + esc(t('addrShort')) + '</button>' +
+          '<button class="btn" data-act="sim" type="button">' + esc(t('simBtn')) + '</button>' +
           '<button class="btn" data-act="reg" type="button">' + esc(t('reg')) + '</button>' +
           '<button class="btn" data-act="dup" type="button">' + esc(t('dup')) + '</button>' +
           '<button class="btn dan" data-act="del" type="button">' + esc(t('del')) + '</button>' +
@@ -1332,6 +1336,11 @@
       copyText(a1).then(function () { toast(t('copied') + a1); }, function () { toast(a1); });
       return;
     }
+    if (act === 'sim' && card) {
+      if (window.MCTBdsSim && window.MCTBdsSim.open) window.MCTBdsSim.open(card.getAttribute('data-id'));
+      else toast('BDS 模拟器没加载', true);
+      return;
+    }
     if (act === 'reg' && card) { regRequest(card.getAttribute('data-id')); return; }
     if (act === 'save') { saveDraft(false); return; }
     if (act === 'saveExport') { saveDraft(true); return; }
@@ -1592,6 +1601,21 @@
           minClient: s.minClient || '', packs: srvPacks(s).length
         };
       });
+    },
+    detail: function (id) {
+      var s = byId(id);
+      if (!s) return null;
+      var c = JSON.parse(JSON.stringify(s));
+      c.players = (s.players || []).map(function (p) {
+        return { name: p.name, xuid: p.xuid, role: p.role, allow: p.allow };
+      });
+      c.packs = srvPacks(s).map(function (p) {
+        return {
+          uuid: p.uuid, version: p.version, kind: p.kind, name: p.name,
+          files: (p.files || []).map(function (f) { return { p: f.p, size: String(f.b || '').length }; })
+        };
+      });
+      return c;
     },
     packs: function (id) {
       var s = byId(id) || DB.list[0];
