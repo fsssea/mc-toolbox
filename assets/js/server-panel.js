@@ -1,6 +1,6 @@
 /* ===================================================================
- * server-panel.js —— 服务器档案 / 权限 / 世界设置（1.3.0-beta12）
- * server-panel.js -- server profiles, permissions and world settings (1.3.0-beta12)
+ * server-panel.js —— 服务器档案 / 权限 / 世界设置（1.3.0-beta13）
+ * server-panel.js -- server profiles, permissions and world settings (1.3.0-beta13)
  * -------------------------------------------------------------------
  * 干什么：
  *   在内测版里加一个「服务器」入口。建一份服务器档案（名称、端口、模式、
@@ -619,7 +619,7 @@
     var v = VER[srv.srvVer] || VER['126'];
     var noX = (srv.players || []).filter(function (p) { return p.role === 'op' && !p.xuid; });
     var lines = [
-      'MC工具箱 1.3.0-beta12 · 服务器配置包',
+      'MC工具箱 1.3.0-beta13 · 服务器配置包',
       '服务器：' + srv.name + '　端口：' + srv.port + '　世界：' + (srv.level || 'Bedrock level'),
       '',
       '一、怎么用',
