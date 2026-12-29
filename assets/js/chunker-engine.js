@@ -57,7 +57,7 @@
   /* ---------------- 文案 ---------------- */
   var L = {
     zh_CN: {
-      title: '存档互转', tag: 'chunker', close: '关闭',
+      title: '存档互转 · Chunker', tag: 'chunker', close: '关闭',
       intro: '基岩版 ⇄ Java 版完整地形转换（方块、方块实体；实体和玩家背包不迁移）。引擎不再随包发布，第一次用要联网下载一次。',
       secEngine: '转换引擎',
       stateReady: '已就绪：转换可以离线跑了',
@@ -95,7 +95,7 @@
       okDl: '引擎下载完成，可以开始转换了。'
     },
     zh_TW: {
-      title: '存檔互轉', tag: 'chunker', close: '關閉',
+      title: '存檔互轉 · Chunker', tag: 'chunker', close: '關閉',
       intro: '基岩版 ⇄ Java 版完整地形轉換（方塊、方塊實體；實體和玩家背包不遷移）。引擎不再隨包發布，第一次用要連網下載一次。',
       secEngine: '轉換引擎',
       stateReady: '已就緒：轉換可以離線跑了',
@@ -133,7 +133,7 @@
       okDl: '引擎下載完成，可以開始轉換了。'
     },
     en_US: {
-      title: 'World converter', tag: 'chunker', close: 'Close',
+      title: 'World converter · Chunker', tag: 'chunker', close: 'Close',
       intro: 'Full terrain conversion Bedrock ⇄ Java (blocks and block entities; entities and inventories are not migrated). The engine is no longer bundled; the first use downloads it once.',
       secEngine: 'Converter engine',
       stateReady: 'Ready: conversion works offline now',

@@ -11792,6 +11792,7 @@ public final class ModBlocks {
     <div class="skbar">
       <button id="cvB2J" class="primary">\u57FA\u5CA9\u7248 \u2192 Java</button>
       <button id="cvJ2B" class="primary">Java \u2192 \u57FA\u5CA9\u7248</button>
+      <button id="cvFull" class="ghost">Chunker \u5B8C\u6574\u8F6C\u6362\uFF08\u9700\u4E0B\u8F7D\u5F15\u64CE\uFF09</button>
       <button id="cvClose" class="ghost">\u5173\u95ED</button>
     </div>
     <p class="muted">\u57FA\u5CA9\u7248\uFF1A.mcworld / .mctemplate\uFF1BJava\uFF1A.zip</p>
@@ -11802,6 +11803,10 @@ public final class ModBlocks {
     (n && ((n.style.maxWidth = "700px"), (n.style.width = "96vw")),
       (_t("cvClose").onclick = () => {
         (n && ((n.style.maxWidth = ""), (n.style.width = "")), (_t("modal").style.display = "none"));
+      }),
+      (_t("cvFull").onclick = () => {
+        (n && ((n.style.maxWidth = ""), (n.style.width = "")), (_t("modal").style.display = "none"),
+          window.MCTChunker && window.MCTChunker.open());
       }));
     let t = (o) => {
         let s = _t("cvLog");

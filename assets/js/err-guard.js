@@ -166,7 +166,7 @@
       },
       E19: {
         t: '手机空间不够放引擎',
-        w: '引擎要占大约 {size}，现在写不进去了。',
+        w: '引擎解压后要占接近 100 MB，刚才写不进去了。',
         y: '转换引擎解压后接近 100 MB，加上存档临时文件，空间紧的时候会中途失败。',
         s: ['清一点空间（相册、别的应用缓存）再来。',
           '用完之后点「删除引擎」能把这 100 MB 立刻收回来。',
@@ -206,7 +206,7 @@
       E16: { t: '碰到一個沒預料到的錯誤', w: '{detail}', y: '不在已知清單裡，可能是新情況。', s: ['點「重試」看是否偶發。', '還重現就複製診斷資訊給我。'] },
       E17: { t: '轉換引擎沒下載下來', w: '存檔互轉要用的引擎下載失敗：{detail}', y: '這個版本不再把引擎打進安裝包，第一次用要連網拿一次。', s: ['換個網路再點「下載引擎」。', '還不行就換來源再試。', '不影響的話先「先不管」。'] },
       E18: { t: '引擎檔案校驗沒通過', w: '下下來的引擎和官方記錄對不上：{detail}', y: '多半是下載被中間環節改壞，或伺服器給了半截檔案。', s: ['點「重試」重新下載。', '還不過就換來源。'] },
-      E19: { t: '手機空間不夠放引擎', w: '引擎要佔大約 {size}，現在寫不進去了。', y: '引擎解壓後接近 100 MB，空間緊會中途失敗。', s: ['清一點空間再來。', '用完點「刪除引擎」可立刻收回空間。'] },
+      E19: { t: '手機空間不夠放引擎', w: '引擎解壓後要佔接近 100 MB，剛才寫不進去了。', y: '引擎解壓後接近 100 MB，空間緊會中途失敗。', s: ['清一點空間再來。', '用完點「刪除引擎」可立刻收回空間。'] },
       diagHead: 'MC工具箱診斷資訊', diagVer: '版本', diagUA: '系統', diagURL: '頁面', diagLang: '語言',
       diagStore: '本機儲存', diagSW: '離線快取', diagMiss: '缺失檔案', diagHist: '最近的錯誤'
     },
@@ -234,7 +234,7 @@
       E16: { t: 'An unexpected error occurred', w: '{detail}', y: 'Not in the known list; possibly new.', s: ['Retry to see whether it is transient.', 'If it repeats, copy diagnostics and send it over.'] },
       E17: { t: 'The converter engine did not download', w: 'Downloading the engine for world conversion failed: {detail}', y: 'This build no longer bundles the engine, so the first use needs one download.', s: ['Switch network and tap “Download engine” again.', 'If it keeps failing, switch source.', 'Otherwise choose “Not now”.'] },
       E18: { t: 'Engine file failed verification', w: 'The downloaded engine does not match the published checksum: {detail}', y: 'Usually a proxy or accelerator corrupted the file, or the server sent a partial one.', s: ['Tap retry; the broken file is deleted first.', 'Try another source.'] },
-      E19: { t: 'Not enough space for the engine', w: 'The engine needs about {size} and the write failed.', y: 'Unpacked the engine is nearly 100 MB, and worlds need temp space too.', s: ['Free some space and retry.', 'Use “Delete engine” afterwards to get it back.'] },
+      E19: { t: 'Not enough space for the engine', w: 'The unpacked engine takes nearly 100 MB and the write failed.', y: 'Unpacked the engine is nearly 100 MB, and worlds need temp space too.', s: ['Free some space and retry.', 'Use “Delete engine” afterwards to get it back.'] },
       diagHead: 'MC Toolbox diagnostics', diagVer: 'Version', diagUA: 'System', diagURL: 'Page', diagLang: 'Language',
       diagStore: 'Local storage', diagSW: 'Offline cache', diagMiss: 'Missing files', diagHist: 'Recent errors'
     }
