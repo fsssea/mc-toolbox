@@ -1,6 +1,6 @@
 /* ===================================================================
- * server-panel.js —— 服务器档案 / 权限 / 世界设置（1.3.0-beta14）
- * server-panel.js -- server profiles, permissions and world settings (1.3.0-beta14)
+ * server-panel.js —— 服务器档案 / 权限 / 世界设置（1.3.0-beta15）
+ * server-panel.js -- server profiles, permissions and world settings (1.3.0-beta15)
  * -------------------------------------------------------------------
  * 干什么：
  *   在内测版里加一个「服务器」入口。建一份服务器档案（名称、端口、模式、
@@ -248,10 +248,19 @@
   /* ---------------- data ---------------- */
   var DB = { v: 1, list: [] };
   function loadDB() {
+    var raw = null;
     try {
-      var o = JSON.parse(localStorage.getItem(KEY) || '{}');
+      raw = localStorage.getItem(KEY);
+      var o = JSON.parse(raw || '{}');
       if (o && o.v === 1 && Array.isArray(o.list)) { DB = o; return; }
-    } catch (e) { }
+      if (raw && raw !== '{}') throw new Error('shape');
+    } catch (e) {
+      /* 数据坏了：先原样备份一份，再提示，绝不静默清空后覆盖 */
+      if (raw) {
+        try { localStorage.setItem(KEY + '.broken.' + Date.now(), raw); } catch (e3) { }
+        try { if (window.MCTErr) window.MCTErr.show('E05', { detail: 'server-db 解析失败，已备份原始内容' }); } catch (e2) { }
+      }
+    }
     DB = { v: 1, list: [] };
   }
   function normName(n) {
@@ -281,7 +290,13 @@
     return n;
   }
 
-  function saveDB() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { } }
+  function saveDB() {
+    try { localStorage.setItem(KEY, JSON.stringify(DB)); }
+    catch (e) {
+      /* 配额满了以前是静默丢包，现在明确告诉人：存不进去了、怎么办 */
+      try { if (window.MCTErr) window.MCTErr.storage(e); } catch (e2) { }
+    }
+  }
   function uid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function defWorld() {
     return { dayCycle: true, weather: true, pvp: true, keepInv: false, coords: false, mobs: true, cmdBlocks: false, fire: true };
@@ -622,7 +637,7 @@
     var v = VER[srv.srvVer] || VER['126'];
     var noX = (srv.players || []).filter(function (p) { return p.role === 'op' && !p.xuid; });
     var lines = [
-      'MC工具箱 1.3.0-beta14 · 服务器配置包',
+      'MC工具箱 1.3.0-beta15 · 服务器配置包',
       '服务器：' + srv.name + '　端口：' + srv.port + '　世界：' + (srv.level || 'Bedrock level'),
       '',
       '一、怎么用',
@@ -786,7 +801,11 @@
       reader.onload = function () {
         readPackZip(reader.result).then(function (packs) {
           packs.forEach(function (pk) {
-            if (packTotal(draft) + packB64(pk) > PACK_TOTAL) { toast(t('packTooBig'), true); return; }
+            if (packTotal(draft) + packB64(pk) > PACK_TOTAL) {
+              toast(t('packTooBig'), true);
+              try { if (window.MCTErr) window.MCTErr.show('E06', { name: pk.name, cap: '6MB' }); } catch (e6) { }
+              return;
+            }
             var r = applyPack(draft, pk);
             if (r.ok && r.why === 'new') msgs.push(t('packNew').replace('%s', pk.name + ' v' + vstr(pk.version)));
             else if (r.ok && r.why === 'up') msgs.push(t('packUp').replace('%s', pk.name).replace('%s', 'v' + vstr(r.old.version)).replace('%s', 'v' + vstr(pk.version)));
@@ -798,6 +817,7 @@
           var m = String((e && e.message) || e);
           bad = true;
           msgs.push(m === 'no-manifest' ? t('packBad') : t('packBadFile').replace('%s', m));
+          try { if (window.MCTErr) window.MCTErr.show('E07', { detail: m === 'no-manifest' ? '包内没有 manifest.json' : m }); } catch (e7) { }
           step();
         });
       };
@@ -906,7 +926,10 @@
     if (window.AndroidBridge && window.AndroidBridge.saveBinary) {
       blob.arrayBuffer().then(function (buf) {
         var p = window.AndroidBridge.saveBinary(name, bytesToB64(new Uint8Array(buf)));
-        if (String(p).indexOf('ERR') === 0) toast('保存失败：' + p, true);
+        if (String(p).indexOf('ERR') === 0) {
+          toast('保存失败：' + p, true);
+          try { if (window.MCTErr) window.MCTErr.save(p); } catch (e8) { }
+        }
         else { toast(t('savedTo') + p); if (done) done(p); }
       }).catch(function () { fallback(); });
       return;
@@ -1428,6 +1451,7 @@
       toast(t('exported') + name);
     }).catch(function (e) {
       toast(t('zipFail') + (e && e.message ? e.message : e), true);
+      try { if (window.MCTErr) window.MCTErr.save(e); } catch (e2) { }
     });
   }
 
@@ -1631,9 +1655,15 @@
             var out = packs.map(function (pk) { return applyPack(s, pk); });
             saveDB();
             res(out);
-          }, rej);
+          }, function (e) {
+            try { if (window.MCTErr) window.MCTErr.zip(e); } catch (e1) { }
+            rej(e);
+          });
         };
-        rd.onerror = rej;
+        rd.onerror = function (e) {
+          try { if (window.MCTErr) window.MCTErr.zip(e); } catch (e1) { }
+          rej(e);
+        };
         rd.readAsArrayBuffer(file);
       });
     },

@@ -1,5 +1,5 @@
 /* MC Toolbox PWA offline cache (generated at build time) */
-const CACHE = 'mctoolbox-1.3.0-beta14';
+const CACHE = 'mctoolbox-1.3.0-beta15';
 const FILES = [
   "./icon-512.png",
   "./icon-192.png",
@@ -79,6 +79,7 @@ const FILES = [
   "./js/version-gate.js",
   "./js/app-version.js",
   "./js/prefs.js",
+  "./js/err-guard.js",
   "./js/tools-chunkedit.js",
   "./js/tools-knowledge.js",
   "./js/nbt-inline.js",

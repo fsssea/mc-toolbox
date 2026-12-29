@@ -6,7 +6,14 @@
 
   if (isHttp && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      navigator.serviceWorker.register('sw.js').catch(function (e) {
+        /* 本地调试（localhost）不弹这条，正常部署时缓存装不上要让人知道 */
+        try {
+          if (window.MCTErr && !/^(localhost|127\.|\[::1\])/.test(location.hostname)) {
+            window.MCTErr.show('E10', { detail: String((e && e.message) || e) });
+          }
+        } catch (e2) { }
+      });
     });
   }
 
