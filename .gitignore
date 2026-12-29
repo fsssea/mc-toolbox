@@ -15,3 +15,6 @@ tests/blob-report/
 
 # 市场的免费包里有 zip，按目录放行
 !market/packages/*.zip
+
+# 引擎按需下载：这两个 zip 要留在仓库里（*.zip 被上面忽略，这里单独放行）
+!chunker-dist/*.zip
