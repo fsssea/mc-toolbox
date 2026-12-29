@@ -1,5 +1,46 @@
 # 更新日志
 
+## 1.3.0-beta16 内测版（2026-12-30）
+
+这一版只干一件事：**把安装包里那 98.7 MB 的转换引擎搬出去**，改成第一次点「存档互转」时按需下载。
+
+### 包体
+
+- 安卓 APK：100 MB → **4.6 MB**（`assets/` 113.7 MB → 15.1 MB），去掉 `assets/chunker/` 三件（arm32.zip 41.1 + arm64.zip 27.1 + cli.jar 30.4）。
+- Web / 桌面包体不变（网页版本来没有引擎；桌面端仍随包带 x64 原生 CLI）。
+
+### 新模块 `assets/js/chunker-engine.js`（存档互转界面 + 引擎管理）
+
+- 引擎卡：未下载 / 下载中（进度条+速度）/ 已下载（占用体积 + 删除）/ 出错，按 ABI 只下需要的那份运行时。
+- 下载源双线：官方仓库 raw（`chunker-dist/`、`android/chunker/`）+ 加速镜像，单个失败自动换；下载完校验 SHA-256。
+- 转换卡：选存档（.mcworld/.mctemplate/.zip，≤60 MB）、8 个目标格式、实时日志、结果保存到 `下载/MC工具箱`。
+- 桌面端走 `McDesktop.chunkerConvert`（引擎随包），界面显示「就绪」不联网；网页版明确写不支持并给仓库链接。
+- 控制台：新 ID `saveconv`；旧的 `converter` 改为指向这里（之前它指向一个不存在的工具卡）；工具中心补一张「存档互转」卡。
+
+### 安卓原生桥（MainActivity.java）
+
+- 引擎来源改为「内置资源优先，其次 `filesDir/chunker-pack/`」，`ensureChunkerEngine()` 缺文件时抛 `ENGINE_MISSING`。
+- 新方法：`chunkerEngineDownload(names, urls, shas, sizes)`（多源重试、断点文件名 .part、进度/取消）、`chunkerEngineCancel()`、`chunkerEngineRemove()`。
+- `chunkerInfo()` 增加 `installed/bundled/hasJar/hasRuntime/used/dl/done/total/note/error`，下载途中不扫目录（避免上万碎文件拖慢轮询）。
+- `chunkerStart()` 在引擎未就绪时返回 `{ok:false,code:"ENGINE_MISSING"}`。
+- dex 构建改为用本仓库 Java 源码编译的 `classes.dex` 覆盖（`_tools/build_apk_ext.sh` 新增一步，产物存 `_pack121/java/build/main/classes.dex`）。
+
+### 故障提示 E17–E19
+
+- E17 引擎下载失败、E18 校验没通过、E19 空间不够；三语文案齐，`errhelp` 自动多三条。
+
+### 打包脚本
+
+- `build_beta_130b11.py`：`OUT/VER` 升到 beta16、`versionCode=174`、新增 `DROP_CHUNKER`（打 APK 时删 `assets/chunker`）。
+- 修 tar.gz 打包丢大文件的老 bug：条目没带 `size`，Electron 主程序 173 MB 被写成 0 字节（1.2.9.7 以来的 tar 包都受影响）。
+
+### 实测
+
+- 打包后 Web 版（Chromium 136）：未下载 → 下载中 → 就绪 → 选档 → 转换 → 保存 → 删除引擎，0 pageerror。
+- 镜像 `arm64.zip` 真实下载校验：28,443,208 B / SHA-256 `a7405389…7dc5aa` 与清单一致；GitHub raw 两个 zip 200 且长度一致。
+- APK：`versionCode=174`、签名 SHA-256 `707bf725…fed4e0`、dex 内含 `chunkerEngineDownload/Cancel/Remove`。
+
+
 对外公开版本统一从 **1.0.0** 起算。此前的编号只用于内部迭代，没有公开下载、没有对外测试，
 也不再作为发布版本对外使用；如需追溯内部改动，可查看仓库的 git 历史。
 

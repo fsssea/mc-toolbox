@@ -1,5 +1,5 @@
 /* MC Toolbox PWA offline cache (generated at build time) */
-const CACHE = 'mctoolbox-1.3.0-beta15';
+const CACHE = 'mctoolbox-1.3.0-beta16';
 const FILES = [
   "./icon-512.png",
   "./icon-192.png",
@@ -53,6 +53,7 @@ const FILES = [
   "./js/console-cmd.js",
   "./js/server-panel.js",
   "./js/bds-sim.js",
+  "./js/chunker-engine.js",
 
   "./js/i18n-extra.js",
   "./js/ext/brython/brython.js",

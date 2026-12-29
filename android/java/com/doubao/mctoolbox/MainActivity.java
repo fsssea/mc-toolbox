@@ -66,6 +66,19 @@ public class MainActivity extends Activity {
         volatile Process process;
     }
 
+    // 引擎按需下载：包内不再带 98 MB 的 chunker 文件夹，用户点「存档互转」时才下载到私有目录
+    // (Engine on demand: the APK no longer bundles the 98 MB chunker folder; it is downloaded into
+    //  the app's private directory the first time the user opens world conversion.)
+    private static volatile String DL_STATE = "idle";   // idle / conn / download / verify / extract / done / error / cancelled
+    private static volatile long DL_DONE = 0;
+    private static volatile long DL_TOTAL = 0;
+    private static volatile long DL_STAMP = 0;
+    private static volatile String DL_NOTE = "";
+    private static volatile String DL_ERROR = null;
+    private static volatile boolean DL_CANCEL = false;
+    private static volatile Thread DL_THREAD = null;
+    private static volatile long DL_USED = 0;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -457,16 +470,88 @@ public class MainActivity extends Activity {
             return false;
         }
 
+        /** 引擎包缓存目录：下载的 cli.jar / armXX.zip 先落这里（app 私有目录，卸载即清） */
+        private File chunkerPackDir() {
+            File d = new File(getFilesDir(), "chunker-pack");
+            if (!d.isDirectory()) d.mkdirs();
+            return d;
+        }
+
+        private boolean assetExists(String asset) {
+            try {
+                InputStream in = getAssets().open(asset);
+                in.close();
+                return true;
+            } catch (Throwable e) {
+                return false;
+            }
+        }
+
+        /** 引擎文件短名：cli.jar / arm32.zip / arm64.zip */
+        private String engineFileName(String asset) {
+            String s = asset == null ? "" : asset.replace('\\', '/');
+            int i = s.lastIndexOf('/');
+            return i >= 0 ? s.substring(i + 1) : s;
+        }
+
+        /** 内置资源优先，其次看下载缓存；两边都没有就抛 ENGINE_MISSING */
+        private InputStream openEngineSource(String asset) throws Exception {
+            if (assetExists(asset)) return getAssets().open(asset);
+            File f = new File(chunkerPackDir(), engineFileName(asset));
+            if (f.isFile() && f.length() > 0) return new java.io.BufferedInputStream(new FileInputStream(f));
+            throw new Exception("ENGINE_MISSING");
+        }
+
+        private boolean enginePackPresent(String asset) {
+            try {
+                if (assetExists(asset)) return true;
+                File f = new File(chunkerPackDir(), engineFileName(asset));
+                return f.isFile() && f.length() > 0;
+            } catch (Throwable e) { return false; }
+        }
+
+        private boolean engineInstalled() {
+            File root = chunkerRoot();
+            return new File(root, ".ready").isFile()
+                    && new File(root, "cli.jar").isFile()
+                    && new File(root, "jre/lib/jvm/java-17-openjdk/bin/java").isFile();
+        }
+
+        private long dirSize(File f) {
+            if (f == null || !f.exists()) return 0;
+            if (f.isFile()) return f.length();
+            File[] cs = f.listFiles();
+            long s = 0;
+            if (cs != null) for (File c : cs) s += dirSize(c);
+            return s;
+        }
+
         @JavascriptInterface
         public String chunkerInfo() {
             try {
                 boolean arm = chunkerIsArm();
                 boolean arm64 = arm && chunkerAbi64();
-                File root = chunkerRoot();
-                boolean ready = new File(root, ".ready").isFile();
+                String zipAsset = arm64 ? "chunker/arm64.zip" : "chunker/arm32.zip";
+                boolean ready = engineInstalled();
+                long used = 0;
+                // 下载/解压途中不扫目录（上万个碎文件，扫描会把轮询拖慢），其余时候才统计占用
+                if (!"download".equals(DL_STATE) && !"conn".equals(DL_STATE) && !"extract".equals(DL_STATE)) {
+                    used = dirSize(chunkerRoot()) + dirSize(chunkerPackDir());
+                } else {
+                    used = DL_USED;
+                }
+                if (used > 0) DL_USED = used;
                 return "{\"supported\":" + (arm ? "true" : "false") +
                         ",\"abi\":\"" + (arm64 ? "arm64-v8a" : (arm ? "armeabi-v7a" : "unsupported")) + "\"" +
                         ",\"version\":\"1.21.0\",\"ready\":" + (ready ? "true" : "false") +
+                        ",\"installed\":" + (ready ? "true" : "false") +
+                        ",\"bundled\":" + (assetExists("chunker/cli.jar") ? "true" : "false") +
+                        ",\"hasJar\":" + (enginePackPresent("chunker/cli.jar") ? "true" : "false") +
+                        ",\"hasRuntime\":" + (enginePackPresent(zipAsset) ? "true" : "false") +
+                        ",\"used\":" + used +
+                        ",\"dl\":\"" + escapeJson(DL_STATE) + "\",\"done\":" + DL_DONE +
+                        ",\"total\":" + DL_TOTAL + ",\"note\":\"" + escapeJson(DL_NOTE) + "\"" +
+                        ",\"error\":" + (DL_ERROR == null ? "null" : "\"" + escapeJson(DL_ERROR) + "\"") +
                         ",\"engine\":\"Chunker CLI (MIT)\"}";
             } catch (Throwable e) {
                 return "{\"supported\":false,\"error\":\"" + escapeJson(String.valueOf(e.getMessage())) + "\"}";
@@ -479,13 +564,16 @@ public class MainActivity extends Activity {
             File jar = new File(root, "cli.jar");
             File jre = new File(root, "jre");
             if (ready.isFile() && jar.isFile() && new File(jre, "lib/jvm/java-17-openjdk/bin/java").isFile()) return;
+            String zipAsset = chunkerAbi64() ? "chunker/arm64.zip" : "chunker/arm32.zip";
+            if (!enginePackPresent("chunker/cli.jar") || !enginePackPresent(zipAsset)) {
+                throw new Exception("ENGINE_MISSING");
+            }
             root.mkdirs();
             if (ready.exists()) ready.delete();
             // 清理可能残留的半解压目录
             if (jre.exists()) deleteRec(jre);
-            copyAsset("chunker/cli.jar", jar);
-            String zipName = chunkerAbi64() ? "chunker/arm64.zip" : "chunker/arm32.zip";
-            unzipAsset(zipName, jre);
+            copyEngine("chunker/cli.jar", jar);
+            unzipEngine(zipAsset, jre);
             // 给 java 与 jspawnhelper 等可执行文件补权限
             chmodTree(jre);
             java.io.FileWriter w = new java.io.FileWriter(ready);
@@ -493,10 +581,188 @@ public class MainActivity extends Activity {
             w.close();
         }
 
-        private void copyAsset(String asset, File dst) throws Exception {
+        /* ---------- 引擎按需下载（联网一次，98 MB → 私有目录；可随时删掉腾空间） ---------- */
+
+        @JavascriptInterface
+        public String chunkerEngineDownload(String namesCsv, String urlsCsv, String shasCsv, String sizesCsv) {
+            try {
+                if (DL_THREAD != null && DL_THREAD.isAlive()) {
+                    return "{\"ok\":false,\"error\":\"已有下载在进行\"}";
+                }
+                final String[] names = namesCsv == null ? new String[0] : namesCsv.split(",");
+                final String[] urls = urlsCsv == null ? new String[0] : urlsCsv.split("\\|");
+                final String[] shas = shasCsv == null ? new String[0] : shasCsv.split(",");
+                final String[] sizes = sizesCsv == null ? new String[0] : sizesCsv.split(",");
+                if (names.length == 0 || urls.length < names.length) {
+                    return "{\"ok\":false,\"error\":\"下载参数不完整\"}";
+                }
+                DL_CANCEL = false;
+                DL_ERROR = null;
+                DL_NOTE = "";
+                DL_STATE = "conn";
+                DL_DONE = 0;
+                DL_TOTAL = 0;
+                for (String s : sizes) {
+                    try { DL_TOTAL += Long.parseLong(s.trim()); } catch (Throwable e) { }
+                }
+                DL_STAMP = SystemClock.elapsedRealtime();
+                Thread t = new Thread(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            File dir = chunkerPackDir();
+                            for (int i = 0; i < names.length; i++) {
+                                if (DL_CANCEL) { DL_STATE = "cancelled"; return; }
+                                String name = names[i].trim();
+                                String[] cand = urls[i].split(";");
+                                String shaWant = i < shas.length ? shas[i].trim().toLowerCase() : "";
+                                File dst = new File(dir, name);
+                                File part = new File(dir, name + ".part");
+                                Exception last = null;
+                                boolean ok = false;
+                                for (String u : cand) {
+                                    if (u == null || u.trim().isEmpty()) continue;
+                                    try {
+                                        DL_NOTE = name;
+                                        downloadTo(u.trim(), part, i);
+                                        if (DL_CANCEL) { DL_STATE = "cancelled"; return; }
+                                        DL_STATE = "verify";
+                                        String got = sha256File(part);
+                                        if (!shaWant.isEmpty() && !got.equals(shaWant)) {
+                                            part.delete();
+                                            throw new Exception("SHA-256 不一致（期望 " + shaWant.substring(0, 12)
+                                                    + "…，实际 " + got.substring(0, 12) + "…）");
+                                        }
+                                        if (!part.renameTo(dst)) {
+                                            // rename 失败就复制一遍
+                                            copyFile(part, dst);
+                                            part.delete();
+                                        }
+                                        ok = true;
+                                        break;
+                                    } catch (Exception e) {
+                                        last = e;
+                                        part.delete();
+                                    }
+                                }
+                                if (!ok) throw last == null ? new Exception("所有下载源都失败了") : last;
+                            }
+                            DL_STATE = "extract";
+                            ensureChunkerEngine();
+                            DL_STATE = "done";
+                            DL_NOTE = "引擎已就绪";
+                        } catch (Throwable e) {
+                            DL_STATE = "error";
+                            DL_ERROR = String.valueOf(e.getMessage());
+                        } finally {
+                            DL_THREAD = null;
+                        }
+                    }
+                }, "chunker-dl");
+                DL_THREAD = t;
+                t.start();
+                return "{\"ok\":true}";
+            } catch (Throwable e) {
+                DL_STATE = "error";
+                DL_ERROR = String.valueOf(e.getMessage());
+                return "{\"ok\":false,\"error\":\"" + escapeJson(DL_ERROR) + "\"}";
+            }
+        }
+
+        @JavascriptInterface
+        public String chunkerEngineCancel() {
+            DL_CANCEL = true;
+            return "OK";
+        }
+
+        @JavascriptInterface
+        public String chunkerEngineRemove() {
+            try {
+                if (DL_THREAD != null && DL_THREAD.isAlive()) return "{\"ok\":false,\"error\":\"下载进行中，先取消\"}";
+                deleteRec(chunkerRoot());
+                deleteRec(chunkerPackDir());
+                DL_STATE = "idle";
+                DL_DONE = 0;
+                DL_TOTAL = 0;
+                DL_NOTE = "";
+                DL_ERROR = null;
+                return "{\"ok\":true,\"freed\":true}";
+            } catch (Throwable e) {
+                return "{\"ok\":false,\"error\":\"" + escapeJson(String.valueOf(e.getMessage())) + "\"}";
+            }
+        }
+
+        private void downloadTo(final String url, final File dst, final int index) throws Exception {
+            java.net.HttpURLConnection c = null;
+            String cur = url;
+            for (int hop = 0; hop < 6; hop++) {
+                java.net.URL u = new java.net.URL(cur);
+                c = (java.net.HttpURLConnection) u.openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(20000);
+                c.setReadTimeout(30000);
+                c.setRequestProperty("User-Agent", "MC-Toolbox-Android");
+                int code = c.getResponseCode();
+                if (code >= 300 && code < 400) {
+                    String loc = c.getHeaderField("Location");
+                    c.disconnect();
+                    if (loc == null) throw new Exception("重定向缺少 Location");
+                    cur = new java.net.URL(u, loc).toString();
+                    continue;
+                }
+                if (code != 200) {
+                    c.disconnect();
+                    throw new Exception("HTTP " + code);
+                }
+                break;
+            }
+            long len = c.getContentLength();
+            InputStream in = new java.io.BufferedInputStream(c.getInputStream(), 1 << 16);
+            FileOutputStream out = new FileOutputStream(dst);
+            byte[] buf = new byte[1 << 16];
+            int n;
+            long lastPush = 0;
+            while ((n = in.read(buf)) > 0) {
+                if (DL_CANCEL) {
+                    out.close(); in.close(); dst.delete();
+                    throw new Exception("已取消");
+                }
+                out.write(buf, 0, n);
+                DL_DONE += n;
+                DL_STATE = "download";
+                long now = SystemClock.elapsedRealtime();
+                if (now - lastPush > 250) { DL_STAMP = now; lastPush = now; }
+            }
+            out.flush();
+            out.close();
+            in.close();
+            if (len > 0 && dst.length() != len) throw new Exception("大小不一致（期望 " + len + "，实际 " + dst.length() + "）");
+        }
+
+        private void copyFile(File src, File dst) throws Exception {
+            InputStream in = new java.io.BufferedInputStream(new FileInputStream(src));
+            FileOutputStream out = new FileOutputStream(dst);
+            byte[] buf = new byte[1 << 16];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.flush(); out.close(); in.close();
+        }
+
+        private String sha256File(File f) throws Exception {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            InputStream in = new java.io.BufferedInputStream(new FileInputStream(f), 1 << 16);
+            byte[] buf = new byte[1 << 16];
+            int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            in.close();
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) sb.append(String.format("%02x", b));
+            return sb.toString();
+        }
+
+        private void copyEngine(String asset, File dst) throws Exception {
             File parent = dst.getParentFile();
             if (parent != null) parent.mkdirs();
-            InputStream in = getAssets().open(asset);
+            InputStream in = openEngineSource(asset);
             FileOutputStream out = new FileOutputStream(dst);
             byte[] buf = new byte[65536];
             int n;
@@ -506,10 +772,10 @@ public class MainActivity extends Activity {
             out.close();
         }
 
-        private void unzipAsset(String asset, File dest) throws Exception {
+        private void unzipEngine(String asset, File dest) throws Exception {
             dest.mkdirs();
             String destPath = dest.getCanonicalPath();
-            ZipInputStream zin = new ZipInputStream(getAssets().open(asset));
+            ZipInputStream zin = new ZipInputStream(openEngineSource(asset));
             ZipEntry ze;
             byte[] buf = new byte[65536];
             while ((ze = zin.getNextEntry()) != null) {
@@ -553,7 +819,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String chunkerStart(String inputPath, String targetFormat, String outName) {
             try {
-                if (!chunkerIsArm()) return "{\"ok\":false,\"error\":\"当前设备不是 ARM，Chunker 引擎暂不支持\"}";
+                if (!chunkerIsArm()) return "{\"ok\":false,\"code\":\"ABI_UNSUPPORTED\",\"error\":\"当前设备不是 ARM，Chunker 引擎暂不支持\"}";
+                String zipAsset = chunkerAbi64() ? "chunker/arm64.zip" : "chunker/arm32.zip";
+                if (!engineInstalled() && (!enginePackPresent("chunker/cli.jar") || !enginePackPresent(zipAsset))) {
+                    return "{\"ok\":false,\"code\":\"ENGINE_MISSING\",\"error\":\"转换引擎还没下载\"}";
+                }
                 File in = safeFile(inputPath);
                 if (in == null || !in.isFile()) return "{\"ok\":false,\"error\":\"输入文件不存在\"}";
                 String target = (targetFormat == null || targetFormat.trim().isEmpty()) ? "INPUT" : targetFormat.trim();

@@ -205,7 +205,7 @@
     { id: 'skin', g: 'archive', n: ['皮肤制作器', '外觀製作器', 'Skin studio'], open: function () { return viaToolsItem('皮肤制作器'); } },
     { id: 'cape', g: 'archive', n: ['披风制作器', '披風製作器', 'Cape studio'], open: function () { return viaToolsItem('披风制作器'); } },
     { id: 'java', g: 'archive', n: ['Java 存档', 'Java 存檔', 'Java world'], open: function () { return viaToolsItem('Java 存档'); } },
-    { id: 'converter', g: 'archive', n: ['存档转换', '存檔轉換', 'World converter'], open: function () { return viaToolsItem('存档转换'); } },
+    { id: 'converter', g: 'archive', n: ['存档互转', '存檔互轉', 'World converter'], open: function () { return window.MCTChunker ? window.MCTChunker.open() : viaToolsItem('存档互转'); } },
     { id: 'modconv', g: 'archive', n: ['模组转换', '模組轉換', 'Mod converter'], open: function () { return viaToolsItem('模组转换'); } },
 
     /* ---- 工具 ---- */

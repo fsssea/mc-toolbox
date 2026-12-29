@@ -13418,6 +13418,13 @@ ${i.map(([o, s]) => `| ${o} | ${s} |`).join(`
         window.mctOpenChunkEdit && window.mctOpenChunkEdit();
       },
     ],
+    [
+      "\u5B58\u6863\u4E92\u8F6C",
+      "\u57FA\u5CA9 \u21C4 Java \u5B8C\u6574\u5730\u5F62\u8F6C\u6362\uFF08\u5F15\u64CE\u4E0D\u518D\u5185\u7F6E\uFF0C\u9996\u6B21\u7528\u9700\u4E0B\u8F7D\u7EA6 75 MB\uFF09",
+      function () {
+        window.MCTChunker && window.MCTChunker.open();
+      },
+    ],
   ];
   function ds() {
     let e = T("modalBody");
