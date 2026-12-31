@@ -18,6 +18,7 @@
 - `resources/app/package.json` 的 `productName` 统一成 `MC Toolbox`、`version` 跟发包同步（之前一直停在 6.3.1）。
 - 更新日志弹层的朗读设置三行标签补上日文 / 韩文（以前只有中文会翻，其它语言露英文 `Engine` / `Dialect` / `Speed`）。
 - 打包压缩级别统一成标准档（gzip / deflate 默认级别 6）：tar.gz 从 186.9 MB 降到 171.8 MB，多花一分钟打包时间；deb 一直是 xz 默认档，Windows zip 内部条目本来就是标准档。以后不再为提速改用低级压缩。
+- 新增 Windows 安装程序 `MC-Toolbox-Windows-<版本>-setup.exe`（NSIS，LZMA solid，131.1 MB）：双击一路下一步就装好，桌面和开始菜单按系统界面语言建快捷方式，带卸载程序；脚本在 `_tools/win-installer/`（`setup.nsi` + `build.sh`）。zip 版继续保留给绿色版用户。
 
 ## 1.3.0-beta22 内测版（2026-12-31）
 
