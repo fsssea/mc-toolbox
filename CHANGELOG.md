@@ -1,5 +1,22 @@
 # 更新日志
 
+## 1.3.0-beta21 内测版（2026-12-31）
+
+「强制 OpenGL ES」这次是真的原生了：GLES 的绘制代码搬进了 `libmctbvk.so`。
+
+### 3D 后端
+
+- 新增 `_pack121/jni/glrender.c`（448 行）：EGL 建窗口表面 + OpenGL ES 3.0 管线，顶点布局、着色器、清屏色和 Vulkan / Java 两条路逐字节对齐，切换后端画面一样。
+- `libmctbvk.so` 从「只有 Vulkan」变成「Vulkan + GLES 双管线」：体积 v7a 29,956 → 41,928 字节、v8a 31,792 → 45,352 字节，依赖多了 `libEGL.so` 和 `libGLESv3.so`。
+- 新增 `gl/GlHost.java`（统一门面）+ `gl/GlNativeC.java`（SurfaceView 宿主，绘制全在 .so 里）；ExtBridge 的 `glXxx` 优先走 `.so`，`.so` 起不来才退回 dex 里的 `GlNative`，再不行才落回 WebGL。
+- ExtBridge 新增 `glBackend()`（回 `{"backend":"so|java"}`）和 `glProbe()`（离屏探驱动名 / GL 版本）。
+- 网页侧：`render-backend.js` 里「强制 OpenGL ES」不再是空开关，会读 `glBackend()` 并在退回 Java 时提示一句；`MCT3D.glesPath()` 给 UI 用；顺手修了 `isVkReady()` 调错方法名（`vkRenderAvailable` → `vkAvailable`）的老问题。
+- 开发者选项「渲染」页：实际在跑会写清「OpenGL ES（.so 里的原生实现）/（dex 里的 Java 实现）」，新增「OpenGL ES 驱动探测」按钮；区块编辑器原生状态行也区分 `.so` 和 `dex`。
+
+### 版本串
+
+- `1.3.0-beta21` / `versionCode 179`，SW 缓存 `mctoolbox-1.3.0-beta21`。
+
 ## 1.3.0-beta20 内测版（2026-12-31）
 
 每页指导底部多了一段「它是怎么做到的」，讲代码里到底怎么实现，2–3 句。

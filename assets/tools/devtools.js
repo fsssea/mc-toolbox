@@ -755,6 +755,8 @@
       + ' </div>'
       + ' <div class="mcd-r"><span>说明</span><em id="mcd3dTip" style="max-width:62%">—</em></div>'
       + ' <div class="mcd-r" id="mcd3dRsRow" style="display:none"><span>改完要重启</span><button class="mcd-b warn" id="mcd3dRs" type="button">重启应用</button></div>'
+      + (window.McExt ? (' <div class="mcd-r"><span>OpenGL ES 驱动探测</span><button class="mcd-b" id="mcd3dGlProbe" type="button">跑一遍</button></div>'
+        + ' <div class="mcd-log" id="mcd3dGlOut" style="display:none;max-height:140px"></div>') : '')
       + (window.McExt ? (' <div class="mcd-r"><span>Vulkan 设备探测</span><button class="mcd-b" id="mcd3dVkProbe" type="button">跑一遍</button></div>'
         + ' <div class="mcd-log" id="mcd3dVkOut" style="display:none;max-height:140px"></div>') : '')
       + '</div>'
@@ -851,6 +853,11 @@
         if (d.stored === 'vulkan') {
           t.push(d.vkReady ? ('Vulkan 管线可用' + (d.vkDevice ? '：' + d.vkDevice : '')) : ('Vulkan 管线没接上，会回 OpenGL ES'));
         }
+        if (d.glesPath) {
+          t.push(d.glesPath === 'so'
+            ? 'GLES 画在 libmctbvk.so 里（glrender.c，原生 C）'
+            : 'GLES 退回了 dex 里的 Java 版（GlNative）');
+        }
         if (d.vulkan) t.push('驱动 Vulkan：' + d.vulkan);
         if (d.err) t.push('上次原生渲染报错：' + d.err);
       } else if (d.platform === 'desktop') {
@@ -897,6 +904,20 @@
     if ($('mcd3dVK')) $('mcd3dVK').onclick = function () { apply('vulkan', 'Vulkan'); };
     if ($('mcd3dAuto')) $('mcd3dAuto').onclick = function () { apply('auto', '跟随系统'); };
     if ($('mcd3dRs')) $('mcd3dRs').onclick = function () { if (A.restart) A.restart(); };
+    if ($('mcd3dGlProbe')) $('mcd3dGlProbe').onclick = function () {
+      var out = $('mcd3dGlOut');
+      var raw = '!这一端没有 glProbe';
+      try { raw = (window.McExt && window.McExt.glProbe) ? String(window.McExt.glProbe()) : raw; } catch (e) { raw = '!' + e; }
+      var j = {};
+      try { j = JSON.parse(raw); } catch (e) { j = { err: raw }; }
+      if (out) {
+        out.style.display = '';
+        out.textContent = j.ok
+          ? ('驱动：' + (j.device || '?') + '\n厂商：' + (j.vendor || '?') + '\nGL 版本：' + (j.gl || '?'))
+          : ('没探出来：' + (j.stage ? (j.stage + ' 阶段 ') : '') + (j.err || j.why || raw));
+      }
+      toast(j.ok ? ('OpenGL ES 驱动：' + (j.device || '可用')) : 'GLES 驱动没探出来，看下面那行');
+    };
     if ($('mcd3dVkProbe')) $('mcd3dVkProbe').onclick = function () {
       var out = $('mcd3dVkOut');
       if (!out) return;

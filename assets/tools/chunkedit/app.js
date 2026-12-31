@@ -1638,6 +1638,7 @@
     cv.style.visibility = 'hidden';
     const btn = $('glNativeBtn');
     const isVk = !!(B && B.__backend === 'vulkan');
+    const glPath = (!isVk && window.MCT3D && typeof window.MCT3D.glesPath === 'function') ? window.MCT3D.glesPath() : '';
     if (btn) { btn.textContent = '回到网页渲染'; btn.classList.add('on'); }
     try {
       setTimeout(function () {
@@ -1655,7 +1656,8 @@
           try { o = JSON.parse(st); } catch (e) { o = {}; }
           if (o && o.err) nativeExit(o.err);
           else if (o && !o.running) nativeExit('渲染线程没起来');
-          else if (o && o.fps > 0) $('glInfo').textContent = (isVk ? 'Vulkan 原生渲染中' : '原生渲染中') + ' · ' + ((o.verts / 6) | 0) + ' 面 · ' + o.fps + ' 帧'
+          else if (o && o.fps > 0) $('glInfo').textContent = (isVk ? 'Vulkan 原生渲染中'
+              : (glPath === 'so' ? 'GLES 原生渲染中（.so）' : 'GLES 原生渲染中（dex）')) + ' · ' + ((o.verts / 6) | 0) + ' 面 · ' + o.fps + ' 帧'
             + (GLN.meshVia === 'java' ? ' · 网格 Java 算 ' + GLN.javaMs + 'ms' : ' · 网格网页算')
             + (GLN.javaErr ? ' · Java 那路失败：' + GLN.javaErr : '');
         }, 1600);

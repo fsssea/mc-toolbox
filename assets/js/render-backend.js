@@ -39,7 +39,7 @@
 
   /* 安卓：问原生拿"现在到底是谁在画" (Android: ask native "who is actually drawing right now") */
   function androidStatus() {
-    var out = { native: false, vulkan: '', vkDevice: '', renderer: '' };
+    var out = { native: false, vulkan: '', vkDevice: '', renderer: '', gles: '' };
     try {
       if (window.McExt && typeof window.McExt.glStatus === 'function') {
         var j = JSON.parse(String(window.McExt.glStatus()) || '{}');
@@ -50,6 +50,7 @@
         out.backendNow = j.backend || 'gles';
       }
     } catch (e) { }
+    out.gles = glesPath();
     try {
       if (window.McExt && typeof window.McExt.glVkProbe === 'function') {
         var k = JSON.parse(String(window.McExt.glVkProbe()) || '{}');
@@ -64,9 +65,23 @@
 
   function isVkReady() {
     try {
-      if (!window.McExt || typeof window.McExt.vkRenderAvailable !== 'function') return false;
-      return String(window.McExt.vkRenderAvailable()) === '1';
+      if (!window.McExt) return false;
+      var E = window.McExt;
+      /* ExtBridge 里公开的是 vkAvailable；老包可能叫 vkRenderAvailable，两个都认 */
+      var f = (typeof E.vkAvailable === 'function') ? E.vkAvailable
+            : ((typeof E.vkRenderAvailable === 'function') ? E.vkRenderAvailable : null);
+      if (!f) return false;
+      return String(f.call(E)) === '1';
     } catch (e) { return false; }
+  }
+
+  /* 原生 GLES 现在画在哪儿：so = libmctbvk.so 里的 glrender.c；java = 退回 dex 里的 GlNative */
+  function glesPath() {
+    try {
+      if (!window.McExt || typeof window.McExt.glBackend !== 'function') return 'java';
+      var j = JSON.parse(String(window.McExt.glBackend()) || '{}');
+      return j.backend === 'so' ? 'so' : 'java';
+    } catch (e) { return 'java'; }
   }
 
   /* 给 UI 用：一份能直接显示的状态 (For the UI: a state that can be displayed directly) */
@@ -101,7 +116,10 @@
       var a = androidStatus();
       return Promise.resolve({
         platform: p, stored: stored,
-        actual: a.native ? (a.backendNow === 'vulkan' ? 'Vulkan' : 'OpenGL ES') : 'WebGL（网页渲染）',
+        actual: a.native ? (a.backendNow === 'vulkan' ? 'Vulkan'
+                 : ('OpenGL ES' + (a.gles === 'so' ? '（.so 里的原生实现）' : '（dex 里的 Java 实现）')))
+                : 'WebGL（网页渲染）',
+        glesPath: a.gles,
         vulkan: a.vulkan, vkDevice: a.vkDevice, vkApi: a.vkApi,
         fps: a.fps || 0, verts: a.verts || 0, err: a.err || '',
         vkReady: isVkReady(),
@@ -226,6 +244,19 @@
     var E = window.McExt;
     if (!E || typeof E.glVersion !== 'function') return null;
     var want = localGet();
+    if (want === 'gles') {
+      /* 强制 OpenGL ES：方法还是那一套 glXxx，但 ExtBridge 会挑 .so 里的 glrender.c 先跑；
+         万一 .so 起不来才退 dex 里的 GlNative，这时候明说一句，别让人以为开关是假的 */
+      var path = glesPath();
+      try { window.__mct3dGles = path; } catch (e) { }
+      if (path !== 'so' && !window.__mct3dGlesWarned) {
+        window.__mct3dGlesWarned = true;
+        try {
+          if (window.toast) toast('原生 GLES 在 .so 里没跑起来，已退回 dex 里的 Java 版');
+        } catch (e) { }
+      }
+      return E;
+    }
     if (want !== 'vulkan') return E;
     var hasVk = typeof E.vkVersion === 'function';
     var soOk = true;
@@ -280,6 +311,7 @@
     restart: restart,
     androidStatus: androidStatus,
     native: nativeBridge,
+    glesPath: glesPath,
     backendOf: function () {
       if (platform() !== 'android') return 'web';
       return localGet() === 'vulkan' ? 'vulkan' : 'gles';
