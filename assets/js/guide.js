@@ -557,9 +557,11 @@
       if (!stack) { stack = document.createElement('div'); stack.id = 'mctFabStack'; document.body.appendChild(stack); }
       var fab = document.createElement('button');
       fab.id = 'fabGuide';
-      fab.className = 'fab';
+      fab.className = 'ms-fab';   /* 跟控制台 / 服务器 / 脚本工坊 用同一套浮球样式，颜色和右边距才不会跳出来 */
       fab.type = 'button';
-      fab.textContent = '指导';
+      fab.innerHTML = '<b>?</b>';
+      fab.appendChild(document.createTextNode('指导'));
+      fab.title = '使用指导：一页一件事，看完会用';
       fab.addEventListener('click', function () { open(); });
       stack.insertBefore(fab, stack.firstChild);
     }
