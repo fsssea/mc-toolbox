@@ -369,9 +369,9 @@
       '</div>' +
       '<div class="ulfoot">' +
       '<div class="ulstat"></div>' +
-      '<div class="uldia"><label>' + (/^zh/.test(L) ? (L === 'zh_TW' ? '發音引擎' : '发音引擎') : 'Engine') + '</label><select class="uleng"></select></div>' +
-      '<div class="uldia"><label>' + (/^zh/.test(L) ? (L === 'zh_TW' ? '朗讀方言' : '朗读方言') : 'Dialect') + '</label><select></select></div>' +
-      '<div class="uldia"><label>' + (/^zh/.test(L) ? (L === 'zh_TW' ? '語速' : '语速') : 'Speed') + '</label><select class="ulspd"></select></div>' +
+      '<div class="uldia"><label>' + ({zh_TW:'發音引擎',zh_CN:'发音引擎',ja_JP:'読み上げエンジン',ko_KR:'음성 엔진'}[L] || 'Engine') + '</label><select class="uleng"></select></div>' +
+      '<div class="uldia"><label>' + ({zh_TW:'朗讀方言',zh_CN:'朗读方言',ja_JP:'読み上げの方言',ko_KR:'음성 방언'}[L] || 'Dialect') + '</label><select></select></div>' +
+      '<div class="uldia"><label>' + ({zh_TW:'語速',zh_CN:'语速',ja_JP:'話す速さ',ko_KR:'말 속도'}[L] || 'Speed') + '</label><select class="ulspd"></select></div>' +
       '<div class="ulopts">' +
       '<div class="ulopt" data-k="day"><i></i>' + t.today + '</div>' +
       '<div class="ulopt" data-k="ver"><i></i>' + t.ver + '</div>' +
@@ -410,9 +410,12 @@
     /* ---------- 发音引擎：默认自动（有系统语音包就用系统语音，清楚得多） ---------- (---------- engine: auto by default (use the system voice pack when present, far clearer) ----------) */
     var engSel = wrap.querySelector('.uleng');
     if (engSel && window.MCTTS && window.MCTTS.engine) {
-      var ENG = /^zh/.test(L)
-        ? [['auto', '自动（推荐：优先系统语音）'], ['system', '系统语音包'], ['synth', '自研合成（纯离线）']]
-        : [['auto', 'Auto (prefer system voice)'], ['system', 'System voice'], ['synth', 'Built-in synth']];
+      var ENG = ({
+        zh_CN: [['auto', '自动（推荐：优先系统语音）'], ['system', '系统语音包'], ['synth', '自研合成（纯离线）']],
+        zh_TW: [['auto', '自動（推薦：優先系統語音）'], ['system', '系統語音包'], ['synth', '自研合成（純離線）']],
+        ja_JP: [['auto', '自動（推奨：システム音声を優先）'], ['system', 'システム音声'], ['synth', '内蔵合成（オフライン）']],
+        ko_KR: [['auto', '자동 (시스템 음성 우선)'], ['system', '시스템 음성'], ['synth', '내장 합성 (오프라인)']]
+      }[L] || [['auto', 'Auto (prefer system voice)'], ['system', 'System voice'], ['synth', 'Built-in synth']]);
       ENG.forEach(function (x) {
         var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; engSel.appendChild(o);
       });
@@ -421,7 +424,7 @@
       try {
         if (window.MCTTS.systemReady(L)) {
           var vn = window.MCTTS.systemVoiceName(L);
-          engSel.options[2].textContent = (/^zh/.test(L) ? '系统语音包' : 'System voice') + (vn ? '（' + vn + '）' : '');
+          engSel.options[2].textContent = ({ zh_CN: '系统语音包', zh_TW: '系統語音包', ja_JP: 'システム音声', ko_KR: '시스템 음성' }[L] || 'System voice') + (vn ? '（' + vn + '）' : '');
         }
       } catch (e) { }
       engSel.addEventListener('change', function () {
@@ -442,9 +445,12 @@
     /* 语速下拉：改完立刻清缓存，下次点朗读就是新速度 (Speed dropdown: the cache is cleared immediately, so the next read uses the new speed) */
     var spdSel = wrap.querySelector('.ulspd');
     if (spdSel && window.MCTTS && window.MCTTS.setSpeed) {
-      var SPD = /^zh/.test(L)
-        ? [['1.60', '慢'], ['1.28', '稍慢'], ['1.00', '正常'], ['0.85', '快']]
-        : [['1.60', 'Slow'], ['1.28', 'Slightly slow'], ['1.00', 'Normal'], ['0.85', 'Fast']];
+      var SPD = ({
+        zh_CN: [['1.60', '慢'], ['1.28', '稍慢'], ['1.00', '正常'], ['0.85', '快']],
+        zh_TW: [['1.60', '慢'], ['1.28', '稍慢'], ['1.00', '正常'], ['0.85', '快']],
+        ja_JP: [['1.60', 'ゆっくり'], ['1.28', '少しゆっくり'], ['1.00', 'ふつう'], ['0.85', 'はやい']],
+        ko_KR: [['1.60', '느리게'], ['1.28', '조금 느리게'], ['1.00', '보통'], ['0.85', '빠르게']]
+      }[L] || [['1.60', 'Slow'], ['1.28', 'Slightly slow'], ['1.00', 'Normal'], ['0.85', 'Fast']]);
       SPD.forEach(function (x) {
         var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; spdSel.appendChild(o);
       });

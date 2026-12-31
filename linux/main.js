@@ -11,15 +11,31 @@ let reloadedAfterCrash = false;
  * 看到的是中文名。这里按 app.getLocale() 选一个，标题栏和 app 名一起改。
  * 可执行文件名（安装目录里那个）不改，改了会断掉快捷方式和自动更新。
  * ========================================================== */
-const APP_NAME = (function () {
+// 系统语言：优先 app.getLocale()；MCBOX_UI_LOCALE=ja 这种环境变量可以临时顶替，
+// 方便在中文电脑上验证别的语言下桌面图标叫什么，不用去改系统设置。
+const localeTag = (function () {
   let l = '';
-  try { l = String(app.getLocale() || '').toLowerCase(); } catch (e) { }
+  try { l = String(process.env.MCBOX_UI_LOCALE || '').toLowerCase(); } catch (e) { }
+  if (!l) { try { l = String(app.getLocale() || '').toLowerCase(); } catch (e) { } }
+  return l;
+})();
+
+// 让渲染进程（网页层）也按同一个系统语言走：不加这一句，Electron 里 navigator.language
+// 常常是 en-US，界面文字和桌面名字会一个中文一个英文。
+try { if (localeTag) app.commandLine.appendSwitch('lang', localeTag); } catch (e) { }
+
+const APP_NAME = (function () {
+  const l = localeTag;
   if (l.indexOf('ja') === 0) return 'MCツールボックス';
   if (l.indexOf('ko') === 0) return 'MC 툴박스';
   if (l.indexOf('zh') === 0) return 'MC工具箱';
   return 'MC Toolbox';
 })();
 try { app.setName(APP_NAME); } catch (e) { }
+// 名字跟着语言变，但用户数据目录不能跟着变：
+// 不然系统语言一换，设置、缓存、登录态全“丢”到另一个文件夹里。
+// 这里钉死成老版本一直用的 MC工具箱，升级上来的用户不会发现自己设置没了。
+try { app.setPath('userData', path.join(app.getPath('appData'), 'MC工具箱')); } catch (e) { }
 
 /* ============================================================
  * 3D graphics backend (developer option: force OpenGL / force Vulkan)
@@ -1049,7 +1065,7 @@ function createWindow() {
     }
   });
   Menu.setApplicationMenu(null);
-  win.loadFile(path.join(__dirname, 'assets', 'index.html'), { query: { syslocale: app.getLocale() } });
+  win.loadFile(path.join(__dirname, 'assets', 'index.html'), { query: { syslocale: localeTag } });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http')) shell.openExternal(url);
     return { action: 'deny' };
@@ -1099,7 +1115,91 @@ function installDownloadGuard() {
   });
 }
 
+/* ============================================================
+ * 桌面图标名字跟系统语言走（1.3.0-beta23）
+ * 用户装完，桌面上看到的是「快捷方式的名字」，不是窗口标题。
+ * Windows 的可执行文件名是磁盘上的真实文件名，改了就断掉自动更新，
+ * 所以这里在桌面/应用菜单里建一个按系统语言命名的快捷方式，指向原程序。
+ * 只在没有同名项时建一次，并记 marker，不会每次启动都往桌面塞东西。
+ * ========================================================== */
+const SHORTCUT_MARK = () => path.join(app.getPath('userData'), 'desktop-shortcut.json');
+const DESKTOP_NAMES = { zh_CN: 'MC工具箱', zh_TW: 'MC工具箱', zh_HK: 'MC工具箱', ja: 'MCツールボックス', ko: 'MC 툴박스' };
+
+function desktopName() { return APP_NAME; }
+
+function writeFileSafe(p, s) {
+  try { fs.mkdirSync(path.dirname(p), { recursive: true }); } catch (e) { }
+  try { fs.writeFileSync(p, s); return true; } catch (e) { return false; }
+}
+
+function ensureDesktopShortcut() {
+  try {
+    const want = desktopName();
+    const mark = SHORTCUT_MARK();
+    let prev = null;
+    try { prev = JSON.parse(fs.readFileSync(mark, 'utf8')); } catch (e) { }
+    if (prev && prev.name === want && prev.v === app.getVersion()) return;
+
+    const made = [];
+    if (process.platform === 'win32') {
+      let desk = '';
+      try { desk = app.getPath('desktop'); } catch (e) { desk = ''; }
+      if (desk) {
+        // 上一次建出来的是旧语言的名字，清掉，免得上桌面出现两个图标
+        if (prev && prev.win && prev.win !== want && prev.lnk) {
+          try { fs.unlinkSync(prev.lnk); } catch (e) { }
+        }
+        const lnk = path.join(desk, want + '.lnk');
+        let ok = false;
+        try {
+          ok = shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'update' : 'create', {
+            target: process.execPath,
+            cwd: path.dirname(process.execPath),
+            description: want,
+            icon: process.execPath,
+            iconIndex: 0,
+            appUserModelId: 'com.doubao.mctoolbox'
+          });
+        } catch (e) { ok = false; }
+        if (ok) made.push(lnk);
+      }
+    } else {
+      // Linux：应用菜单那份（所有语言都写进去，菜单按系统语言自己挑）+ 桌面一份
+      const home = app.getPath('home');
+      const iconAbs = path.join(path.dirname(process.execPath), 'MC工具箱.png');
+      const icon = fs.existsSync(iconAbs) ? iconAbs : 'mctoolbox';
+      const body = [
+        '[Desktop Entry]', 'Type=Application', 'Version=1.0', 'Terminal=false',
+        'Name=MC Toolbox',
+        'Name[zh_CN]=MC\u5de5\u5177\u7bb1', 'Name[zh_TW]=MC\u5de5\u5177\u7bb1', 'Name[zh_HK]=MC\u5de5\u5177\u7bb1',
+        'Name[ja]=MC\u30c4\u30fc\u30eb\u30dc\u30c3\u30af\u30b9', 'Name[ko]=MC \ud234\ubc15\uc2a4',
+        'Comment=Minecraft world, add-on and script toolbox',
+        'Comment[zh_CN]=Minecraft \u5b58\u6863\u3001\u9644\u52a0\u5305\u4e0e\u811a\u672c\u5de5\u5177\u7bb1',
+        'Exec="' + process.execPath + '" %U',
+        'Icon=' + icon,
+        'Categories=Utility;',
+        ''
+      ].join('\n');
+      const menu = path.join(home, '.local/share/applications/mc-toolbox.desktop');
+      if (writeFileSafe(menu, body)) made.push(menu);
+      let desk = '';
+      try { desk = app.getPath('desktop'); } catch (e) { desk = ''; }
+      if (desk && fs.existsSync(desk)) {
+        if (prev && prev.desk && prev.desk !== path.join(desk, want + '.desktop')) {
+          try { fs.unlinkSync(prev.desk); } catch (e) { }
+        }
+        const d = path.join(desk, want + '.desktop');
+        if (writeFileSafe(d, body)) {
+          try { fs.chmodSync(d, 0o755); made.push(d); } catch (e) { }
+        }
+      }
+    }
+    writeFileSafe(mark, JSON.stringify({ v: app.getVersion(), name: want, win: process.platform === 'win32' ? want : '', lnk: made[0] || '', desk: made[1] || '', at: Date.now() }));
+  } catch (e) { }
+}
+
 app.whenReady().then(() => {
+  ensureDesktopShortcut();
   installDownloadGuard();
   createWindow();
   globalShortcut.register('F11', () => { if (win) win.setFullScreen(!win.isFullScreen()); });

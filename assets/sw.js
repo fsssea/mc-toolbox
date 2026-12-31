@@ -1,5 +1,5 @@
 /* MC Toolbox PWA offline cache (generated at build time) */
-const CACHE = 'mctoolbox-1.3.0-beta22';
+const CACHE = 'mctoolbox-1.3.0-beta23';
 const FILES = [
   "./icon-512.png",
   "./icon-192.png",

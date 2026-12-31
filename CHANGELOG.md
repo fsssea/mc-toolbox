@@ -1,5 +1,23 @@
 # 更新日志
 
+## 1.3.0-beta23 内测版（2026-12-31）
+
+这一版专治「装完之后桌面上那个名字」：桌面端（Windows / Linux）补上真正的实现，不再是只改窗口标题；顺手修掉数据目录跟着语言跑、tar 包里两个顶层目录两处老毛病。
+
+### 桌面上的名字
+
+- 桌面端主进程新增 `ensureDesktopShortcut()`：Windows 用 `shell.writeShortcutLink` 在桌面建一个按系统语言命名的 `.lnk`（指向原 exe，参数带 `appUserModelId`）；Linux 同时写 `~/.local/share/applications/mc-toolbox.desktop`（五种语言的 `Name[...]` 全写进去，菜单自己挑）和桌面一份可执行的 `.desktop`。
+- 只在没有同名项时建一次，并把结果写进 `<userData>/desktop-shortcut.json`；系统语言变了会清掉旧语言那份再建新的，不会出现两个图标。
+- 名字的来源统一成 `localeTag`：先看环境变量 `MCBOX_UI_LOCALE`（`MCBOX_UI_LOCALE=ja` 就能在中文电脑上验日文效果），再看 `app.getLocale()`。同一串语言同时 `appendSwitch('lang')` 给渲染进程，界面文字和桌面名字不会再一个中文一个英文。
+
+### 顺手修的
+
+- 用户数据目录钉死成 `MC工具箱`：以前 `app.setName()` 跟着语言变，数据目录也跟着变，切系统语言后设置、缓存、登录态像全丢了。
+- 网页层语言判定补上壳传进来的 `?syslocale=`（`lang-resolve.js`、`i18n-fallback.js`、`app-name.js` 三处），桌面端界面语言以前会被 `navigator.language` 的 `en-US` 带偏。
+- Linux tar.gz 改成从 deb 安装树整份重建，包内只有一个顶层目录 `MC工具箱-Linux-<版本>`；旧包里同时留着 `1.2.9.7` 和当前版本两个目录，解压出来两坨一样的程序。
+- `resources/app/package.json` 的 `productName` 统一成 `MC Toolbox`、`version` 跟发包同步（之前一直停在 6.3.1）。
+- 更新日志弹层的朗读设置三行标签补上日文 / 韩文（以前只有中文会翻，其它语言露英文 `Engine` / `Dialect` / `Speed`）。
+
 ## 1.3.0-beta22 内测版（2026-12-31）
 
 软件名不再写死「MC工具箱」，跟着系统语言走；白天 / 护眼两套主题补齐了一大批以前没跟上的界面。

@@ -73,6 +73,18 @@
       var c = normalize(s);
       if (c) return c;
     }
+    // 桌面壳（Windows / Linux）启动时会把系统语言放在 ?syslocale= 里带进来。
+    // 为什么不用 navigator：Electron 里的 navigator.language 常常是 en-US，
+    // 跟系统设置的语言对不上，这里以壳给的那个为准。
+    try {
+      var q = String((w.location && w.location.search) || '');
+      var m = /[?&]syslocale=([^&#]+)/.exec(q);
+      if (m) {
+        var cq = normalize(decodeURIComponent(m[1]));
+        if (cq) return cq;
+      }
+    } catch (e) { }
+
     // 跟随系统：系统语言就是 navigator 报的那一串（Android WebView 同样会给系统语言） (Follow system: the system language is whatever navigator reports (the Android WebView reports it too))
     var navs = [];
     try { navs = navigator.languages ? Array.prototype.slice.call(navigator.languages) : []; } catch (e) { navs = []; }

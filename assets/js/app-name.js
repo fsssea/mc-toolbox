@@ -1,5 +1,5 @@
 /* ===================================================================
- * app-name.js —— 软件名跟着系统语言走（1.3.0-beta22）
+ * app-name.js —— 软件名跟着系统语言走（1.3.0-beta23）
  * -------------------------------------------------------------------
  * 以前名字是写死的「MC工具箱」：安卓桌面图标叫这个、Windows 标题栏叫这个、
  * Linux 应用菜单叫这个、浏览器标签也叫这个。系统是英文/日文/韩文的用户，
@@ -32,7 +32,21 @@
     ja_JP: 'ベータ', ko_KR: '베타'
   };
 
+  var SYSQ = (function () {
+    try {
+      var m = /[?&]syslocale=([^&#]+)/.exec(String((w.location && w.location.search) || ''));
+      if (!m) return '';
+      var q = decodeURIComponent(m[1]).replace(/_/g, '-').toLowerCase();
+      if (q.indexOf('zh') === 0) return /hant|tw|hk|mo/.test(q) ? 'zh_TW' : 'zh_CN';
+      if (q.indexOf('ja') === 0) return 'ja_JP';
+      if (q.indexOf('ko') === 0) return 'ko_KR';
+      if (q.indexOf('en') === 0) return 'en_US';
+      return '';
+    } catch (e) { return ''; }
+  })();
+
   function lang() {
+    if (SYSQ) return SYSQ;
     try {
       if (w.MCTLang && typeof w.MCTLang.resolved === 'function') {
         var c = w.MCTLang.resolved();

@@ -22,6 +22,20 @@
     var saved = null;
     try { saved = localStorage.getItem('mcbeLang'); } catch (e) {}
     if (saved && saved !== 'auto' && LOCALES.indexOf(saved) >= 0) return saved;
+    // 桌面壳（Windows/Linux）会把系统语言放在 ?syslocale= 里带进来。
+    // Electron 的 navigator.language 经常是 en-US，跟系统设置对不上，所以这里先认它。
+    try {
+      var m = /[?&]syslocale=([^&#]+)/.exec(String(location.search || ''));
+      if (m) {
+        var q = decodeURIComponent(m[1]).replace('-', '_');
+        var k;
+        if (LOCALES.indexOf(q) >= 0) return q;
+        for (k = 0; k < LOCALES.length; k++) if (LOCALES[k].toLowerCase() === q.toLowerCase()) return LOCALES[k];
+        var b = q.toLowerCase().split('_')[0];
+        if (b === 'zh') return /tw|hk|mo|hant/.test(q.toLowerCase()) ? 'zh_TW' : 'zh_CN';
+        for (k = 0; k < LOCALES.length; k++) if (LOCALES[k].toLowerCase().split('_')[0] === b) return LOCALES[k];
+      }
+    } catch (e) { }
     var nav = String(navigator.language || 'zh_CN').replace('-', '_');
     if (LOCALES.indexOf(nav) >= 0) return nav;
     var i;
