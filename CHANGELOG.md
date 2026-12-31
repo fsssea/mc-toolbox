@@ -17,6 +17,7 @@
 - Linux tar.gz 改成从 deb 安装树整份重建，包内只有一个顶层目录 `MC工具箱-Linux-<版本>`；旧包里同时留着 `1.2.9.7` 和当前版本两个目录，解压出来两坨一样的程序。
 - `resources/app/package.json` 的 `productName` 统一成 `MC Toolbox`、`version` 跟发包同步（之前一直停在 6.3.1）。
 - 更新日志弹层的朗读设置三行标签补上日文 / 韩文（以前只有中文会翻，其它语言露英文 `Engine` / `Dialect` / `Speed`）。
+- 打包压缩级别统一成标准档（gzip / deflate 默认级别 6）：tar.gz 从 186.9 MB 降到 171.8 MB，多花一分钟打包时间；deb 一直是 xz 默认档，Windows zip 内部条目本来就是标准档。以后不再为提速改用低级压缩。
 
 ## 1.3.0-beta22 内测版（2026-12-31）
 
