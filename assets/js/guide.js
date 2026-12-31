@@ -948,6 +948,10 @@
     '.gmore{margin:10px 0 0;padding:9px 2px 0;border-top:1px dashed #2c3340}' +
     '.gmore b{display:block;margin:2px 0 0;font-size:12px;color:#8b98ab;font-weight:600;letter-spacing:.02em}' +
     '.gmore p{margin:8px 0 0;color:#a9b6c7;font-size:12.8px;line-height:1.72}' +
+    '.gimpl{margin:11px 0 0;padding:10px 12px;border:1px solid #2c3340;border-left:2px solid #46679a;' +
+    'border-radius:10px;background:#0e131b}' +
+    '.gimpl b{display:block;font-size:11.5px;color:#8fb0d8;font-weight:600;letter-spacing:.03em}' +
+    '.gimpl p{margin:8px 0 0;color:#a3b1c4;font-size:12.5px;line-height:1.72;overflow-wrap:anywhere;word-break:break-word}' +
     '.grow{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}' +
     '.gbtn{border:1px solid #2c3340;background:#161d27;color:#c7d0dd;border-radius:9px;padding:9px 13px;' +
     'font:12.5px/1 system-ui;cursor:pointer}.gbtn.pri{border-color:#2f7df6;background:#2f7df6;color:#fff;font-weight:600}' +
@@ -1017,6 +1021,8 @@
 
     var goCmd = GO[id];
     var extra = (MORE[lang()] && MORE[lang()][id]) || [];
+    var implPack = (window.MCTGuideImpl && window.MCTGuideImpl[lang()]) || (window.MCTGuideImpl && window.MCTGuideImpl.zh_CN) || null;
+    var impl = (implPack && implPack.ch && implPack.ch[id]) || [];
     var html = '<div class="gcard">' +
       '<div class="gno">' + String(idx + 1).padStart(2, '0') + ' / ' + ORDER.length + '</div>' +
       '<h3>' + esc(ch.n) + '</h3>' +
@@ -1024,6 +1030,7 @@
       '<ol>' + ch.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
       (ch.tip ? '<div class="gtip">' + esc(ch.tip) + '</div>' : '') +
       (extra.length ? '<div class="gmore"><b>' + esc(MORE_T[lang()] || MORE_T.zh_CN) + '</b>' + extra.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>' : '') +
+      (impl.length ? '<div class="gimpl"><b>' + esc(implPack.title || '') + '</b>' + impl.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>' : '') +
       (goCmd ? '<div class="grow"><button class="gbtn go" type="button" id="ggo">' + esc(t.go) + ' →</button></div>' : '') +
       '</div>' +
       '<p style="color:#7f8ea4;font-size:11.5px;margin:10px 2px 0">' + esc(t.hint) + '</p>';
