@@ -1,6 +1,6 @@
 /* 版本门禁：服务端 version.json 可永久停用指定版本（例如能绕过 API Key 的 1.2.1）。 (Version gate: version.json on the server can permanently disable specific versions (for example 1.2.1, which bypassed the API key).) */
 (function () {
-  var CUR = '1.3.0-beta21';
+  var CUR = '1.3.0-beta22';
   var SRC = 'https://mctoolbox.pages.dev/version.json';
   function cmp(a, b) {
     var x = String(a).split('.'), y = String(b).split('.');
@@ -29,10 +29,10 @@
       var d = document.createElement('div');
       d.id = 'verGate';
       d.setAttribute('role', 'alertdialog');
-      d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0b0d12;color:#e8ecf5;display:flex;align-items:center;justify-content:center;padding:24px;font:15px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center';
+      d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0b0d12;color:var(--fg,#e8ecf5);display:flex;align-items:center;justify-content:center;padding:24px;font:15px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center';
       d.innerHTML =
         '<div style="max-width:520px">' +
-        '<div style="font-size:13px;letter-spacing:.18em;color:#8b93a7;margin-bottom:10px">VERSION ' + CUR + ' DISABLED</div>' +
+        '<div style="font-size:13px;letter-spacing:.18em;color:var(--sub,#8b93a7);margin-bottom:10px">VERSION ' + CUR + ' DISABLED</div>' +
         '<h2 style="font-size:22px;margin:0 0 12px">' + txt(p) + '</h2>' +
         '<p style="color:#aab3c5;margin:0 0 18px">' + ((p.detail && p.detail.zh) || '1.2.1 及更早版本允许扩展不填 API Key 直接调用收费接口，已停止支持。') + '</p>' +
         '<a href="' + ((p.updateUrl) || 'https://mctoolbox.pages.dev/dl/') + '" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#4c8dff;color:#fff;text-decoration:none;font-weight:600">下载 1.2.3</a>' +

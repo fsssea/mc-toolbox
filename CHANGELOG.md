@@ -1,5 +1,28 @@
 # 更新日志
 
+## 1.3.0-beta22 内测版（2026-12-31）
+
+软件名不再写死「MC工具箱」，跟着系统语言走；白天 / 护眼两套主题补齐了一大批以前没跟上的界面。
+
+### 软件名
+
+- 新增 `assets/js/app-name.js`：安卓桌面图标名、桌面窗口标题、Linux 应用菜单名、浏览器标签、PWA 安装名一起跟着语言变。中文（简 / 繁）是「MC工具箱」，日文「MCツールボックス」，韩文「MC 툴박스」，其余语言「MC Toolbox」；角标同步成 内测版 / 內測版 / ベータ / 베타 / Beta。
+- 安卓 `res/values/strings.xml` 默认值改成英文，另加 `values-zh`、`values-zh-rTW`、`values-ja`、`values-ko`、`values-en`；Linux 的 `.desktop` 补 `Name[zh_CN]/[zh_TW]/[zh_HK]/[ja]/[ko]`；桌面端 `main.js` 按 `app.getLocale()` 设 `app.setName()` 和窗口标题。
+- PWA manifest 多了 `manifest.en/zh_TW/ja/ko.webmanifest` 四份，运行时按语言换 `<link rel="manifest">`。
+- 标题和一个名字会跟主程序的自动翻译打架（繁中词表把「MC工具箱」翻成 MC Toolbox，两边互相改写、画面抖动），给名字加了 `data-noi18n` 标记并留了兜底校正，现在只由这一层决定。
+
+### 主题
+
+- 新增 `assets/js/theme-bridge.js`：保证「按现实时间」在切后台再回来、跨整点时也能重算；`color-scheme` 跟着主题写进 `<html>`，手机状态栏颜色跟着变。
+- 跑了一遍全局颜色改令牌（290+ 处）：开发者选项整块面板、指导、市场、更新日志、错误兜底页、分块引擎、账号、知识页、脚本工坊里原本写死的深色底，现在白天 / 护眼下都是浅底深字。
+- 修掉三处「变量自己引用自己」的写法（`:root` 和 `:host` 里的 `--x:var(--x,...)`），这类写法会让变量永远停在深色值上，白天主题怎么换都不生效。
+- API 文档、脚本体检这些挂在 shadow DOM 里的面板以前为了不被宿主冲白，把自己的色板锁死成深色，现在改成继承主题。
+- 新增语义色令牌：提示黄框、成功绿、失败红各自一套深浅值，浅色下不再是「亮黄字压白底」。
+
+### 版本串
+
+- `1.3.0-beta22` / `versionCode 180`，SW 缓存 `mctoolbox-1.3.0-beta22`。
+
 ## 1.3.0-beta21 内测版（2026-12-31）
 
 「强制 OpenGL ES」这次是真的原生了：GLES 的绘制代码搬进了 `libmctbvk.so`。

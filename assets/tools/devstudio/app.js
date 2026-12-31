@@ -331,14 +331,14 @@
     var wrap = document.createElement('div');
     wrap.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.72);display:flex;' +
       'align-items:center;justify-content:center;padding:14px';
-    wrap.innerHTML = '<div style="width:100%;max-width:520px;background:#111a26;border:1px solid #22304a;' +
+    wrap.innerHTML = '<div style="width:100%;max-width:520px;background:var(--bg2,#111a26);border:1px solid var(--line3,#22304a);' +
       'border-radius:12px;padding:12px"><b style="font-size:13px">' + esc(title) + '</b>' +
-      '<textarea id="mTx" style="width:100%;min-height:180px;margin-top:8px;background:#0d141d;color:#d7e2f2;' +
-      'border:1px solid #202b3a;border-radius:8px;padding:8px;font:11.5px/1.5 ui-monospace,monospace"></textarea>' +
+      '<textarea id="mTx" style="width:100%;min-height:180px;margin-top:8px;background:var(--code,#0d141d);color:var(--fg,#d7e2f2);' +
+      'border:1px solid var(--panel,#202b3a);border-radius:8px;padding:8px;font:11.5px/1.5 ui-monospace,monospace"></textarea>' +
       '<div style="display:flex;gap:8px;margin-top:8px">' +
-      '<button id="mCp" style="flex:1;background:#1c2533">复制</button>' +
+      '<button id="mCp" style="flex:1;background:var(--hover,#1c2533)">复制</button>' +
       '<button id="mOk2" style="flex:1;background:#2f6fd0">确定</button>' +
-      '<button id="mX" style="flex:1;background:#1c2533">关闭</button></div></div>';
+      '<button id="mX" style="flex:1;background:var(--hover,#1c2533)">关闭</button></div></div>';
     document.body.appendChild(wrap);
     var tx = wrap.querySelector('#mTx');
     tx.value = text || '';
@@ -380,7 +380,7 @@
     var d = document.createElement('div');
     d.textContent = m;
     d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(18,24,34,.96);' +
-      'color:#e8ecf5;padding:8px 14px;border-radius:9px;font:12px system-ui;border:1px solid rgba(255,255,255,.12);z-index:200';
+      'color:var(--fg,#e8ecf5);padding:8px 14px;border-radius:9px;font:12px system-ui;border:1px solid rgba(255,255,255,.12);z-index:200';
     document.body.appendChild(d);
     setTimeout(function () { d.remove(); }, 1600);
   }

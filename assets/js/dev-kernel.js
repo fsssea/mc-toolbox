@@ -107,7 +107,7 @@
         toastEl.id = 'mctDevToast';
         toastEl.style.cssText = 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);' +
           'max-width:82vw;padding:9px 14px;border-radius:10px;background:rgba(18,24,34,.96);' +
-          'color:#e8ecf5;font:13px/1.45 system-ui,sans-serif;border:1px solid rgba(255,255,255,.12);' +
+          'color:var(--fg,#e8ecf5);font:13px/1.45 system-ui,sans-serif;border:1px solid rgba(255,255,255,.12);' +
           'z-index:2147483600;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transition:opacity .18s';
         document.body.appendChild(toastEl);
       }
@@ -124,13 +124,13 @@
     if (!el) {
       el = document.createElement('div');
       el.id = 'mctDevPanel';
-      el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#0b0f15;' +
-        'display:flex;flex-direction:column;font:13px/1.55 system-ui,sans-serif;color:#e8ecf5';
+      el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:var(--bg2,#0b0f15);' +
+        'display:flex;flex-direction:column;font:13px/1.55 system-ui,sans-serif;color:var(--fg,#e8ecf5)';
       el.innerHTML =
         '<div style="height:46px;flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:0 12px;' +
-        'background:#111722;border-bottom:1px solid rgba(255,255,255,.08)">' +
+        'background:var(--panel3,#111722);border-bottom:1px solid rgba(255,255,255,.08)">' +
         '<b id="mctDevPanelTitle" style="font-weight:600"></b>' +
-        '<button id="mctDevPanelX" style="margin-left:auto;background:#1c2533;border:0;color:#e8ecf5;' +
+        '<button id="mctDevPanelX" style="margin-left:auto;background:var(--hover,#1c2533);border:0;color:var(--fg,#e8ecf5);' +
         'border-radius:8px;padding:7px 12px;font:12px/1 system-ui,sans-serif">关闭</button></div>' +
         '<div id="mctDevPanelBody" style="flex:1 1 auto;overflow:auto;padding:14px"></div>';
       document.body.appendChild(el);
@@ -304,7 +304,7 @@
     st.textContent =
       '.toolcard.devc{position:relative;box-shadow:inset 3px 0 0 #4aa3ff}' +
       '.toolcard.devc[data-off="1"]{opacity:.45}' +
-      '.toolcard.devc[data-off="1"]{box-shadow:inset 3px 0 0 #8b93a7}';
+      '.toolcard.devc[data-off="1"]{box-shadow:inset 3px 0 0 var(--sub,#8b93a7)}';
     document.head.appendChild(st);
   }
 
@@ -385,7 +385,7 @@
     try {
       var el = document.createElement('div');
       el.id = 'mctDevSplash';
-      el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#06090d;color:#7fd4ff;' +
+      el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:var(--bg2,#06090d);color:var(--dir,#7fd4ff);' +
         'display:flex;align-items:center;justify-content:center;font:13px/1.6 system-ui,sans-serif;letter-spacing:.04em';
       el.textContent = msg;
       document.body.appendChild(el);

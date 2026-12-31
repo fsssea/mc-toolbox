@@ -279,25 +279,25 @@
     '.wrap.on{display:flex}' +
     '.scrim{position:absolute;inset:0;background:rgba(4,7,11,.62);backdrop-filter:blur(2px)}' +
     '.card{position:relative;width:100%;max-width:520px;margin:0 10px 10px;border-radius:16px;border:1px solid #3a2b2b;' +
-    'background:#151b24;color:#e8edf5;font:13px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;' +
+    'background:#151b24;color:var(--fg,#e8edf5);font:13px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;' +
     'box-shadow:0 24px 60px rgba(0,0,0,.5);max-height:82vh;display:flex;flex-direction:column;overflow:hidden}' +
     '.hd{display:flex;align-items:center;gap:9px;padding:13px 14px 9px;flex:0 0 auto}' +
     '.bdg{flex:0 0 auto;font:11px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:6px;' +
     'background:rgba(196,74,74,.16);color:#ffb3b3;border:1px solid rgba(196,74,74,.42)}' +
     '.hd b{font-size:14.5px;line-height:1.4;flex:1 1 auto}' +
-    '.x{border:0;background:transparent;color:#8b97a8;font-size:18px;line-height:1;padding:2px 6px;cursor:pointer}' +
+    '.x{border:0;background:transparent;color:var(--sub,#8b97a8);font-size:18px;line-height:1;padding:2px 6px;cursor:pointer}' +
     '.bd{padding:2px 14px 6px;overflow:auto;flex:1 1 auto}' +
-    '.w{color:#dfe6f0;margin:0 0 8px}' +
-    '.lbl{color:#8b97a8;font-size:11.5px;letter-spacing:.05em;margin:10px 0 3px}' +
+    '.w{color:var(--fg,#dfe6f0);margin:0 0 8px}' +
+    '.lbl{color:var(--sub,#8b97a8);font-size:11.5px;letter-spacing:.05em;margin:10px 0 3px}' +
     '.why{color:#aab6c6;margin:0}' +
-    'ol{margin:6px 0 0;padding-left:19px;color:#cfd8e4}ol li{margin:3px 0}' +
-    '.ft{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px 13px;flex:0 0 auto;border-top:1px solid #232b36}' +
-    '.b{border:1px solid #2f3a48;background:#1b2330;color:#cdd7e3;border-radius:10px;padding:9px 13px;' +
+    'ol{margin:6px 0 0;padding-left:19px;color:var(--fg2,#cfd8e4)}ol li{margin:3px 0}' +
+    '.ft{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px 13px;flex:0 0 auto;border-top:1px solid var(--line3,#232b36)}' +
+    '.b{border:1px solid var(--btnbd,#2f3a48);background:var(--badgebg,#1b2330);color:var(--fg2,#cdd7e3);border-radius:10px;padding:9px 13px;' +
     'font:12.5px/1 system-ui;cursor:pointer}.b:active{transform:scale(.98)}' +
     '.b.pri{border-color:#2f7df6;background:#2f7df6;color:#fff;font-weight:600}' +
-    '.b.gh{background:transparent;color:#8b97a8;border-color:#2a323d}' +
+    '.b.gh{background:transparent;color:var(--sub,#8b97a8);border-color:#2a323d}' +
     '.tip{color:#6f7d90;font-size:11.5px;margin:8px 0 0}' +
-    '.files{font:11.5px/1.7 ui-monospace,Menlo,monospace;color:#ffc9c9;background:#101720;border:1px solid #33272b;' +
+    '.files{font:11.5px/1.7 ui-monospace,Menlo,monospace;color:#ffc9c9;background:var(--logbg,#101720);border:1px solid #33272b;' +
     'border-radius:8px;padding:8px 10px;word-break:break-all;margin:4px 0 0}' +
     '.more{align-self:center;color:#7f8ca0;font-size:11.5px;padding:2px 6px 12px}' +
     '@media(max-width:420px){.card{margin:0 6px 6px;max-height:88vh}}';
@@ -653,19 +653,19 @@
     helpHost.id = 'mctErrHelpHost';
     helpRoot = helpHost.attachShadow ? helpHost.attachShadow({ mode: 'open' }) : helpHost;
     helpRoot.innerHTML = '<style>' + CSS.replace(':host{all:initial}', '') +
-      '.wrap{position:fixed;inset:0;z-index:2147483060;background:#0b0f15;display:none;flex-direction:column;' +
-      'align-items:stretch;justify-content:flex-start;color:#e8edf5;font:13px/1.55 system-ui,-apple-system,sans-serif}' +
+      '.wrap{position:fixed;inset:0;z-index:2147483060;background:var(--bg2,#0b0f15);display:none;flex-direction:column;' +
+      'align-items:stretch;justify-content:flex-start;color:var(--fg,#e8edf5);font:13px/1.55 system-ui,-apple-system,sans-serif}' +
       '.wrap.on{display:flex}' +
-      '.hd2{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid #2c3340;background:#161d27;' +
+      '.hd2{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--line,#2c3340);background:var(--modalbg,#161d27);' +
       'padding-top:calc(12px + env(safe-area-inset-top,0px))}.hd2 b{font-size:14px;flex:1 1 auto}' +
-      '.hd2 button{border:1px solid #2c3340;background:transparent;color:#c7d0dd;border-radius:8px;padding:7px 12px;font:12px/1 system-ui}' +
+      '.hd2 button{border:1px solid var(--line,#2c3340);background:transparent;color:var(--fg2,#c7d0dd);border-radius:8px;padding:7px 12px;font:12px/1 system-ui}' +
       '.bd2{flex:1 1 auto;overflow:auto;overflow-x:hidden;padding:12px 16px 20px;max-width:760px;margin:0 auto;width:100%;box-sizing:border-box;word-break:break-word}' +
       '.row{border:1px solid #232d3b;border-radius:11px;background:#111823;padding:11px 12px;margin:0 0 9px}' +
       '.row .c{font:11px/1 ui-monospace,Menlo,monospace;color:#ffb3b3;background:rgba(196,74,74,.14);' +
       'border:1px solid rgba(196,74,74,.35);padding:3px 6px;border-radius:5px;margin-right:7px}' +
       '.row b{font-size:13.5px}.row p{margin:6px 0 0;color:#9dabbd;font-size:12.5px}' +
-      '.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #232b36;flex-wrap:wrap}' +
-      '.bar button{flex:1 1 auto;border:1px solid #2f3a48;background:#1b2330;color:#cdd7e3;border-radius:10px;padding:10px;' +
+      '.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line3,#232b36);flex-wrap:wrap}' +
+      '.bar button{flex:1 1 auto;border:1px solid var(--btnbd,#2f3a48);background:var(--badgebg,#1b2330);color:var(--fg2,#cdd7e3);border-radius:10px;padding:10px;' +
       'font:12.5px/1 system-ui}.bar button.pri{border-color:#2f7df6;background:#2f7df6;color:#fff;font-weight:600}' +
       '</style>' +
       '<div class="wrap"><div class="hd2"><b></b><button class="x" type="button"></button></div>' +
@@ -699,7 +699,7 @@
       var w = fill(txt(c, 'w'), sample);
       return '<div class="row"><span class="c">' + c + '</span><b>' + esc(t) + '</b><p>' + esc(w) + '</p></div>';
     }).join('');
-    bd.innerHTML = '<p style="color:#93a0b4;margin:0 0 10px;font-size:12.5px">' +
+    bd.innerHTML = '<p style="color:var(--fg2,#93a0b4);margin:0 0 10px;font-size:12.5px">' +
       '这些提示会在对应故障发生时自动弹出（同一条 8 秒内不重复）。关掉提示不会退出软件。' +
       '<br>下面是全部 ' + window.MCTErr.codes.length + ' 条。</p>' + list;
   }

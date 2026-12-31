@@ -7,7 +7,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #0f1115;
+  background: var(--bg2,#0f1115);
 }
 .ce-box.ce-noclip { overflow: visible; } /* 矮输入框（体检器那种 120px 的）别把补全弹层切掉 (Short boxes must not clip the popup) */
 .ce-box > .ce-hl {

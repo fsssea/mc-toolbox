@@ -6,6 +6,22 @@ let win = null;
 let reloadedAfterCrash = false;
 
 /* ============================================================
+ * 软件名跟系统语言走（1.3.0-beta22）
+ * 以前窗口标题、任务栏名都写死「MC工具箱」，英文/日文/韩文系统的用户
+ * 看到的是中文名。这里按 app.getLocale() 选一个，标题栏和 app 名一起改。
+ * 可执行文件名（安装目录里那个）不改，改了会断掉快捷方式和自动更新。
+ * ========================================================== */
+const APP_NAME = (function () {
+  let l = '';
+  try { l = String(app.getLocale() || '').toLowerCase(); } catch (e) { }
+  if (l.indexOf('ja') === 0) return 'MCツールボックス';
+  if (l.indexOf('ko') === 0) return 'MC 툴박스';
+  if (l.indexOf('zh') === 0) return 'MC工具箱';
+  return 'MC Toolbox';
+})();
+try { app.setName(APP_NAME); } catch (e) { }
+
+/* ============================================================
  * 3D graphics backend (developer option: force OpenGL / force Vulkan)
  * The backend must be appended to commandLine before app ready, so the config is read right at startup.
  * The config lives in <userData>/render-backend.json; the switch in the web UI takes effect after a restart.
@@ -1021,7 +1037,7 @@ function createWindow() {
     minWidth: 760,
     minHeight: 560,
     backgroundColor: '#0b0f15',
-    title: 'MC工具箱',
+    title: APP_NAME,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

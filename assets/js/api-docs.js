@@ -95,7 +95,7 @@
   <style>
     /* 宿主是浅色主题，变量会继承进来把深色面板冲成白底、签名变浅蓝看不清。 (The host uses a light theme, so inherited variables turn dark panels white and made signatures pale blue and unreadable.)
        这里把面板用的一套色值固定在 shadow 内，恢复原设计的深色代码文档样式。 */
-    :host{all:initial;--panel:#151a22;--fg:#e8edf5;--sub:#96a0b0;--line:#2c3340;--input:#10141c;--code:#0d1117;--hover:#1b2330}
+    :host{all:initial}
     *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
     .fab{position:static;right:auto;bottom:auto;z-index:9999;display:flex;max-width:100%;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;border:1px solid var(--line,#2c3340);background:var(--panel,#151a22);color:var(--fg,#e8edf5);font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
     .fab:active{transform:scale(.97)}
@@ -109,24 +109,24 @@
     .head .sp{flex:1}
     .x{width:32px;height:32px;border-radius:9px;border:1px solid var(--line,#2c3340);background:transparent;color:var(--fg,#e8edf5);font-size:18px;cursor:pointer}
     .search{margin:10px 16px 0;display:flex;gap:8px}
-    .search input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2c3340);background:var(--input,#10141c);color:var(--fg,#e8edf5);font-size:14px;outline:none}
+    .search input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2c3340);background:var(--panel3,#10141c);color:var(--fg,#e8edf5);font-size:14px;outline:none}
     .cats{display:flex;gap:6px;padding:10px 16px;overflow:auto;scrollbar-width:none;flex-wrap:wrap}
     .cat{flex:0 0 auto;padding:5px 11px;border-radius:999px;border:1px solid var(--line,#2c3340);background:transparent;color:var(--sub,#96a0b0);font-size:12px;cursor:pointer}
-    .cat.on{background:rgba(76,155,255,.16);border-color:#4c9bff;color:#8fc0ff}
+    .cat.on{background:rgba(76,155,255,.16);border-color:#4c9bff;color:var(--dir,#8fc0ff)}
     .list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 10px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
     .row{padding:10px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent}
     .row:hover{background:var(--hover,#1b2330);border-color:var(--line,#2c3340)}
     .row .n{font:600 13.5px/1.35 ui-monospace,Menlo,Consolas,monospace;color:var(--fg,#e8edf5);word-break:break-word}
     .row .d{font-size:12px;color:var(--sub,#96a0b0);margin-top:3px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-    .row .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:5px;margin-right:6px;background:rgba(76,155,255,.14);color:#8fc0ff}
+    .row .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:5px;margin-right:6px;background:rgba(76,155,255,.14);color:var(--dir,#8fc0ff)}
     .empty{padding:30px 16px;text-align:center;color:var(--sub,#96a0b0);font-size:13px}
     .detail{position:absolute;inset:0;background:var(--panel,#151a22);display:none;flex-direction:column;z-index:2}
     .detail.on{display:flex}
     .detail .dh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#2c3340);flex:0 0 auto}
     .detail .dh b{font-size:14.5px;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .backbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:9px;border:1px solid #2f7df6;background:rgba(47,125,246,.14);color:#8fc0ff;font-size:13px;cursor:pointer}
+    .backbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:9px;border:1px solid #2f7df6;background:rgba(47,125,246,.14);color:var(--dir,#8fc0ff);font-size:13px;cursor:pointer}
     .detail .db{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
-    .sig{font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;background:#0d1117;border:1px solid #2c3340;border-radius:10px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;color:#9ecbff}
+    .sig{font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--bg2,#0d1117);border:1px solid var(--line,#2c3340);border-radius:10px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;color:#9ecbff}
     .desc{margin-top:12px;font-size:13px;line-height:1.7;color:var(--fg,#e8edf5)}
     .meta{margin-top:10px;font-size:12px;color:var(--sub,#96a0b0)}
     .acts{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line,#2c3340)}

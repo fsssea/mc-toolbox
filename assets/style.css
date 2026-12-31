@@ -134,7 +134,7 @@ th{color:var(--th);font-weight:500}
 
 .bookcard{border:1px solid var(--line3);border-radius:10px;padding:10px;margin:10px 0;background:var(--logbg)}
 
-.slotlist{max-height:46vh;overflow:auto;border:1px solid var(--line3);border-radius:10px;background:#0d131b}
+.slotlist{max-height:46vh;overflow:auto;border:1px solid var(--line3);border-radius:10px;background:var(--code,#0d131b)}
 .slotrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #1b2430}
 .slotrow:last-child{border-bottom:none}
 .slotname{flex:1;font-size:12.5px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -160,7 +160,7 @@ header{position:relative}
 --badgebg:#1b2331;--badgetx:#86a3cf;--th:#8fa3bf;--legend:#9aa6b8;--seltx:#dfe7f3;--langbd:#2a3a4f;
 --errbg:#3a1f22;--errbd:#7a3036;--errtx:#ffb4b8;--dangerbg:#3a2226;--dangerbd:#63343a;
 --mask:rgba(4,7,12,.72);--modalbg:#161d28;--modalln:#2a3647;
-}
+--tiptx:#f0d493;--tipbd:#a9822f;--tipbg:rgba(169,130,47,.12);--oktx:#9fe6c4;--okbd:#2f8f6a;--okbg:rgba(47,143,106,.16);--warnbd:#a9822f;--mktmask:rgba(6,9,18,.78);}
 html[data-theme="light"]{
 --bg:#f4f6fa;--bg2:#eef1f6;--fg:#1d2633;--fg2:#334052;--sub:#5b687a;--h3:#28323f;--head:#28323f;
 --muted:#6b7789;--muted2:#5f6b7d;--muted3:#647184;--label:#556173;--bright:#121a24;
@@ -171,7 +171,7 @@ html[data-theme="light"]{
 --badgebg:#eaf0fa;--badgetx:#2b5da8;--th:#4f5d70;--legend:#4f5d70;--seltx:#22303f;--langbd:#cfd8e6;
 --errbg:#fdecec;--errbd:#e7b0b3;--errtx:#a3262c;--dangerbg:#fdecec;--dangerbd:#e7b0b3;
 --mask:rgba(20,28,40,.45);--modalbg:#ffffff;--modalln:#d6dee9;
-}
+--tiptx:#7d5400;--tipbd:#c99633;--tipbg:#fdf4dc;--oktx:#1c6a45;--okbd:#2f8f6a;--okbg:#e8f7ef;--warnbd:#c99633;--mktmask:rgba(240,243,248,.80);}
 
 .themesel{position:absolute;top:14px;right:170px;background:var(--panel2);color:var(--fg);border:1px solid var(--langbd);border-radius:8px;padding:6px 8px;font-size:12px;max-width:130px}
 
@@ -185,9 +185,15 @@ html[data-theme="eye"]{
 --badgebg:#e2efd6;--badgetx:#33682f;--th:#4b5749;--legend:#4b5749;--seltx:#243021;--langbd:#c8d7bf;
 --errbg:#f7e9e2;--errbd:#dcb8a6;--errtx:#8d3b25;--dangerbg:#f7e9e2;--dangerbd:#dcb8a6;
 --mask:rgba(35,48,30,.4);--modalbg:#f2f7ed;--modalln:#cfdbca;
-}
+--tiptx:#5d4a12;--tipbd:#b99a4a;--tipbg:#f4efd6;--oktx:#255f42;--okbd:#4a8a63;--okbg:#e8f0e2;--warnbd:#b99a4a;--mktmask:rgba(235,240,228,.80);}
 html[data-theme="eye"] .mapwrap canvas,
 html[data-theme="eye"] #structCv{filter:sepia(.18) saturate(.85) brightness(.97)}
+
+/* 主题配套：原生控件（下拉框、滚动条、输入光标）跟着主题换，别一层深一层浅 */
+html{color-scheme:dark}
+html[data-theme="light"],html[data-theme="eye"]{color-scheme:light}
+/* 护眼：所有画布统一压一层暖色，跟两块地图保持一致（以前只盖了 .mapwrap 和结构预览） */
+html[data-theme="eye"] canvas{filter:sepia(.18) saturate(.85) brightness(.97)}
 
 /* Header fix: title and controls share one row and wrap when space runs out, instead of an absolutely positioned overlay */
 header{position:static;padding:14px 14px 0}
@@ -354,15 +360,15 @@ body.bigscreen .codestatus{font-size:13px}
 
 /* New in 6.1.0: add-on localisation entry (replaces the old one-click localiser) */
 #btnLocalize{background:#2f7df6;border-color:#2f7df6;color:#fff}
-.mci-overlay{position:fixed;inset:0;z-index:30000;display:none;flex-direction:column;background:#0d1117}
+.mci-overlay{position:fixed;inset:0;z-index:30000;display:none;flex-direction:column;background:var(--bg2,#0d1117)}
 .mci-head{display:flex;align-items:center;gap:10px;height:50px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;color:var(--fg);padding-top:env(safe-area-inset-top,0px)}
 .mci-title{font-size:15px;font-weight:600}
 .mci-sub{font-size:11px;color:var(--sub)}
 .mci-sp{flex:1}
 .mci-btn{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:12px;cursor:pointer}
 .mci-close{background:rgba(255,255,255,.08)}
-.mci-body{flex:1;min-height:0;background:#0d1117}
-.mci-body iframe{width:100%;height:100%;border:0;display:block;background:#0d1117}
+.mci-body{flex:1;min-height:0;background:var(--bg2,#0d1117)}
+.mci-body iframe{width:100%;height:100%;border:0;display:block;background:var(--bg2,#0d1117)}
 .mci-toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:31000;background:#2f7df6;color:#fff;padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;max-width:90vw;word-break:break-all}
 .mci-toast.on{opacity:1}
 body.mci-lock{overflow:hidden}

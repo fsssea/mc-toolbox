@@ -4,19 +4,19 @@
   if (window.mctOpenKnowledge) return;
 
   var CSS = '' +
-    '#mctKBPane{position:fixed;inset:0;z-index:2147480300;background:#0b0f15;display:flex;flex-direction:column;' +
+    '#mctKBPane{position:fixed;inset:0;z-index:2147480300;background:var(--bg2,#0b0f15);display:flex;flex-direction:column;' +
     'border:1px solid rgba(255,255,255,.09);border-radius:0;overflow:hidden}' +
     '#mctKBPane.hide{display:none}' +
     '#mctKBPane .mctkb-bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px;' +
-    'background:#111722;border-bottom:1px solid rgba(255,255,255,.08);color:#e8ecf5;' +
+    'background:var(--panel3,#111722);border-bottom:1px solid rgba(255,255,255,.08);color:var(--fg,#e8ecf5);' +
     'font:12px/1.2 system-ui,-apple-system,sans-serif}' +
     '#mctKBPane .mctkb-bar b{font-weight:600}' +
     '#mctKBPane .mctkb-tag{font-size:10.5px;padding:1px 7px;border-radius:999px;' +
-    'background:rgba(47,125,246,.16);color:#9dc0ff;border:1px solid rgba(47,125,246,.3)}' +
+    'background:rgba(47,125,246,.16);color:var(--dir,#9dc0ff);border:1px solid rgba(47,125,246,.3)}' +
     '#mctKBPane .mctkb-sp{flex:1 1 auto}' +
-    '#mctKBPane button{background:#1c2533;border:0;color:#e8ecf5;border-radius:8px;padding:7px 11px;' +
+    '#mctKBPane button{background:var(--hover,#1c2533);border:0;color:var(--fg,#e8ecf5);border-radius:8px;padding:7px 11px;' +
     'font:12px/1 system-ui,sans-serif;cursor:pointer}' +
-    '#mctKBPane iframe{flex:1 1 auto;width:100%;border:0;background:#0b0f15}';
+    '#mctKBPane iframe{flex:1 1 auto;width:100%;border:0;background:var(--bg2,#0b0f15)}';
 
   var style = document.createElement('style');
   style.textContent = CSS;

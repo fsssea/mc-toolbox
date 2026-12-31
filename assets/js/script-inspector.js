@@ -67,7 +67,7 @@
     .lv{flex:0 0 auto;font-size:10px;padding:2px 6px;border-radius:5px;height:18px;line-height:14px;margin-top:1px}
     .lv.err{background:rgba(255,106,106,.18);color:#ff9a9a}
     .lv.warn{background:rgba(255,207,122,.16);color:#ffcf7a}
-    .lv.note{background:rgba(76,155,255,.16);color:#8fc0ff}
+    .lv.note{background:rgba(76,155,255,.16);color:var(--dir,#8fc0ff)}
     .lv.ok{background:rgba(67,197,138,.16);color:#7ee0b0}
     .loc{flex:0 0 auto;color:var(--sub,#96a0b0);font:11px/1.6 ui-monospace,Menlo,Consolas,monospace}
     .msg{flex:1;word-break:break-word}

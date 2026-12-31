@@ -1,9 +1,15 @@
 /* MC Toolbox PWA offline cache (generated at build time) */
-const CACHE = 'mctoolbox-1.3.0-beta21';
+const CACHE = 'mctoolbox-1.3.0-beta22';
 const FILES = [
   "./icon-512.png",
   "./icon-192.png",
   "./index.html",
+  "./manifest.webmanifest",
+  "./manifest.en.webmanifest",
+  "./manifest.zh_TW.webmanifest",
+  "./manifest.ja.webmanifest",
+  "./manifest.ko.webmanifest",
+
   "./assets_app.js",
   "./style.css",
   "./studio.css",
@@ -81,6 +87,8 @@ const FILES = [
   "./js/i18n-fallback.js",
   "./js/version-gate.js",
   "./js/app-version.js",
+  "./js/theme-bridge.js",
+  "./js/app-name.js",
   "./js/prefs.js",
   "./js/err-guard.js",
   "./js/tools-chunkedit.js",
