@@ -19,7 +19,7 @@
 - 更新日志弹层的朗读设置三行标签补上日文 / 韩文（以前只有中文会翻，其它语言露英文 `Engine` / `Dialect` / `Speed`）。
 - 打包压缩级别统一成标准档（gzip / deflate 默认级别 6）：tar.gz 从 186.9 MB 降到 171.8 MB，多花一分钟打包时间；deb 一直是 xz 默认档，Windows zip 内部条目本来就是标准档。以后不再为提速改用低级压缩。
 - 新增 Windows 安装程序 `MC-Toolbox-Windows-<版本>-setup.exe`（NSIS，LZMA solid，131.1 MB）：双击一路下一步就装好，桌面和开始菜单按系统界面语言建快捷方式，带卸载程序；脚本在 `_tools/win-installer/`（`setup.nsi` + `build.sh`）。zip 版继续保留给绿色版用户。
-
+- Windows 安装程序改成「只给当前用户装」：权限 asInvoker（不弹 UAC）、默认装到 `%LOCALAPPDATA%\Programs\MC Toolbox`，受限账户/机房电脑也能装；卸载信息同时写 32/64 位两套注册表视图；安装包 131.1 → 125.1 MB。
 ## 1.3.0-beta22 内测版（2026-12-31）
 
 软件名不再写死「MC工具箱」，跟着系统语言走；白天 / 护眼两套主题补齐了一大批以前没跟上的界面。
