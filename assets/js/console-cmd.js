@@ -190,6 +190,7 @@
     { id: 'updatelog', g: 'base', n: ['更新日志', '更新日誌', 'Update log'], open: function () { if (window.mctShowUpdateLog) { window.mctShowUpdateLog(); return null; } return t('notReady') + ' (updatelog)'; }, probe: function () { var u = $('mctUl'); return !!(u && u.classList.contains('on')); } },
     { id: 'knowledge', g: 'base', n: ['知识讲解', '知識講解', 'Knowledge'], open: function () { if (window.mctOpenKnowledge) { window.mctOpenKnowledge(); return null; } return t('notReady') + ' (knowledge)'; }, probe: function () { var k = $('mctKBPane'); return !!(k && !k.classList.contains('hide')); } },
     { id: 'console', g: 'base', n: ['控制台', '控制台', 'Console'], open: function () { return 'SELF'; }, probe: function () { return true; } },
+    { id: 'guide', g: 'base', n: ['使用指导', '使用指導', 'Guide'], open: function () { if (window.MCTGuide) { window.MCTGuide.open(); return null; } return t('notReady') + ' (guide)'; }, probe: function () { var g = $('mctGuideHost'); return !!(g && g.shadowRoot && g.shadowRoot.getElementById('gmask') && g.shadowRoot.getElementById('gmask').classList.contains('on')); } },
 
     /* ---- 存档相关 ---- */
     { id: 'hub', g: 'archive', n: ['工具中心', '工具中心', 'Tool hub'], open: function () { return clickId('btnToolHub', name(this.n)); } },
