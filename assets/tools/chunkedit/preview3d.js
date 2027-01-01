@@ -294,7 +294,7 @@
         'uniform sampler2D uTex;',
         'uniform sampler2D uShadow;',
         'uniform vec3 uSunDir, uSunCol, uSkyCol, uGroundCol, uEye, uFogCol;',
-        'uniform float uSunPower, uAmb, uFogDen, uWater, uExposure, uTime, uSoft, uNight, uShadowMin;',
+        'uniform float uSunPower, uAmb, uFogDen, uFogFar, uWater, uExposure, uTime, uSoft, uNight, uShadowMin;',
         'uniform float uRefl, uBloom, uFogK, uIsRefl, uMode;',
         'uniform sampler2D uReflTex;',
         'uniform vec2 uRes;',
@@ -329,22 +329,24 @@
         '  if (uMode > 2.5 && vFlag > 0.5 && vFlag < 1.5) discard;',
         '  float alpha = 1.0;',
         '  /* Vanilla look: texture x face direction factor x daylight, with the sun adding only a little */',
-        '  float faceK = N.y > 0.5 ? 1.0 : (N.y < -0.5 ? 0.52 : (abs(N.z) > 0.5 ? 0.84 : 0.72));',
+        '  /* 原版每个朝向有一套固定亮度：上 1.00 / 下 0.50 / 南北 0.80 / 东西 0.60。它不跟着太阳角度跑，所以转动视角时同一个面不会忽明忽暗 */',
+        '  float faceK = N.y > 0.5 ? 1.0 : (N.y < -0.5 ? 0.5 : (abs(N.z) > 0.5 ? 0.8 : 0.6));',
         '  vec3 tex = texture2D(uTex, vUV).rgb;',
-        '  tex = clamp((tex - 0.5) * 1.10 + 0.5, 0.0, 1.0);',
         '  vec3 V = normalize(uEye - vP);',
         '  float ndl = max(dot(N, uSunDir), 0.0);',
         '  float sh = ndl > 0.001 ? shadowAt(vLP, 0.0030 + 0.0075 * (1.0 - ndl)) : 1.0;',
         '  float shS = mix(uShadowMin, 1.0, sh);',
-        '  vec3 dayCol = mix(vec3(0.98, 0.99, 1.00), vec3(0.44, 0.52, 0.88), uNight);',
+        '  vec3 dayCol = mix(vec3(0.98, 0.99, 1.00), vec3(0.42, 0.50, 0.86), uNight);',
         '  float lowK = clamp(1.0 - smoothstep(0.06, 0.45, abs(uSunDir.y)), 0.0, 1.0);',
         '  dayCol = mix(dayCol, vec3(1.08, 0.78, 0.56), lowK * 0.38);',,
-        '  vec3 amb = dayCol * uAmb;',
+        '  /* 原版的天光：白天正好是 1.0，也就是贴图原色，各朝向的明暗差异全交给 faceK；太阳只当一点点暖色补光，不然顶面会白到发亮 */',
+        '  float baseL = clamp(uAmb * 1.35 * mix(1.0, 0.62, uNight), 0.0, 1.25);',
+        '  vec3 amb = dayCol * baseL;',
         '  vec3 sun = uSunCol * uSunPower * ndl * shS;',
-        '  vec3 col = tex * faceK * (amb + sun * 0.58);',
-        '  col += tex * uSunCol * 0.05 * ndl * shS;',
+        '  vec3 col = tex * faceK * baseL * dayCol;',
+        '  col += tex * uSunCol * uSunPower * ndl * 0.07 * shS;',
         '  /* Darken the whole shadow region a little to get the "darker under trees" feel of Vanilla Vibrant Visuals */',
-        '  col *= mix(uShadowMin, 1.0, sh);',
+        '  col *= mix(mix(1.0, uShadowMin, 0.55), 1.0, sh);',
         '  col *= mix(0.72, 1.0, vAO);',
         '  if (vFlag > 0.5 && vFlag < 1.5 && uIsRefl > 0.5) {',
         '    col = tex * vec3(0.70, 1.00, 1.10) * faceK * amb * 1.0;',
@@ -361,10 +363,11 @@
         '    float topK = step(0.5, N.y);',
         '    /* Water colour: teal near, deep blue far, giving depth through view distance */',
         '    float wd = clamp(length(uEye - vP) / 90.0, 0.0, 1.0);',
-        '    vec3 wcol = tex * mix(vec3(0.40, 0.86, 1.00), vec3(0.14, 0.42, 0.78), wd) * faceK * amb * 1.00;',
+        '    /* 原版水色是那一层青蓝（群系会微调），不是发光的水面 */',
+        '    vec3 wcol = tex * mix(vec3(0.26, 0.50, 0.92), vec3(0.16, 0.36, 0.78), wd) * faceK * amb * 1.00;',
         '    wcol = mix(wcol, wcol * 0.62 + vec3(0.02, 0.16, 0.24), topK * 0.55);',
         '    /* The old fat white streak looked fake: fine short highlights that flash only along the sun\'s reflection */',
-        '    wcol += uSunCol * pow(sn, 90.0) * 0.06 * uSunPower * topK;',
+        '    wcol += uSunCol * pow(sn, 90.0) * 0.025 * uSunPower * topK;',
         '    vec3 skyRefl = mix(uSkyCol * 0.70, vec3(0.24, 0.46, 0.78), 0.58) * (0.56 + 0.20 * uSunPower);',
         '    vec2 suv = gl_FragCoord.xy / uRes;',
         '    vec3 rcol = texture2D(uReflTex, suv).rgb;',
@@ -373,7 +376,7 @@
         '    /* Top-surface sparkle: high-frequency glints, like the "sunlight on water" screenshot */',
         '    vec2 gc = floor(vP.xz * 24.0 + vec2(uTime * 1.4, uTime * 0.8));',
         '    float spark = step(0.93, hash21(gc)) * smoothstep(0.72, 0.99, sn);',
-        '    wcol += uSunCol * spark * 0.28 * uSunPower * topK;',
+        '    wcol += uSunCol * spark * 0.08 * uSunPower * topK;',
         '    /* The sun path on the water: lay a band along the sun azimuth and break it into flickering shards with the ripples */',
         '    vec2 sdir = normalize(uSunDir.xz + vec2(1e-4, 1e-4));',
         '    vec2 fdir = normalize(vP.xz - uEye.xz + vec2(1e-4, 1e-4));',
@@ -382,27 +385,31 @@
         '    float wav2 = 0.5 + 0.5 * sin(vP.x * 5.9 - vP.z * 4.1 + uTime * 2.3);',
         '    float flick = smoothstep(0.42, 0.95, wav * 0.65 + wav2 * 0.35);',
         '    float nearK = clamp(1.0 - (length(vP - uEye) - 4.0) / 70.0, 0.25, 1.0);',
-        '    wcol += uSunCol * road * flick * nearK * 0.34 * uSunPower * topK;',
+        '    wcol += uSunCol * road * flick * nearK * 0.10 * uSunPower * topK;',
         '    vec3 Rv = reflect(-V, Nw);',
         '    float rg = pow(max(dot(Rv, uSunDir), 0.0), 60.0);',
         '    /* Narrow the reflection band and shatter it into short highlights with offset noise instead of one white ribbon */',
         '    float dash = 0.30 + 0.70 * hash21(floor(vec2(vP.x + vP.z, vP.x - vP.z) * 5.0) + floor(uTime * 2.5));',
-        '    wcol += uSunCol * rg * dash * 0.60 * uSunPower * topK;',
+        '    wcol += uSunCol * rg * dash * 0.22 * uSunPower * topK;',
         '    float shim = 0.5 + 0.5 * sin(vP.x * 2.1 + vP.z * 1.7 + uTime * 1.3);',
-        '    wcol += uSunCol * pow(shim, 6.0) * 0.06 * uSunPower * topK;',
+        '    wcol += uSunCol * pow(shim, 6.0) * 0.02 * uSunPower * topK;',
         '    col = wcol;',
-        '    alpha = mix(0.72, 0.34, clamp(fres, 0.0, 1.0));',
+        '    alpha = mix(0.80, 0.52, clamp(fres, 0.0, 1.0));',
         '  } else if (vFlag > 1.5) {',
         '    col = tex * 1.10 + uSunCol * uBloom * 0.30;',
         '  }',
         '  if (uMode > 2.5) { col = mix(col * 0.62, col * vec3(0.30, 0.58, 0.82) + vec3(0.01, 0.05, 0.09), 0.62); }',
+        '  /* 原版的雾是线性的：0.6 倍视距外开始起雾，到视距尽头完全遮住，颜色就是地平线的天色。以前是指数雾并且最多只压到 58%，远处山脊会一直浮着，不像原版 */',
         '  float d = length(uEye - vP);',
-        '  col = mix(col, uFogCol, clamp(1.0 - exp(-d * uFogDen * 3.2), 0.0, 0.58));',
+        '  float fogFar = max(uFogFar, 8.0);',
+        '  float fogNear = fogFar * 0.6;',
+        '  float fogF = clamp((d - fogNear) / max(fogFar - fogNear, 0.001), 0.0, 1.0);',
+        '  col = mix(col, uFogCol, fogF);',
         '  col *= uExposure;',
+        '  /* 原版画面没有额外拉饱和和压对比：这里只留一点点饱和度修正，不然比游戏里艳一档 */',
         '  float lum = dot(col, vec3(0.299, 0.587, 0.114));',
-        '  col = mix(vec3(lum), col, 1.24);',
-        '  col = clamp((col - 0.5) * 1.06 + 0.5, 0.0, 1.0);',
-        '  col *= vec3(1.02, 1.01, 0.99);',
+        '  col = mix(vec3(lum), col, 1.08);',
+        '  col *= vec3(1.0, 1.0, 1.0);',
         '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), alpha);',
         '}',
       ].join('\n'));
@@ -436,14 +443,14 @@
         '  vec3 dir = normalize(uFwd + uRight * (vNdc.x * uTan * uAspect) + uUp * (vNdc.y * uTan));',
         '  float hv = dir.y;',
         '  /* The background is a smooth vertical gradient with no hard edge near the horizon */',
-        '  float k = clamp((hv + 0.55) / 1.10, 0.0, 1.0);',
-        '  vec3 col = mix(uSkyHor * 0.86, uSkyTop, pow(k, 1.15));',
+        '  /* 原版天空：抬头看是一片平色，贴地平线那圈略亮，靠雾和水汽过渡到地面颜色 */',
+        '  vec3 col = mix(uSkyHor, uSkyTop, smoothstep(-0.10, 0.86, hv));',
         '  /* 黄昏时天空不是整片一样亮：太阳那一侧暖亮，背后那半天要暗下去，不然整屏糊成白的 (Dusk is not uniformly bright: the sun side glows warm and the opposite half of the sky falls dark, otherwise the whole screen washes out) */',
         '  {',
         '    vec3 sflat = normalize(vec3(uSkySun.x, 0.0, uSkySun.z) + vec3(0.0001, 0.0, 0.0001));',
         '    float az = max(dot(normalize(vec3(dir.x, 0.0, dir.z) + vec3(0.0001, 0.0, 0.0001)), sflat), 0.0);',
         '    float duskW = (1.0 - uNight) * clamp(1.0 - abs(hv) * 2.2, 0.0, 1.0);',
-        '    col *= mix(vec3(1.0), vec3(0.42, 0.47, 0.72), (1.0 - pow(az, 1.4)) * duskW * 0.85);',
+        '    col *= mix(vec3(1.0), vec3(0.50, 0.55, 0.78), (1.0 - pow(az, 1.4)) * duskW * 0.55);',
         '  }',
         '  float sd = max(dot(dir, uSunDir), 0.0);',
         '  col += uSunCol * (pow(sd, 3000.0) * 6.0 + pow(sd, 20.0) * 0.22 + pow(sd, 4.0) * (0.05 + uBloom * 0.35)) * uSunPower;',
@@ -560,6 +567,7 @@
         sunPower: gl.getUniformLocation(mainProg, 'uSunPower'),
         amb: gl.getUniformLocation(mainProg, 'uAmb'),
         fogDen: gl.getUniformLocation(mainProg, 'uFogDen'),
+        fogFar: gl.getUniformLocation(mainProg, 'uFogFar'),
         water: gl.getUniformLocation(mainProg, 'uWater'),
         refl: gl.getUniformLocation(mainProg, 'uRefl'),
         reflTex: gl.getUniformLocation(mainProg, 'uReflTex'),
@@ -804,9 +812,10 @@
         const dayK = Math.max(0, Math.min(1, (elev + 0.16) / 0.44));
         const nightK = Math.max(0, Math.min(1, (-elev - 0.14) / 0.30));
 
-        const dayTop = [0.31, 0.49, 0.93], dayHor = [0.62, 0.77, 0.99];
-        const duskTop = [0.13, 0.17, 0.42], duskHor = [0.98, 0.58, 0.32];
-        const nightTop = [0.016, 0.026, 0.070], nightHor = [0.045, 0.062, 0.130];
+        /* 原版的白天天色就是 #78A7FF 那一片，天顶和地平线几乎一样，不再是一块往下渐深的蓝 */
+        const dayTop = [0.47, 0.655, 1.00], dayHor = [0.55, 0.72, 1.00];
+        const duskTop = [0.11, 0.13, 0.31], duskHor = [1.00, 0.58, 0.28];
+        const nightTop = [0.015, 0.020, 0.045], nightHor = [0.030, 0.040, 0.080];
 
         let top = mix3([0, 0, 0], duskTop, dayTop, dayK);
         let hor = mix3([0, 0, 0], duskHor, dayHor, dayK);
@@ -872,6 +881,12 @@
           const bloom = (p.bloom != null ? Math.max(0, Math.min(100, p.bloom)) : 35) / 100;
           const rtK = (p.preset === 'rt' && p.rtDist) ? Math.max(0.55, Math.min(1.5, 12 / p.rtDist)) : 1;
           const fogDen = (p.fog != null ? p.fog : 0.0011) * fogK * rtK;
+          /* 原版的雾按「视距」定：0.6 视距外起雾、到视距尽头全遮。这里视距 = 相机到体积中心的距离 + 体积半径，
+             镜头远近一变雾跟着变；雾浓的预设收得更近 */
+          const fogSceneR = Math.max(st.volume ? st.volume.w : 64, st.volume ? st.volume.d : 64, st.volume ? st.volume.h : 64) * 0.62;
+          const fogCamD = (typeof st.dist === 'number' ? st.dist : fogSceneR * 1.9);
+          const fogScale = Math.max(0.65, Math.min(1.30, Math.sqrt(fogDen / 0.0002)));
+          const fogFar = (fogCamD + fogSceneR) * 1.12 * fogScale;
           const sun = sunAndSky(p);
           const clock = (root.performance ? performance.now() : Date.now()) / 1000;
           p.clock = clock;
@@ -984,6 +999,7 @@
           gl.uniform1f(locMain.sunPower, sun.power);
           gl.uniform1f(locMain.amb, sun.amb);
           gl.uniform1f(locMain.fogDen, fogDen);
+          if (locMain.fogFar) gl.uniform1f(locMain.fogFar, fogFar);
           gl.uniform1f(locMain.refl, refl);
           gl.uniform1f(locMain.bloomM, bloom);
           gl.uniform1f(locMain.fogK, fogK);
