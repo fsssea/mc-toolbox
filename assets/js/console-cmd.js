@@ -307,7 +307,7 @@
     'border-bottom:1px solid var(--line2,#2c3340);background:var(--panel3,#161d27)}' +
     '.chead b{font-size:13px}' +
     '.chead .tag{font:11px/1 ui-monospace,Menlo,Consolas,monospace;padding:3px 7px;border-radius:6px;' +
-    'background:rgba(47,125,246,.16);color:var(--dir,#9dc0ff);border:1px solid rgba(47,125,246,.32)}' +
+    'background:rgba(31,194,172,.16);color:var(--dir,#9dc0ff);border:1px solid rgba(31,194,172,.32)}' +
     '.chead .sp{flex:1 1 auto}' +
     '.chead button{border:1px solid var(--line2,#2c3340);background:transparent;color:var(--fg2,#c7d0dd);' +
     'border-radius:8px;padding:6px 11px;font:12px/1 system-ui,sans-serif;cursor:pointer}' +
@@ -332,11 +332,11 @@
     '.cbar .p{color:var(--dir,#6ea8ff);font:600 14px/1 ui-monospace,Menlo,Consolas,monospace}' +
     '.cbar input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;color:inherit;' +
     'font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}' +
-    '.cbar .go{flex:0 0 auto;border:1px solid #2f7df6;background:#2f7df6;color:#fff;border-radius:9px;' +
+    '.cbar .go{flex:0 0 auto;border:1px solid var(--primary,#2f7df6);background:var(--primary,#2f7df6);color:#fff;border-radius:9px;' +
     'padding:9px 15px;font:600 12.5px/1 system-ui,sans-serif;cursor:pointer}' +
     '.cmask.eat{background:rgba(4,7,12,.5)}' +
     '.mctJumpFlash{animation:mctJf 1.3s ease}' +
-    '@keyframes mctJf{0%,100%{box-shadow:none}18%,62%{box-shadow:0 0 0 2px #2f7df6,0 0 18px rgba(47,125,246,.5)}}' +
+    '@keyframes mctJf{0%,100%{box-shadow:none}18%,62%{box-shadow:0 0 0 2px var(--primary,#2f7df6),0 0 18px rgba(31,194,172,.5)}}' +
     '@media(max-width:600px){.cpanel{height:min(78dvh,620px)}.cfab{padding:9px 12px;font-size:12px}}' +
     '@media(prefers-reduced-motion:reduce){.mctJumpFlash{animation:none}}';
 
@@ -347,7 +347,7 @@
     var st = document.createElement('style');
     st.id = 'mctJumpFlashCss';
     st.textContent = '.mctJumpFlash{animation:mctJf 1.3s ease}' +
-      '@keyframes mctJf{0%,100%{box-shadow:none}18%,62%{box-shadow:0 0 0 2px #2f7df6,0 0 18px rgba(47,125,246,.5)}}' +
+      '@keyframes mctJf{0%,100%{box-shadow:none}18%,62%{box-shadow:0 0 0 2px var(--primary,#2f7df6),0 0 18px rgba(31,194,172,.5)}}' +
       /* 控制台开着时让开左下角 DEV 浮球（它压在输入框上）；这条必须写在主文档里才选得中 */
       /* While the console is open, step aside for the DEV bubble at the bottom-left (it sits on the input); this rule must live in the main document to match it */
       'body.mct-con #mcdFab,body.mct-con #devBtn{visibility:hidden !important}';

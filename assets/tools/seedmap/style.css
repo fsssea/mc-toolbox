@@ -5,7 +5,7 @@
   --line: rgba(255, 255, 255, .08);
   --txt: #e8ecf5;
   --dim: #8b93a7;
-  --accent: #3b82f6;
+  --accent: var(--primary,#3b82f6);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
@@ -86,7 +86,7 @@ button.ghost {
   flex: 1; padding: 7px 4px; font-size: 12px; border-radius: 9px;
   border: 1px solid var(--line); background: #0f1723; color: var(--dim);
 }
-.dimtabs button.on { color: var(--txt); border-color: rgba(59,130,246,.55); background: rgba(59,130,246,.16); }
+.dimtabs button.on { color: var(--txt); border-color: rgba(31,194,172,.55); background: rgba(31,194,172,.16); }
 .viewtabs { display: flex; gap: 6px; margin-bottom: 7px; }
 .stage {
   position: relative; border: 1px solid var(--line); border-radius: 12px;

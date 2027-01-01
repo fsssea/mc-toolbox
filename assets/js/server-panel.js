@@ -953,7 +953,7 @@
     'padding-top:calc(11px + env(safe-area-inset-top,0px))}' +
     '.shead b{font-size:14px}' +
     '.shead .tag{font:11px/1 ui-monospace,Menlo,Consolas,monospace;padding:3px 7px;border-radius:6px;' +
-    'background:rgba(47,125,246,.16);color:var(--dir,#9dc0ff);border:1px solid rgba(47,125,246,.32)}' +
+    'background:rgba(31,194,172,.16);color:var(--dir,#9dc0ff);border:1px solid rgba(31,194,172,.32)}' +
     '.shead .sp{flex:1 1 auto}' +
     '.shead button{border:1px solid var(--line2,#2c3340);background:transparent;color:var(--fg2,#c7d0dd);' +
     'border-radius:8px;padding:7px 12px;font:12px/1 system-ui,sans-serif;cursor:pointer}' +
@@ -965,7 +965,7 @@
     '.card .row{display:flex;gap:8px;flex-wrap:wrap}' +
     '.btn{border:1px solid var(--line2,#2c3340);background:var(--panel3,#161d27);color:var(--fg2,#c7d0dd);' +
     'border-radius:9px;padding:8px 12px;font:12.5px/1 system-ui,sans-serif;cursor:pointer}' +
-    '.btn.pri{border-color:#2f7df6;background:#2f7df6;color:#fff;font-weight:600}' +
+    '.btn.pri{border-color:var(--primary,#2f7df6);background:var(--primary,#2f7df6);color:#fff;font-weight:600}' +
     '.btn.ok{border-color:#2f8f6a;background:rgba(47,143,106,.18);color:#8fe0bb}' +
     '.btn.dan{border-color:#8a3b3b;background:rgba(138,59,59,.16);color:#ff9a9a}' +
     '.btn:active{transform:scale(.98)}' +
@@ -975,7 +975,7 @@
     '.tabs{display:flex;gap:6px;margin:0 0 12px}' +
     '.tabs button{flex:1 1 0;border:1px solid var(--line2,#2c3340);background:var(--panel,#121821);color:var(--sub,#93a0b4);' +
     'border-radius:9px;padding:9px 4px;font:12.5px/1 system-ui,sans-serif;cursor:pointer}' +
-    '.tabs button.on{color:#fff;border-color:#2f7df6;background:rgba(47,125,246,.18)}' +
+    '.tabs button.on{color:#fff;border-color:var(--primary,#2f7df6);background:rgba(31,194,172,.18)}' +
     '.fld{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}' +
     '.fld:last-child{border-bottom:0}' +
     '.fld.col{flex-direction:column;align-items:stretch;gap:5px}' +
@@ -985,12 +985,12 @@
     '.fld input[type=text],.fld input[type=number],.fld select{flex:1 1 auto;min-width:0;' +
     'border:1px solid var(--line2,#2c3340);background:var(--panel3,#161d27);color:inherit;' +
     'border-radius:8px;padding:7px 10px;font:12.5px/1.3 system-ui,sans-serif;outline:0}' +
-    '.fld input:focus,.fld select:focus{border-color:#2f7df6}' +
+    '.fld input:focus,.fld select:focus{border-color:var(--primary,#2f7df6)}' +
     '.sw{position:relative;flex:0 0 auto;margin-left:auto;width:46px;height:26px;border-radius:999px;background:#2a3242;' +
     'border:1px solid var(--line2,#2c3340);cursor:pointer;transition:background .15s}' +
     '.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;' +
     'background:var(--sub,#8b97a8);transition:left .15s,background .15s}' +
-    '.sw.on{background:rgba(47,125,246,.32);border-color:#2f7df6}' +
+    '.sw.on{background:rgba(31,194,172,.32);border-color:var(--primary,#2f7df6)}' +
     '.sw.on::after{left:22px;background:#5b9cff}' +
     '.prow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);flex-wrap:wrap}' +
     '.prow:last-child{border-bottom:0}' +
@@ -1008,7 +1008,7 @@
     '.acts{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));' +
     'background:var(--panel3,#161d27);border-top:1px solid var(--line2,#2c3340);z-index:2}' +
     '.acts .btn{flex:1 1 0;padding:11px 6px;text-align:center}' +
-    '.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2f7df6;color:#fff;' +
+    '.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--primary,#2f7df6);color:#fff;' +
     'padding:9px 14px;border-radius:10px;font:12.5px/1.4 system-ui,sans-serif;opacity:0;pointer-events:none;' +
     'transition:opacity .18s;max-width:82vw;text-align:center;z-index:5}' +
     '.toast.on{opacity:1}' +

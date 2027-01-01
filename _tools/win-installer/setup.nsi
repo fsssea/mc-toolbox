@@ -12,7 +12,7 @@ SetCompressorDictSize 64
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
 
-!define VER "1.3.0-beta23"
+!define VER "1.3.0-beta24"
 !define APPEXE "MC工具箱.exe"
 !define REGPATH "Software\Microsoft\Windows\CurrentVersion\Uninstall\MCToolbox"
 !define APPKEY "Software\MCToolbox"
@@ -28,7 +28,7 @@ InstallDirRegKey HKCU "${APPKEY}" "InstallDir"
 RequestExecutionLevel user
 
 BrandingText "MC Toolbox ${VER}"
-VIProductVersion "1.3.0.23"
+VIProductVersion "1.3.0.24"
 VIAddVersionKey "ProductName" "MC Toolbox"
 VIAddVersionKey "FileDescription" "MC 工具箱安装程序"
 VIAddVersionKey "FileVersion" "${VER}"

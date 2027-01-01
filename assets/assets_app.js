@@ -13269,7 +13269,7 @@ ${i.map(([o, s]) => `| ${o} | ${s} |`).join(`
     );
   }
   function Zm() {
-    let e = localStorage.getItem("mcbeAccent") || "#2f7df6";
+    let e = localStorage.getItem("mcbeAccent") || (getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#1fc2ac");
     oe(
       "\u81EA\u5B9A\u4E49\u5F3A\u8C03\u8272",
       `<div class="skbar"><input type="color" id="acColor" value="${e}"><button id="acReset" class="ghost">\u6062\u590D\u9ED8\u8BA4</button></div>

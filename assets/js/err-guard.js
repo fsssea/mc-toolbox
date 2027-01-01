@@ -294,7 +294,7 @@
     '.ft{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px 13px;flex:0 0 auto;border-top:1px solid var(--line3,#232b36)}' +
     '.b{border:1px solid var(--btnbd,#2f3a48);background:var(--badgebg,#1b2330);color:var(--fg2,#cdd7e3);border-radius:10px;padding:9px 13px;' +
     'font:12.5px/1 system-ui;cursor:pointer}.b:active{transform:scale(.98)}' +
-    '.b.pri{border-color:#2f7df6;background:#2f7df6;color:#fff;font-weight:600}' +
+    '.b.pri{border-color:var(--primary,#2f7df6);background:var(--primary,#2f7df6);color:#fff;font-weight:600}' +
     '.b.gh{background:transparent;color:var(--sub,#8b97a8);border-color:#2a323d}' +
     '.tip{color:#6f7d90;font-size:11.5px;margin:8px 0 0}' +
     '.files{font:11.5px/1.7 ui-monospace,Menlo,monospace;color:#ffc9c9;background:var(--logbg,#101720);border:1px solid #33272b;' +
@@ -494,7 +494,7 @@
       var d = document.createElement('div');
       d.textContent = msg;
       d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483647;' +
-        'background:#2f7df6;color:#fff;padding:9px 14px;border-radius:10px;font:12.5px/1.4 system-ui;max-width:82vw;text-align:center';
+        'background:var(--primary,#2f7df6);color:#fff;padding:9px 14px;border-radius:10px;font:12.5px/1.4 system-ui;max-width:82vw;text-align:center';
       document.body.appendChild(d);
       setTimeout(function () { try { d.remove(); } catch (e2) { } }, 2200);
     } catch (e3) { }
@@ -666,7 +666,7 @@
       '.row b{font-size:13.5px}.row p{margin:6px 0 0;color:#9dabbd;font-size:12.5px}' +
       '.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line3,#232b36);flex-wrap:wrap}' +
       '.bar button{flex:1 1 auto;border:1px solid var(--btnbd,#2f3a48);background:var(--badgebg,#1b2330);color:var(--fg2,#cdd7e3);border-radius:10px;padding:10px;' +
-      'font:12.5px/1 system-ui}.bar button.pri{border-color:#2f7df6;background:#2f7df6;color:#fff;font-weight:600}' +
+      'font:12.5px/1 system-ui}.bar button.pri{border-color:var(--primary,#2f7df6);background:var(--primary,#2f7df6);color:#fff;font-weight:600}' +
       '</style>' +
       '<div class="wrap"><div class="hd2"><b></b><button class="x" type="button"></button></div>' +
       '<div class="bd2"></div><div class="bar">' +

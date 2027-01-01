@@ -1,5 +1,5 @@
 /* ===================================================================
- * theme-bridge.js —— 主题的「补漏层」（1.3.0-beta23）
+ * theme-bridge.js —— 主题的「补漏层」（1.3.0-beta24）
  * -------------------------------------------------------------------
  * 主程序里已经有一套主题：auto / light / dark / time / eye，方向是把
  * <html data-theme="…"> 改掉，再由 style.css 里的 CSS 变量整体换色。
@@ -51,9 +51,9 @@
 
   /* 三套主题的关键色，给 canvas 用；跟 style.css 里的变量值保持一致 */
   var PAL = {
-    dark: { bg: '#0f1218', bg2: '#0b0f15', panel: '#151a23', line: '#232c3a', fg: '#dfe4ee', fg2: '#c9d3e2', sub: '#8b94a5', accent: '#2f7df6' },
-    light: { bg: '#f4f6fa', bg2: '#eef1f6', panel: '#ffffff', line: '#d6dee9', fg: '#1d2633', fg2: '#334052', sub: '#5b687a', accent: '#2d6cdf' },
-    eye: { bg: '#e9f0e3', bg2: '#e3ebdd', panel: '#f2f7ed', line: '#cfdbca', fg: '#2b352a', fg2: '#3c463a', sub: '#5c675a', accent: '#3d7f4a' }
+    dark: { bg: '#0c1015', bg2: '#080b10', panel: '#12171f', line: '#233040', fg: '#e7edf6', fg2: '#c3cedd', sub: '#8b97a9', accent: '#2ad4bb' },
+    light: { bg: '#f6f7f4', bg2: '#eef0eb', panel: '#ffffff', line: '#dde3db', fg: '#16211f', fg2: '#2c3a37', sub: '#5a6862', accent: '#0d7d70' },
+    eye: { bg: '#e9efe1', bg2: '#e2e8d9', panel: '#f3f7ec', line: '#cedbc4', fg: '#232d21', fg2: '#37422f', sub: '#586450', accent: '#2f7a4d' }
   };
 
   var listeners = [];

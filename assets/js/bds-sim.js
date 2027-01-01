@@ -376,7 +376,7 @@
     '.bhead{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:11px 12px;' +
     'padding-top:calc(11px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line,#2c3340);background:var(--modalbg,#161d27)}' +
     '.bhead b{font-size:14px}.bhead .tag{font:11px/1 ui-monospace,Menlo,monospace;padding:3px 7px;border-radius:6px;' +
-    'background:rgba(47,125,246,.16);color:var(--dir,#9dc0ff);border:1px solid rgba(47,125,246,.32)}' +
+    'background:rgba(31,194,172,.16);color:var(--dir,#9dc0ff);border:1px solid rgba(31,194,172,.32)}' +
     '.bhead .sp{flex:1 1 auto}' +
     '.bhead button{border:1px solid var(--line,#2c3340);background:transparent;color:var(--fg2,#c7d0dd);border-radius:8px;' +
     'padding:7px 12px;font:12px/1 system-ui;cursor:pointer}' +
@@ -388,7 +388,7 @@
     '.fld select{flex:1 1 auto;min-width:0;border:1px solid var(--line,#2c3340);background:var(--modalbg,#161d27);color:inherit;' +
     'border-radius:8px;padding:8px 10px;font:12.5px/1.3 system-ui;outline:0}' +
     '.btn{border:1px solid var(--line,#2c3340);background:var(--modalbg,#161d27);color:var(--fg2,#c7d0dd);border-radius:9px;padding:9px 13px;' +
-    'font:12.5px/1 system-ui;cursor:pointer}.btn.pri{border-color:#2f7df6;background:#2f7df6;color:#fff;font-weight:600}' +
+    'font:12.5px/1 system-ui;cursor:pointer}.btn.pri{border-color:var(--primary,#2f7df6);background:var(--primary,#2f7df6);color:#fff;font-weight:600}' +
     '.btn.ok{border-color:#2f8f6a;background:rgba(47,143,106,.18);color:var(--oktx,#8fe0bb)}' +
     '.btn:active{transform:scale(.98)}' +
     '.note{color:var(--fg2,#93a0b4);font-size:12px;line-height:1.65;margin:8px 0 0}' +
@@ -409,7 +409,7 @@
     '.motd em{color:#7fd0a8;font-style:normal}' +
     '.kv{display:grid;grid-template-columns:88px 1fr;gap:4px 10px;font-size:12.5px;margin:8px 0 0}' +
     '.kv i{color:var(--muted2,#7f8ea4);font-style:normal}' +
-    '.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2f7df6;color:#fff;' +
+    '.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--primary,#2f7df6);color:#fff;' +
     'padding:9px 14px;border-radius:10px;font:12.5px/1.4 system-ui;opacity:0;pointer-events:none;transition:opacity .18s;' +
     'max-width:82vw;text-align:center;z-index:5}.toast.on{opacity:1}.toast.bad{background:#c0392b}' +
     '.empty{border:1px dashed #3a4353;border-radius:12px;padding:18px 14px;text-align:center;color:var(--fg2,#93a0b4)}' +

@@ -124,15 +124,15 @@
     .detail.on{display:flex}
     .detail .dh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#2c3340);flex:0 0 auto}
     .detail .dh b{font-size:14.5px;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .backbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:9px;border:1px solid #2f7df6;background:rgba(47,125,246,.14);color:var(--dir,#8fc0ff);font-size:13px;cursor:pointer}
+    .backbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:9px;border:1px solid var(--primary,#2f7df6);background:rgba(31,194,172,.14);color:var(--dir,#8fc0ff);font-size:13px;cursor:pointer}
     .detail .db{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
     .sig{font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--bg2,#0d1117);border:1px solid var(--line,#2c3340);border-radius:10px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;color:#9ecbff}
     .desc{margin-top:12px;font-size:13px;line-height:1.7;color:var(--fg,#e8edf5)}
     .meta{margin-top:10px;font-size:12px;color:var(--sub,#96a0b0)}
     .acts{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line,#2c3340)}
     .btn{padding:9px 14px;border-radius:9px;border:1px solid var(--line,#2c3340);background:transparent;color:var(--fg,#e8edf5);font-size:13px;cursor:pointer}
-    .btn.pri{background:#2f7df6;border-color:#2f7df6;color:#fff}
-    .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#2f7df6;color:#fff;padding:8px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:10001}
+    .btn.pri{background:var(--primary,#2f7df6);border-color:var(--primary,#2f7df6);color:#fff}
+    .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--primary,#2f7df6);color:#fff;padding:8px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:10001}
     .toast.on{opacity:1}
     @media (max-width:600px){.panel{height:calc(100vh - 24px);max-height:none;border-radius:14px}.mask{padding:12px}.head h2{font-size:15px}.fab{padding:9px 12px;font-size:12px}}
   </style>

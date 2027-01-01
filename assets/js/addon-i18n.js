@@ -15,7 +15,7 @@
       document.body.appendChild(t);
     }
     t.textContent = msg;
-    t.style.background = bad ? '#c0392b' : '#2f7df6';
+    t.style.background = bad ? '#c0392b' : 'var(--primary,#2f7df6)';
     t.classList.add('on');
     clearTimeout(t._timer);
     t._timer = setTimeout(function () { t.classList.remove('on'); }, 2600);

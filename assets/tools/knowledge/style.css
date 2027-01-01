@@ -5,7 +5,7 @@
   --line: rgba(255, 255, 255, .07);
   --text: #e8ecf5;
   --muted: #8d99ad;
-  --accent: #2f7df6;
+  --accent: var(--primary,#2f7df6);
   --java: #f0883e;
   --bedrock: #4cc38a;
 }
@@ -97,7 +97,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .vbtn.on {
   color: #fff;
   border-color: transparent;
-  background: linear-gradient(180deg, #2f7df6, #2563d8);
+  background: linear-gradient(180deg, var(--primary,#2f7df6), #2563d8);
   box-shadow: 0 6px 18px rgba(47, 125, 246, .3);
 }
 

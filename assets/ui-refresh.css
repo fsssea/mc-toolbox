@@ -1,0 +1,383 @@
+/* ============================================================
+   ui-refresh.css —— 1.3.0-beta24 界面重做层
+   加载在 style.css / studio.css / codeedit.css 之后，只覆盖观感，不改结构、不动逻辑。
+   三条主张：
+     1. 一堵等权按钮墙 → 一张主行动卡 + 一条低噪工具条，先看得到该干什么；
+     2. 蓝色到处用 → 只剩一个强调色（青绿），只给"能点的、正在用的"；
+     3. 所有面板一个底色 → 底 / 卡 / 内嵌三级，靠边线和一层内高光分层，不靠阴影堆。
+   ============================================================ */
+
+/* ---------- 1. 三套主题的色板重定 ---------- */
+:root{
+  /* 底色：比以前更冷更沉一点，但不再是纯黑的洞 */
+  --bg:#0c1015; --bg2:#080b10;
+  --fg:#e7edf6; --fg2:#c3cedd; --sub:#8b97a9; --h3:#c9d3e2; --head:#cad4e3;
+  --muted:#6d7a8c; --muted2:#7c8899; --muted3:#7b8798; --label:#8a96a8; --bright:#f1f5fb;
+
+  /* 三级表面：panel3（嵌在卡里的坑）< panel < cardbg */
+  --panel:#12171f; --panel2:#171d27; --panel3:#0f141b;
+  --cardbg:#141a23; --cardbd:#242e3c; --cardtx:#8895a8;
+
+  --line:#233040; --line2:#1a222d; --line3:#28323f;
+  --hover:#1a2230; --active:#123b39; --node:#c6cfdd; --dir:#7fd6c6;
+
+  --btnbg:#1b2230; --btn2:#242e3c; --btnbd:#2c3849; --btnact:#222c3b; --btntx:#e8eef8; --ghost:#93a0b3;
+  --primary:var(--accent,#1fc2ac); --primary-ink:#05231f;
+
+  --code:#0a0e13; --codetx:#cfe6ff; --logbg:#0e131a; --logtx:#8b99ad;
+  --badgebg:#1b2430; --badgetx:#8aa6c6; --th:#93a6bd; --legend:#9aa6b8; --seltx:#e2e9f4; --langbd:#2a3746;
+
+  --errbg:#34191c; --errbd:#7c3037; --errtx:#ffb3b7; --dangerbg:#331b1f; --dangerbd:#6b3339;
+  --mask:rgba(5,8,13,.74); --modalbg:#151b25; --modalln:#2b3746;
+  --tiptx:#f0d493; --tipbd:#a9822f; --tipbg:rgba(169,130,47,.12);
+  --oktx:#8ee6c2; --okbd:#2c8a68; --okbg:rgba(44,138,104,.16);
+  --warnbd:#a9822f; --mktmask:rgba(6,9,14,.79);
+
+  /* 新加的观感参数 */
+  --r-card:15px; --r-btn:11px; --r-pill:999px; --r-in:9px;
+  --hair:1px; --ring:0 0 0 3px rgba(42,212,187,.28);
+  --sh-card:inset 0 1px 0 rgba(255,255,255,.045);
+  --sh-float:0 12px 30px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.06);
+  --sp:12px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+
+html[data-theme="light"]{
+  --bg:#f6f7f4; --bg2:#eef0eb;
+  --fg:#16211f; --fg2:#2c3a37; --sub:#5a6862; --h3:#22302c; --head:#22302c;
+  --muted:#68766f; --muted2:#5c6a63; --muted3:#617068; --label:#54625b; --bright:#0f1a17;
+  --panel:#ffffff; --panel2:#f8faf6; --panel3:#eef2ea;
+  --cardbg:#ffffff; --cardbd:#dee4dc; --cardtx:#5a6862;
+  --line:#dde3db; --line2:#e7ebe3; --line3:#cfd7cd;
+  --hover:#eff4ec; --active:#d5f2ea; --node:#1f2d29; --dir:#0f7a6b;
+  --btnbg:#ffffff; --btn2:#f1f4ee; --btnbd:#d2dacf; --btnact:#e8eee5; --btntx:#1d2a26; --ghost:#4d5b54;
+  --primary:var(--accent,#0b7267); --primary-ink:#ffffff;
+  --code:#f7f9f4; --codetx:#22302c; --logbg:#f4f7f1; --logtx:#4d5b54;
+  --badgebg:#eaf1ec; --badgetx:#256b5c; --th:#4c5b54; --legend:#4c5b54; --seltx:#1f2d29; --langbd:#d2dacf;
+  --errbg:#fceceb; --errbd:#e8b1ab; --errtx:#a4271f; --dangerbg:#fceceb; --dangerbd:#e8b1ab;
+  --mask:rgba(22,32,28,.42); --modalbg:#ffffff; --modalln:#dde3db;
+  --tiptx:#7a5310; --tipbd:#c79a3e; --tipbg:#fbf3dc; --oktx:#166a45; --okbd:#2c8a68; --okbg:#e6f6ee;
+  --warnbd:#c79a3e; --mktmask:rgba(244,246,241,.82);
+  --ring:0 0 0 3px rgba(13,125,112,.22);
+  --sh-card:inset 0 1px 0 rgba(255,255,255,.9);
+  --sh-float:0 14px 34px rgba(31,45,40,.14), inset 0 1px 0 rgba(255,255,255,.8);
+}
+
+html[data-theme="eye"]{
+  --bg:#e9efe1; --bg2:#e2e8d9;
+  --fg:#232d21; --fg2:#37422f; --sub:#586450; --h3:#2b3626; --head:#2b3626;
+  --muted:#5c6854; --muted2:#55614d; --muted3:#59654f; --label:#4c5844; --bright:#18220f;
+  --panel:#f3f7ec; --panel2:#edf3e4; --panel3:#e6eedd;
+  --cardbg:#f3f7ec; --cardbd:#d0dcc5; --cardtx:#54614c;
+  --line:#cedbc4; --line2:#dce5d3; --line3:#c2d2ba;
+  --hover:#e4eedb; --active:#d6ead0; --node:#232d21; --dir:#2b7047;
+  --btnbg:#f3f7ec; --btn2:#e8f1df; --btnbd:#c7d7bd; --btnact:#dbead0; --btntx:#232f1e; --ghost:#4a5647;
+  --primary:var(--accent,#2f7a4d); --primary-ink:#ffffff;
+  --code:#eef5e8; --codetx:#1f2b1b; --logbg:#eef5e8; --logtx:#4a5647;
+  --badgebg:#e1efd5; --badgetx:#2f6a2c; --th:#4a5647; --legend:#4a5647; --seltx:#1f2b1b; --langbd:#c7d7bd;
+  --errbg:#f6e8e1; --errbd:#dcb7a5; --errtx:#8a3a24; --dangerbg:#f6e8e1; --dangerbd:#dcb7a5;
+  --mask:rgba(33,45,28,.4); --modalbg:#f3f7ec; --modalln:#cedbc4;
+  --tiptx:#584712; --tipbd:#b79a4c; --tipbg:#f3eed5; --oktx:#22593d; --okbd:#47875f; --okbg:#e7efdf;
+  --warnbd:#b79a4c; --mktmask:rgba(233,239,225,.82);
+  --ring:0 0 0 3px rgba(47,122,77,.24);
+  --sh-card:inset 0 1px 0 rgba(255,255,255,.7);
+  --sh-float:0 14px 30px rgba(35,45,30,.16), inset 0 1px 0 rgba(255,255,255,.7);
+}
+
+/* ---------- 2. 排版与节奏 ---------- */
+html{ -webkit-text-size-adjust:100%; }
+body{
+  font-family:-apple-system,"Noto Sans SC","PingFang SC","Hiragino Sans","Microsoft YaHei",system-ui,sans-serif;
+  font-size:13px; line-height:1.55; letter-spacing:.01em;
+  background:var(--bg);
+  background-image:radial-gradient(120% 60% at 50% -10%, rgba(42,212,187,.055), transparent 60%);
+  background-repeat:no-repeat;
+  text-rendering:optimizeLegibility;
+}
+html[data-theme="light"] body{background-image:radial-gradient(120% 60% at 50% -10%, rgba(13,125,112,.07), transparent 62%);}
+html[data-theme="eye"] body{background-image:radial-gradient(120% 60% at 50% -10%, rgba(47,122,77,.07), transparent 62%);}
+
+h1{font-size:clamp(17px,4.6vw,21px);font-weight:650;letter-spacing:.01em;line-height:1.2}
+.sub{margin:6px 0 0;color:var(--sub);font-size:11.5px;letter-spacing:.06em;line-height:1.6}
+h3{
+  font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--h3);
+  margin:22px 0 10px;display:flex;align-items:center;gap:8px;
+}
+h3::after{content:"";flex:1 1 auto;height:var(--hair);background:var(--line2)}
+.muted{color:var(--muted3)}
+
+/* ---------- 3. 头部：从按钮墙变成工具条 ---------- */
+header{padding:16px 14px 0;position:relative}
+header .sub{margin-top:8px}
+.hdrtop{gap:8px;align-items:center}
+.hdrtop h1{white-space:nowrap}
+/* 角标：琥珀只出现在这里，提醒"这是内测版" */
+.hdrtop h1 span[style]{background:transparent!important;color:var(--warnbd)!important;border:1px solid var(--warnbd);
+  border-radius:var(--r-pill)!important;padding:1px 8px!important;font-size:10.5px!important;font-weight:600!important;
+  letter-spacing:.08em!important;opacity:.92}
+
+/* 次级动作：没有边框、没有底色，像一排文字，按下才浮出一块湿印 */
+.hdrtop .hdrctl>button,
+.hdrtop .hdrctl>button.ghost,
+.hdrtop .hdrctl>button.fullbtn,
+.hdrtop .hdrctl>button.sfxbtn{
+  background:transparent!important;border:1px solid transparent!important;box-shadow:none;
+  color:var(--ghost);font-size:12.5px;font-weight:500;padding:8px 10px;border-radius:var(--r-btn);
+  transition:background .16s var(--ease),color .16s var(--ease);
+}
+.hdrtop .hdrctl>button:hover{background:var(--hover)!important;color:var(--fg)}
+.hdrtop .hdrctl>button:active{background:var(--btnact)!important}
+.hdrtop .hdrctl>button::after{content:none}
+.hdrctl{gap:2px}
+
+/* 两个下拉：去边框，做成"标签 + 当前值"的样子 */
+.themesel,.langsel{
+  background:transparent;border:1px solid var(--line2);color:var(--fg2);
+  font-size:12px;padding:6px 8px;border-radius:var(--r-btn);
+  appearance:none;-webkit-appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted3) 50%),linear-gradient(135deg,var(--muted3) 50%,transparent 50%);
+  background-position:calc(100% - 13px) 52%,calc(100% - 8px) 52%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  padding-right:24px;
+}
+html[dir="rtl"] .themesel,html[dir="rtl"] .langsel{padding-right:8px;padding-left:24px}
+.themesel:hover,.langsel:hover{border-color:var(--line3);color:var(--fg)}
+
+/* ---------- 4. 按钮三级 ---------- */
+button{
+  font-family:inherit;font-size:12.5px;font-weight:500;letter-spacing:.01em;
+  background:var(--btnbg);border:1px solid var(--btnbd);color:var(--btntx);
+  padding:9px 13px;border-radius:var(--r-btn);cursor:pointer;
+  transition:background .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease),transform .12s var(--ease);
+}
+button:hover{background:var(--btn2);border-color:var(--line3)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:0;box-shadow:var(--ring)}
+button.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);font-weight:600}
+button.primary:hover{filter:brightness(1.06)}
+button.ghost{background:transparent;border-color:var(--line2);color:var(--ghost)}
+button.ghost:hover{background:var(--hover);color:var(--fg);border-color:var(--line3)}
+button.danger{background:transparent;border-color:var(--dangerbd);color:var(--errtx)}
+button.danger:hover{background:var(--dangerbg)}
+button[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+
+/* ---------- 5. 首页：一张主行动卡 ---------- */
+main{padding:0 12px}
+.picker{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  margin:10px 0 0;padding:12px;border-radius:var(--r-card);
+  background:var(--cardbg);border:1px solid var(--line);box-shadow:var(--sh-card);
+}
+/* 第一个（选择文件）占满整行，是这一页唯一的主行动 */
+.picker>#pickBtn{
+  grid-column:1/-1;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:14px;font-size:14px;font-weight:600;letter-spacing:.04em;
+  background:var(--primary);border:1px solid color-mix(in srgb,var(--primary) 78%,#0b0f14);color:var(--primary-ink);
+  background-image:linear-gradient(180deg,color-mix(in srgb,var(--primary) 88%,#ffffff 12%),var(--primary));
+  box-shadow:0 1px 0 rgba(255,255,255,.2) inset;
+  border-radius:var(--r-btn);
+}
+.picker>#pickBtn:hover{filter:brightness(1.06)}
+/* 其余三个降级为次级：没有框，只留文字，靠一条细分隔线跟主行动分开 */
+.picker>button:not(#pickBtn){
+  background:transparent!important;border:1px solid transparent!important;color:var(--ghost);
+  font-size:12px;padding:11px 4px;border-radius:var(--r-btn);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:background .16s var(--ease),color .16s var(--ease);
+}
+.picker>button:not(#pickBtn):hover{background:var(--hover)!important;color:var(--fg)}
+.picker>button:not(#pickBtn):active{background:var(--btnact)!important}
+/* 主行动与次级之间的一道极细分割 */
+.picker>#pickBtn{margin-bottom:2px}
+.picker{row-gap:2px}
+
+.fname{margin:12px 2px 0;color:var(--sub);font-size:12px;letter-spacing:.01em}
+.badge{
+  background:transparent;color:var(--muted2);font-size:10.5px;
+  border:1px solid var(--line2);border-radius:var(--r-pill);padding:2px 8px;
+}
+.badge:empty{display:none}
+
+.newpackrow{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:14px 0 4px;padding:10px 12px;border-radius:var(--r-card);
+  background:transparent;border:1px dashed var(--line);color:var(--muted3);
+}
+.newpackrow .muted{font-size:12px}
+.newpackrow button{padding:8px 12px;font-size:12.5px}
+.newpackrow button.ghost{background:transparent!important;border:1px solid transparent!important;color:var(--ghost)}
+.newpackrow button.ghost:hover{background:var(--hover)!important;color:var(--fg)}
+.newpackrow button.primary{border-radius:var(--r-pill);padding:8px 16px}
+
+/* 状态条：以前是块像日志的黑框，现在是一条"当前状态" */
+.log{
+  margin:16px 0 0;padding:11px 13px;border-radius:var(--r-card);
+  background:var(--panel3);border:1px solid var(--line2);
+  font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font-size:11.5px;line-height:1.7;color:var(--logtx);letter-spacing:0;
+  border-left:2px solid color-mix(in srgb,var(--primary) 55%,transparent);
+}
+.log:empty{display:none}
+.log:not(:empty){white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+
+/* ---------- 6. 分区标题后的第一块内容收一点 ---------- */
+h3+*{margin-top:0}
+
+/* ---------- 7. 卡片 ---------- */
+.cards{gap:9px;margin:10px 0 6px}
+.card{
+  background:var(--cardbg);border:1px solid var(--line);border-radius:var(--r-card);
+  padding:11px 12px;box-shadow:var(--sh-card);
+  transition:border-color .16s var(--ease),transform .16s var(--ease);
+}
+.card:hover{border-color:var(--line3);transform:translateY(-1px)}
+.card b{color:var(--bright);font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.card span,.card div{color:var(--cardtx)}
+
+.toolgrid{gap:9px;margin:10px 0}
+.toolcard{
+  background:var(--cardbg);border:1px solid var(--line);border-radius:var(--r-card);
+  padding:12px;gap:4px;box-shadow:var(--sh-card);
+  transition:border-color .16s var(--ease),transform .16s var(--ease),background .16s var(--ease);
+}
+.toolcard:hover{border-color:color-mix(in srgb,var(--primary) 45%,var(--line));transform:translateY(-1px)}
+.toolcard b{font-size:13px;color:var(--bright)}
+.toolcard span{font-size:11px;color:var(--muted2);line-height:1.5}
+
+.toolitem{
+  background:var(--cardbg);border:1px solid var(--line);border-radius:var(--r-card);
+  padding:11px 13px;margin:7px 0;box-shadow:var(--sh-card);
+  transition:border-color .16s var(--ease),background .16s var(--ease);
+}
+.toolitem:hover{border-color:var(--line3);background:var(--panel2)}
+.toolitem b{font-size:13px;color:var(--bright)}
+.toolitem span{font-size:11.5px;margin-top:4px;color:var(--muted2)}
+
+/* ---------- 8. 面板与文件树 ---------- */
+.split{gap:12px}
+.tree,.editor{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);
+  box-shadow:var(--sh-card);padding:8px;
+}
+.editor{padding:12px}
+.treehint{font-size:11px;letter-spacing:.04em;color:var(--muted3);margin:2px 2px 8px;text-transform:none}
+.node{border-radius:var(--r-in);padding:8px 9px;font-size:12.5px;color:var(--node);transition:background .14s var(--ease)}
+.node.file:hover{background:var(--hover)}
+.node.active{background:var(--active);color:var(--fg);box-shadow:inset 2px 0 0 var(--primary);border-radius:var(--r-in)}
+.node.dir{color:var(--dir);font-weight:500}
+.edhead{font-size:11.5px;color:var(--head);letter-spacing:.02em;padding-bottom:8px;border-bottom:var(--hair) solid var(--line2);margin-bottom:10px}
+
+/* 输入类：统一成"坑"的样子 */
+textarea.code,.form input,.form select,.modalbox input,.skselect,.nbtrow input,.nbtadd input,.nbtv{
+  background:var(--code);border:1px solid var(--line2);border-radius:var(--r-in);
+  color:var(--fg);font-size:12.5px;padding:10px;transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
+}
+textarea.code:focus,.form input:focus,.form select:focus,.modalbox input:focus,.skselect:focus{
+  outline:0;border-color:color-mix(in srgb,var(--primary) 60%,var(--line));box-shadow:var(--ring);
+}
+textarea.code{font-size:12px;line-height:1.6}
+
+/* ---------- 9. 表格 ---------- */
+table{font-size:12px;margin:8px 0 6px}
+th{
+  font-size:10.5px;font-weight:600;letter-spacing:.08em;color:var(--th);
+  border-bottom:1px solid var(--line);padding:8px;text-transform:none;
+}
+td{padding:9px 8px;border-bottom:1px solid var(--line2);color:var(--fg2)}
+tbody tr:hover td{background:var(--hover)}
+
+/* ---------- 10. 小标签 / 芯片 ---------- */
+.chip{
+  border:1px solid var(--line2);border-radius:var(--r-pill);
+  padding:6px 11px;font-size:11.5px;color:var(--fg2);background:transparent;
+  transition:background .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease);
+}
+.chip:hover{background:var(--hover);border-color:var(--line3);color:var(--fg)}
+.chip.on{
+  border-color:color-mix(in srgb,var(--primary) 55%,transparent);
+  background:color-mix(in srgb,var(--primary) 14%,transparent);
+  color:var(--fg);
+}
+.chip i{color:var(--muted2);font-size:10px}
+.dot{border-radius:50%}
+
+/* ---------- 11. 弹层 ---------- */
+.modal{background:var(--mask);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modalbox{
+  background:var(--modalbg);border:1px solid var(--modalln);border-radius:18px;
+  padding:18px;box-shadow:var(--sh-float);max-width:440px;
+}
+.modalbox h3{margin:0 0 8px;font-size:14.5px;font-weight:600;display:block}
+.modalbox h3::after{display:none}
+.modalbtns{gap:10px;margin-top:18px}
+.modalbtns button{padding:11px 13px;border-radius:var(--r-btn)}
+
+/* ---------- 12. 滚动条 ---------- */
+*{scrollbar-width:thin;scrollbar-color:var(--line3) transparent}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line3);border-radius:var(--r-pill);border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--muted3);background-clip:content-box}
+
+/* ---------- 13. 窄屏 ---------- */
+@media (max-width:430px){
+  header{padding:14px 12px 0}
+  main{padding:0 12px}
+  .hdrtop h1{font-size:17px}
+  .hdrctl{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:2px}
+  .hdrtop .hdrctl>button{grid-column:span 2;padding:9px 2px;font-size:12px}
+  .langsel,.themesel{grid-column:span 3;width:100%;max-width:none;min-width:0;padding:8px 24px 8px 8px;font-size:12px}
+  .picker{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px;border-radius:var(--r-card)}
+  .picker>#pickBtn{padding:15px 10px;font-size:14.5px}
+  .picker>button:not(#pickBtn){padding:9px 4px;font-size:11.5px}
+  .toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .toolbar button{width:100%;min-width:0;padding:10px 3px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .card{padding:9px 10px}
+  .card b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  textarea.code{height:40vh}
+  .node{font-size:12px;padding:7px 7px}
+  table{font-size:11.5px}
+  th,td{padding:7px 6px}
+  h3{font-size:12.5px;margin:18px 0 9px}
+  .toolgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .log{font-size:11px;padding:10px 11px}
+  .modalbox{border-radius:16px;padding:16px;max-height:82dvh}
+}
+
+/* ---------- 14. 大屏 / 投屏 ---------- */
+body.bigscreen h1{font-size:26px;font-weight:650}
+body.bigscreen .sub{font-size:13px;letter-spacing:.08em}
+body.bigscreen main{max-width:1680px}
+body.bigscreen .picker{padding:18px;gap:10px}
+body.bigscreen .picker>#pickBtn{padding:20px;font-size:16px}
+body.bigscreen .picker>button:not(#pickBtn){font-size:13px;padding:12px 8px}
+body.bigscreen .log{font-size:12.5px}
+
+/* ---------- 15. 动效克制 ---------- */
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+
+
+/* ---------- 16. 宽屏（网页版 / 投屏 / 大屏）----------
+   手机上一整条铺满是对的；1440 宽还铺满就成了一根绿色横梁。 */
+@media (min-width:900px){
+  main{max-width:1100px;margin:0 auto;padding:0 16px}
+  header{max-width:1100px;margin:0 auto;padding:18px 16px 0}
+  .picker{
+    grid-template-columns:minmax(300px,460px) repeat(3,minmax(0,1fr));
+    align-items:center;justify-items:start;gap:10px;padding:14px 16px;
+  }
+  .picker>#pickBtn{grid-column:auto;width:100%;padding:14px 18px;font-size:14px}
+  .picker>button:not(#pickBtn){width:100%;text-align:center;padding:12px 8px}
+  .hdrtop{flex-wrap:nowrap}
+  .hdrctl{flex-wrap:nowrap}
+  .newpackrow{padding:11px 14px}
+  .log{max-width:none}
+}
+@media (min-width:1200px){
+  main,header{max-width:1180px}
+}
+body.bigscreen main,body.bigscreen header{max-width:1680px}
